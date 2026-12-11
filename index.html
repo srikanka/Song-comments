@@ -58,6 +58,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .acts button{flex:1 1 0;padding:0 8px;font-size:15px;font-weight:600}
 #like[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
 #like .h{font-size:18px;line-height:1}
+#dislike[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .amsg{margin:0 16px 10px;font-size:14px;color:var(--mute);min-height:0}
 .amsg:empty{display:none}
 #pls{list-style:none;margin:0;padding:0}
@@ -71,10 +72,6 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .pladd{position:sticky;bottom:0;padding:12px 0 calc(env(safe-area-inset-bottom) + 4px);background:var(--bg)}
 .pladd button{width:100%}
 #pls .gm b{font-weight:600}
-details.mine{margin:0 16px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-details.mine summary{padding:10px 12px;cursor:pointer;font-weight:600;font-size:15px}
-details.mine div{padding:0 12px 12px}
-details.mine small{color:var(--mute)}
 .tabs{display:flex;gap:6px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:calc(env(safe-area-inset-top) + 55px);background:var(--bg);z-index:2}
 .tabs button{min-height:36px;font-size:14px;padding:0 14px}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -136,10 +133,6 @@ details.mine small{color:var(--mute)}
     <a id="ytLink" href="https://www.youtube.com">Open on YouTube</a>
     <button id="findMore" hidden>Look for more videos of this song (uses 1 of today's searches)</button>
   </div>
-  <details class="mine" id="mine" hidden>
-    <summary>My note on this song</summary>
-    <div><textarea id="note" placeholder="What you think of it, where you heard it…"></textarea><small id="noteSt">Saved on this phone.</small></div>
-  </details>
   <div class="tabs" id="tabs" hidden>
     <button data-o="relevance" aria-pressed="true">Top</button>
     <button data-o="time" aria-pressed="false">Newest</button>
@@ -261,7 +254,6 @@ function ago(iso) {
 let cfg = LS.get('cfg', { apiKey: '', cid: '' });
 let auth = LS.get('auth', null);
 let cache = LS.get('cache', {});
-let notes = LS.get('notes', {});
 let cur = null, tok = 0, pos = { ms: 0, at: 0, playing: false, dur: 0 };
 const st = { vid: null, order: 'relevance', next: null, shown: 0 };
 const saveCfg = () => LS.set('cfg', cfg);
@@ -365,17 +357,8 @@ function newSong(s) {
   $('song').textContent = s.name || 'Unknown song';
   $('who').textContent = [s.artist, s.album].filter(Boolean).join(' · ');
   if (s.art) $('art').src = s.art; else $('art').removeAttribute('src');
-  $('mine').hidden = false; $('note').value = notes[s.id]?.t || ''; $('noteSt').textContent = 'Saved on this phone.';
   loadSong(); showActs();
 }
-let noteT = null;
-$('note').oninput = () => {
-  if (!cur) return;
-  const t = $('note').value, id = cur.id, meta = { name: cur.name, artist: cur.artist };
-  clearTimeout(noteT);
-  noteT = setTimeout(() => { if (t.trim()) notes[id] = { t, ...meta, at: Date.now() }; else delete notes[id]; LS.set('notes', notes); $('noteSt').textContent = 'Saved on this phone.'; }, 400);
-  $('noteSt').textContent = 'Saving…';
-};
 
 /* ---------- YouTube ---------- */
 async function yt(path, params) {
@@ -521,15 +504,22 @@ async function loadComments(id, fresh, t = tok) {
 
 /* ---------- like, add to playlist, dislike ---------- */
 const MIXES = /^(Genres Mix|Review Mix|RV · )/;
-let liked = null, inPl = {};
+let liked = null, disliked = null, inPl = {};
 function amsg(t) { $('amsg').textContent = t || ''; }
 function setLike(v) { liked = v; const b = $('like'); b.setAttribute('aria-pressed', String(!!v)); b.innerHTML = v ? '<span class="h">♥</span> Liked' : '<span class="h">♡</span> Like'; }
+function setDis(v) { disliked = v; const b = $('dislike'); b.setAttribute('aria-pressed', String(!!v)); b.textContent = v ? '✕ Disliked' : 'Dislike'; }
+async function checkDis(uri) {
+  const p = (await playlists(120000)).find(x => x.name === 'Disliked');
+  const has = !!p && (await itemsOf(p)).includes(uri);
+  if (cur?.uri === uri) setDis(has);
+}
 async function showActs() {
-  amsg(''); setLike(null);
+  amsg(''); setLike(null); setDis(null);
   $('acts').hidden = !cur?.uri;
   if (!cur?.uri) return;
   if (!canEdit()) { amsg('To like and add songs here, reconnect Spotify once in Settings (it needs one more permission).'); return; }
   const id = cur.id;
+  checkDis(cur.uri).catch(e => { if (cur?.id === id) amsg(e.message); });
   try { const j = await sp('me/library/contains?uris=' + encodeURIComponent(cur.uri)); if (cur?.id === id) setLike(!!(Array.isArray(j) ? j[0] : false)); } catch (e) { if (cur?.id === id) amsg(e.message); }
 }
 function need() { if (!cur?.uri) return false; if (!canEdit()) { amsg('Reconnect Spotify in Settings first, so this app is allowed to change your library.'); openSettings(); return false; } return true; }
@@ -542,7 +532,9 @@ $('like').onclick = async () => {
 };
 let idx = LS.get('idx', {});
 const saveIdx = () => LS.set('idx', idx);
-async function playlists() {
+let plMem = null;
+async function playlists(maxAge = 0) {
+  if (plMem && Date.now() - plMem.at < maxAge) return plMem.list;
   const me = LS.get('me', null) || (await sp('me')).id, list = [];
   LS.set('me', me);
   for (let off = 0; off < 1000; off += 50) {
@@ -551,6 +543,7 @@ async function playlists() {
     if (!j.next) break;
   }
   for (const k of Object.keys(idx)) if (!list.some(p => p.id === k)) delete idx[k];
+  plMem = { at: Date.now(), list };
   return list;
 }
 // Each playlist's songs are kept on the phone and only re-read when Spotify says the playlist changed.
@@ -571,6 +564,11 @@ async function addTo(p, uri) {
   const c = idx[p.id];
   if (c) { c.uris.push(uri); if (r?.snapshot_id) { c.snap = p.snap = r.snapshot_id; } saveIdx(); }
 }
+async function removeFrom(p, uri) {
+  const r = await sp('playlists/' + p.id + '/items', 'DELETE', { items: [{ uri }] });
+  const c = idx[p.id];
+  if (c) { c.uris = c.uris.filter(u => u !== uri); if (r?.snapshot_id) { c.snap = p.snap = r.snapshot_id; } saveIdx(); }
+}
 let plTok = 0, sel = new Set(), rows = {};
 function addBtn() { const n = sel.size, b = $('plAdd'); b.hidden = !n; b.textContent = 'Add to ' + n + (n === 1 ? ' playlist' : ' playlists'); }
 async function renderPls() {
@@ -583,7 +581,7 @@ async function renderPls() {
   $('plSong').textContent = song ? song.name + ' · ' + song.artist : '';
   const gm = list.filter(p => p.name.startsWith('GM · ')).sort((a, b) => a.name.localeCompare(b.name));
   const rest = list.filter(p => !p.name.startsWith('GM · ') && !MIXES.test(p.name) && p.name !== 'Disliked');
-  const show = [...gm, ...rest];
+  const show = [...gm, ...rest, ...list.filter(p => p.name === 'Disliked')];
   if (!show.length) { $('plSong').textContent = 'No playlists of yours found.'; return; }
   for (const p of show) {
     const li = document.createElement('li'); if (p.name.startsWith('GM · ')) li.className = 'gm';
@@ -606,6 +604,7 @@ async function renderPls() {
         if (my !== plTok) return;
         r.cb.checked = has; r.cb.disabled = has; r.t.textContent = has ? 'Already in' : '';
         if (has) { r.li.classList.add('in'); inNames.push(p.name); }
+        if (p.name === 'Disliked' && cur?.uri === uri) setDis(has);
       } catch (e) { if (my !== plTok) return; r.cb.disabled = false; r.t.textContent = "couldn't check"; }
       done++; showIn();
     }
@@ -618,7 +617,7 @@ $('plAdd').onclick = async () => {
   b.disabled = true; let ok = 0;
   for (const id of ids) {
     const r = rows[id]; r.t.textContent = 'Adding…';
-    try { await addTo(r.p, uri); r.cb.disabled = true; r.t.textContent = 'Added ✓'; r.li.classList.add('in'); sel.delete(id); ok++; }
+    try { await addTo(r.p, uri); r.cb.disabled = true; r.t.textContent = 'Added ✓'; r.li.classList.add('in'); sel.delete(id); ok++; if (r.p.name === 'Disliked' && cur?.uri === uri) setDis(true); }
     catch (e) { r.t.textContent = ''; $('plIn').textContent = e.message; }
   }
   b.disabled = false; addBtn();
@@ -629,12 +628,16 @@ $('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; };
 $('plRefresh').onclick = () => { idx = {}; saveIdx(); renderPls(); };
 $('dislike').onclick = async () => {
   if (!need()) return;
-  const uri = cur.uri, b = $('dislike'); b.disabled = true; amsg('Adding to Disliked…');
+  const uri = cur.uri, b = $('dislike'); b.disabled = true;
   try {
-    const p = (await playlists()).find(x => x.name === 'Disliked');
+    const p = (await playlists(120000)).find(x => x.name === 'Disliked');
     if (!p) amsg('No playlist named Disliked found.');
-    else if ((await itemsOf(p)).includes(uri)) amsg('Already in Disliked.' + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : ''));
-    else { await addTo(p, uri); if (cur?.uri === uri) amsg('Added to Disliked.' + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : '')); }
+    else {
+      const has = (await itemsOf(p)).includes(uri);
+      if (has && disliked) { await removeFrom(p, uri); if (cur?.uri === uri) { setDis(false); amsg('Removed from Disliked.'); } }
+      else if (has) { if (cur?.uri === uri) { setDis(true); amsg('Already in Disliked. Tap again to take it out.'); } }
+      else { await addTo(p, uri); if (cur?.uri === uri) { setDis(true); amsg('Added to Disliked.' + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : '')); } }
+    }
   } catch (e) { amsg(e.message); }
   b.disabled = false;
 };
