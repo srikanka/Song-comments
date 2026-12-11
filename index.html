@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.26">
+<meta name="app-version" content="2026-12-11.27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -93,7 +93,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .dock svg{width:28px;height:28px;fill:currentColor}
 #dLike[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
 #dDis[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 250px)}
+body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
 .views{scroll-margin-top:calc(env(safe-area-inset-top) + 64px);display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
@@ -106,6 +106,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 250px)}
 #lyr .note{font:500 15px/1.5 Inter,sans-serif;opacity:1;cursor:auto}
 .lsrc{font-size:12px;color:var(--mute)}
 .inlist{margin:0 16px 10px;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:pointer}
+.din{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;font-size:13px;gap:5px}.din::-webkit-scrollbar{display:none}.din span{flex:none}.din b{flex:none;padding:2px 9px!important}
 .inlist b{font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 #pls{list-style:none;margin:0;padding:0}
 #pls li{border-bottom:1px solid var(--line)}
@@ -211,6 +212,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 250px)}
 <div class="dock" id="dock" hidden>
   <div class="dprog"><i id="dBar"></i></div>
   <div class="dnow"><img id="dArt" alt=""><div><b id="dSong"></b><span id="dWho"></span></div><span class="dtime" id="dTime"></span></div>
+  <p class="inlist din" id="dIn" hidden></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span></div>
   <div class="dctl">
     <button data-p="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
@@ -918,6 +920,9 @@ $('plAdd').onclick = async () => {
 };
 $('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; refreshIn(); };
+// The pinned bar repeats the "In <playlists>" chips in one scrolling row.
+new MutationObserver(() => { const a = $('inList'), d = $('dIn'); d.innerHTML = a.innerHTML; d.hidden = a.hidden; }).observe($('inList'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+$('dIn').onclick = () => $('inList').click();
 $('inList').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plRefresh').onclick = () => { idx = {}; saveIdx(); renderPls(); };
 let disBusy = false;
