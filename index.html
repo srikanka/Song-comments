@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.21">
+<meta name="app-version" content="2026-12-11.22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -651,9 +651,9 @@ $('findMore').onclick = async () => {
 };
 /* ---------- auto-scroll through comments ---------- */
 const SPEEDS = [0, 22, 40, 65], SNAME = ['Auto-scroll', 'Auto: slow', 'Auto: medium', 'Auto: fast'];
-let autoSp = LS.get('autoSp2', 3), autoY = null, autoLast = 0, moreBusy = false;
+let autoSp = LS.get('autoSp3', 2), autoY = null, autoLast = 0, moreBusy = false;
 function showAuto() { const b = $('auto'); b.textContent = SNAME[autoSp]; b.setAttribute('aria-pressed', String(autoSp > 0)); }
-$('auto').onclick = () => { autoSp = (autoSp + 1) % SPEEDS.length; LS.set('autoSp2', autoSp); autoY = null; userScroll = 0; showAuto(); };
+$('auto').onclick = () => { autoSp = (autoSp + 1) % SPEEDS.length; LS.set('autoSp3', autoSp); autoY = null; userScroll = 0; showAuto(); };
 showAuto();
 function autoTick(now) {
   requestAnimationFrame(autoTick);
