@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.24">
+<meta name="app-version" content="2026-12-11.25">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -75,6 +75,8 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 #lyr p small.tr{display:block;font:600 16px/1.35 Inter,sans-serif;color:var(--green);margin-top:3px}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);display:grid;gap:8px;box-shadow:0 -8px 24px rgb(0 0 0/.35)}
 .dctl,.dact{display:flex;gap:8px}
+.dprog{position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--line)}
+.dprog i{display:block;height:100%;width:0;background:var(--green)}
 .dnow{display:flex;gap:10px;align-items:center}
 .dnow img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:linear-gradient(135deg,var(--red),#7a1d4a);flex:none}
 .dnow div{display:flex;flex-direction:column;min-width:0}
@@ -204,6 +206,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 250px)}
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
 <div class="dock" id="dock" hidden>
+  <div class="dprog"><i id="dBar"></i></div>
   <div class="dnow"><img id="dArt" alt=""><div><b id="dSong"></b><span id="dWho"></span></div></div>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span></div>
   <div class="dctl">
@@ -427,7 +430,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !$
 setInterval(() => {
   if (!cur || document.hidden || !$('plSheet').hidden) return;
   const ms = pos.ms + (pos.playing ? Date.now() - pos.at : 0);
-  $('bar').style.width = pos.dur ? Math.min(100, ms / pos.dur * 100) + '%' : '0';
+  const w = pos.dur ? Math.min(100, ms / pos.dur * 100) + '%' : '0';
+  $('bar').style.width = w; $('dBar').style.width = w;
 }, 500);
 
 function newSong(s) {
