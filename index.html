@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.18">
+<meta name="app-version" content="2026-12-11.20">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -74,7 +74,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .lnow span.trl{color:var(--green);font-size:16px;font-weight:600}
 #lyr p small.tr{display:block;font:600 16px/1.35 Inter,sans-serif;color:var(--green);margin-top:3px}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
-.views{display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.views{scroll-margin-top:calc(env(safe-area-inset-top) + 64px);display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #lview{padding:4px 20px 40vh}
@@ -106,6 +106,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .tabs button{min-height:36px;font-size:14px;padding:0 14px}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tabs span{margin-left:auto;font-size:13px;color:var(--mute)}
+.tabs #auto[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
 #list{list-style:none;margin:0;padding:4px 16px 8px}
 #list li{padding:14px 0;border-bottom:1px solid var(--line)}
 .ch{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute);margin-bottom:4px}
@@ -177,6 +178,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
     <button data-o="relevance" aria-pressed="true">Top</button>
     <button data-o="time" aria-pressed="false">Newest</button>
     <span id="count"></span>
+    <button id="auto" aria-pressed="false">Auto-scroll</button>
   </div>
   <ol id="list"></ol>
   <p id="msg"></p>
@@ -500,6 +502,7 @@ async function seek(t) {
   try { await sp('me/player/seek?position_ms=' + Math.round(t), 'PUT'); pos.ms = t; pos.at = Date.now(); tickLyrics(true); } catch (e) { amsg(e.message); }
 }
 addEventListener('touchmove', () => { userScroll = Date.now(); }, { passive: true });
+addEventListener('touchstart', () => { userScroll = Date.now(); }, { passive: true });
 addEventListener('wheel', () => { userScroll = Date.now(); }, { passive: true });
 function tickLyrics(force) {
   if (!lyr?.lines.length || document.hidden) return;
@@ -600,7 +603,7 @@ async function loadSong() {
   for (const id of ids.slice(0, 4)) {
     fillSelect(c, id);
     const r = await loadComments(id, true, t);
-    if (r === 'ok') { if (c.pick !== id) { c.pick = id; saveCache(); } return; }
+    if (r === 'ok') { if (c.pick !== id) { c.pick = id; saveCache(); } toComments(t); return; }
     if (r !== 'off') return;
   }
   msg('Comments are turned off on the top videos for this song. Pick another video above.');
@@ -626,6 +629,36 @@ $('findMore').onclick = async () => {
   try { await searchMore(c); saveCache(); loadSong(); } catch (e) { msg(errText(e)); }
   $('findMore').disabled = false;
 };
+/* ---------- auto-scroll through comments ---------- */
+const SPEEDS = [0, 22, 40, 65], SNAME = ['Auto-scroll', 'Auto: slow', 'Auto: medium', 'Auto: fast'];
+let autoSp = LS.get('autoSp', 0), autoY = null, autoLast = 0, moreBusy = false;
+function showAuto() { const b = $('auto'); b.textContent = SNAME[autoSp]; b.setAttribute('aria-pressed', String(autoSp > 0)); }
+$('auto').onclick = () => { autoSp = (autoSp + 1) % SPEEDS.length; LS.set('autoSp', autoSp); autoY = null; userScroll = 0; showAuto(); };
+showAuto();
+function autoTick(now) {
+  requestAnimationFrame(autoTick);
+  const dt = Math.min(0.1, (now - autoLast) / 1000); autoLast = now;
+  if (!autoSp || document.hidden || view !== 'comments' || $('app').hidden || !$('plSheet').hidden || !$('settings').hidden || !st.shown) { autoY = null; return; }
+  if (Date.now() - userScroll < 4000) { autoY = null; return; }
+  const max = document.documentElement.scrollHeight - innerHeight;
+  if (scrollY >= max - 2) {
+    if (!$('more').hidden && !moreBusy) { moreBusy = true; loadComments(st.vid, false).finally(() => { moreBusy = false; }); }
+    autoY = null; return;
+  }
+  if (autoY === null) autoY = scrollY;
+  autoY = Math.min(max, autoY + SPEEDS[autoSp] * dt);
+  scrollTo(0, autoY);
+}
+requestAnimationFrame(autoTick);
+// When a new song's comments arrive, scroll so they fill the screen (once per song, and not while the person is scrolling).
+let scrolledFor = null;
+function toComments(t) {
+  if (t !== tok || !cur || scrolledFor === cur.id || view !== 'comments' || !$('plSheet').hidden || !$('settings').hidden) return;
+  scrolledFor = cur.id;
+  if (Date.now() - userScroll < 3000) return;
+  const y = $('list').getBoundingClientRect().top + scrollY - document.querySelector('.bar').offsetHeight - $('tabs').offsetHeight - 2;
+  scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 async function loadComments(id, fresh, t = tok) {
   if (fresh) { st.vid = id; st.next = null; clearList(); }
   $('more').hidden = true; msg('Loading comments…');
@@ -892,9 +925,9 @@ $('vidSel').onchange = e => {
   tok++; loadComments(id, true);
 };
 $('more').onclick = () => loadComments(st.vid, false);
-for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => {
+for (const b of document.querySelectorAll('.tabs button[data-o]')) b.onclick = () => {
   st.order = b.dataset.o;
-  for (const x of document.querySelectorAll('.tabs button')) x.setAttribute('aria-pressed', String(x === b));
+  for (const x of document.querySelectorAll('.tabs button[data-o]')) x.setAttribute('aria-pressed', String(x === b));
   if (st.vid) { tok++; loadComments(st.vid, true); }
 };
 $('hcopy').onclick = async () => { try { await navigator.clipboard.writeText($('hkey').value); $('hcopy').textContent = 'Copied'; } catch { $('hkey').select(); } };
