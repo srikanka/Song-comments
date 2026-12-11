@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.13">
+<meta name="app-version" content="2026-12-11.14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -557,7 +557,7 @@ async function control(what) {
   try {
     if (what === 'pp') { const on = !pos.playing; await sp('me/player/' + (on ? 'play' : 'pause'), 'PUT'); pos.playing = on; setPP(on); }
     else await sp('me/player/' + what, 'POST');
-    amsg('');
+    if (what !== 'next') amsg('');
   } catch (e) { amsg(/404/.test(e.message) ? 'Spotify has no active device right now. Start playing on a device first.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Skipping needs Premium, and some songs or ads can’t be skipped.' : e.message); }
   b.disabled = false;
   setTimeout(poll, 700);
@@ -703,13 +703,14 @@ let disBusy = false;
 $('dislike').onclick = async () => {
   if (!need() || disBusy) return;
   const was = disliked, want = !disliked, uri = cur.uri;
-  disBusy = true; setDis(want); amsg(want ? 'Added to Disliked.' + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : '') : 'Removed from Disliked.');
+  disBusy = true; setDis(want); amsg(want ? 'Added to Disliked. Skipping to the next song…' : 'Removed from Disliked.');
   try {
     const p = (await playlists(120000)).find(x => x.name === 'Disliked');
     if (!p) throw new Error('No playlist named Disliked found.');
     const has = (await itemsOf(p)).includes(uri);
     if (want && !has) await addTo(p, uri);
     else if (!want && has) await removeFrom(p, uri);
+    if (want && cur?.uri === uri) { disBusy = false; control('next'); return; }
   } catch (e) { if (cur?.uri === uri) { setDis(was); amsg(e.message); } }
   disBusy = false;
   refreshIn();
