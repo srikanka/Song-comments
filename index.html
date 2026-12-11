@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.10">
+<meta name="app-version" content="2026-12-11.11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -23,11 +23,13 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
 button,select,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation;cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;-webkit-tap-highlight-color:transparent}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 a{color:var(--red)}
 [hidden]{display:none!important}
+button:active:not(:disabled){transform:scale(.96);opacity:.85}
+label,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .bar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
 .bar b{font:800 17px Archivo,sans-serif;flex:1}
 .bar button{min-height:38px;font-size:14px;padding:0 12px}
@@ -363,7 +365,7 @@ async function poll() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) poll(); });
 setInterval(() => {
-  if (!cur) return;
+  if (!cur || document.hidden || !$('plSheet').hidden) return;
   const ms = pos.ms + (pos.playing ? Date.now() - pos.at : 0);
   $('bar').style.width = pos.dur ? Math.min(100, ms / pos.dur * 100) + '%' : '0';
 }, 500);
@@ -555,15 +557,21 @@ async function showActs() {
   try { const j = await sp('me/library/contains?uris=' + encodeURIComponent(cur.uri)); if (cur?.id === id) setLike(!!(Array.isArray(j) ? j[0] : false)); } catch (e) { if (cur?.id === id) amsg(e.message); }
 }
 function need() { if (!cur?.uri) return false; if (!canEdit()) { amsg('Reconnect Spotify in Settings first, so this app is allowed to change your library.'); openSettings(); return false; } return true; }
+let likeBusy = false;
 $('like').onclick = async () => {
-  if (!need()) return;
-  const want = !liked, uri = cur.uri, b = $('like'); b.disabled = true;
-  try { await sp('me/library?uris=' + encodeURIComponent(uri), want ? 'PUT' : 'DELETE'); if (cur?.uri === uri) { setLike(want); amsg(want ? 'Added to Liked Songs. Pick its playlists:' : 'Removed from Liked Songs.'); if (want) { $('plSheet').hidden = false; renderPls(); } } }
-  catch (e) { amsg(e.message); }
-  b.disabled = false;
+  if (!need() || likeBusy) return;
+  const was = liked, want = !liked, uri = cur.uri;
+  likeBusy = true; setLike(want); amsg(want ? 'Added to Liked Songs. Pick its playlists:' : 'Removed from Liked Songs.');
+  if (want) { $('plSheet').hidden = false; renderPls(); }
+  try { await sp('me/library?uris=' + encodeURIComponent(uri), want ? 'PUT' : 'DELETE'); }
+  catch (e) { if (cur?.uri === uri) { setLike(was); amsg(e.message); } }
+  likeBusy = false;
 };
 let idx = LS.get('idx', {});
-const saveIdx = () => LS.set('idx', idx);
+// Writing the playlist index is slow on phones, so it's batched instead of written after every playlist read.
+let idxT = null;
+const saveIdx = () => { clearTimeout(idxT); idxT = setTimeout(() => { idxT = null; LS.set('idx', idx); }, 2000); };
+addEventListener('pagehide', () => { if (idxT) { clearTimeout(idxT); LS.set('idx', idx); } });
 let plMem = null;
 async function playlists(maxAge = 0) {
   if (plMem && Date.now() - plMem.at < maxAge) return plMem.list;
@@ -671,20 +679,19 @@ $('plAdd').onclick = async () => {
 $('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; };
 $('plRefresh').onclick = () => { idx = {}; saveIdx(); renderPls(); };
+let disBusy = false;
 $('dislike').onclick = async () => {
-  if (!need()) return;
-  const uri = cur.uri, b = $('dislike'); b.disabled = true;
+  if (!need() || disBusy) return;
+  const was = disliked, want = !disliked, uri = cur.uri;
+  disBusy = true; setDis(want); amsg(want ? 'Added to Disliked.' + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : '') : 'Removed from Disliked.');
   try {
     const p = (await playlists(120000)).find(x => x.name === 'Disliked');
-    if (!p) amsg('No playlist named Disliked found.');
-    else {
-      const has = (await itemsOf(p)).includes(uri);
-      if (has && disliked) { await removeFrom(p, uri); if (cur?.uri === uri) { setDis(false); amsg('Removed from Disliked.'); } }
-      else if (has) { if (cur?.uri === uri) { setDis(true); amsg('Already in Disliked. Tap again to take it out.'); } }
-      else { await addTo(p, uri); if (cur?.uri === uri) { setDis(true); amsg('Added to Disliked.' + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : '')); } }
-    }
-  } catch (e) { amsg(e.message); }
-  b.disabled = false;
+    if (!p) throw new Error('No playlist named Disliked found.');
+    const has = (await itemsOf(p)).includes(uri);
+    if (want && !has) await addTo(p, uri);
+    else if (!want && has) await removeFrom(p, uri);
+  } catch (e) { if (cur?.uri === uri) { setDis(was); amsg(e.message); } }
+  disBusy = false;
 };
 
 /* ---------- settings ---------- */
