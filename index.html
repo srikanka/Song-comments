@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.8">
+<meta name="app-version" content="2026-12-11.9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -50,6 +50,10 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .dot.on{background:var(--green);box-shadow:0 0 0 4px rgb(29 185 84/.18)}
 .prog{height:3px;background:var(--line);margin:0 16px 12px;border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--green)}
+.ctl{display:flex;justify-content:center;gap:18px;margin:-2px 16px 12px}
+.ctl button{width:56px;height:48px;padding:0;display:grid;place-items:center;border-radius:24px}
+.ctl #pp{width:64px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ctl svg{width:24px;height:24px;fill:currentColor}
 .vid{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 12px}
 .vid label{font-size:13px;color:var(--mute);width:100%}
 .vid select{flex:1 1 100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
@@ -127,6 +131,11 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
     </div>
   </section>
   <div class="prog"><i id="bar"></i></div>
+  <div class="ctl" id="ctl" hidden>
+    <button id="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button id="pp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="ppI"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+    <button id="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  </div>
   <div class="acts" id="acts" hidden>
     <button id="like" aria-pressed="false"><span class="h">♡</span> Like</button>
     <button id="addPl">+ Playlist</button>
@@ -197,7 +206,8 @@ const LS = {
   set(k, v) { try { localStorage.setItem('sc.' + k, JSON.stringify(v)); } catch {} }
 };
 const REDIR = location.origin + location.pathname;
-const SCOPES = 'user-read-currently-playing user-read-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public';
+const SCOPES = 'user-read-currently-playing user-read-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public user-modify-playback-state';
+const canPlay = () => /user-modify-playback-state/.test(auth?.sc || '');
 const canEdit = () => /user-library-modify/.test(auth?.sc || '') && /playlist-modify-private/.test(auth?.sc || '');
 
 /* ---------- song matching (same rules as the Mac app) ---------- */
@@ -340,7 +350,7 @@ async function poll() {
       const it = j.item;
       const artist = (it.artists || []).map(a => a.name).join(', ') || it.show?.name || '';
       pos = { ms: j.progress_ms || 0, at: Date.now(), playing: !!j.is_playing, dur: it.duration_ms || 0 };
-      status(j.is_playing ? 'Playing on Spotify' : 'Paused', j.is_playing);
+      status(j.is_playing ? 'Playing on Spotify' : 'Paused', j.is_playing); setPP(j.is_playing); $('ctl').hidden = false;
       if (!cur || cur.id !== it.id) newSong({ id: it.id, uri: it.type === 'track' ? it.uri : '', name: it.name, artist, album: it.album?.name || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
       if (j.is_playing && pos.dur) next = Math.max(1500, Math.min(5000, pos.dur - pos.ms + 800));
     }
@@ -519,6 +529,22 @@ async function checkDis(uri) {
   const has = !!p && (await itemsOf(p)).includes(uri);
   if (cur?.uri === uri) setDis(has);
 }
+const PLAY = '<path d="M7 4v16l13-8z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
+function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; }
+async function control(what) {
+  if (!canPlay()) { amsg('To skip and pause from here, tap Settings › Connect again once (it needs one more Spotify permission).'); return; }
+  const b = $({ pp: 'pp', next: 'next', previous: 'prev' }[what]); b.disabled = true;
+  try {
+    if (what === 'pp') { const on = !pos.playing; await sp('me/player/' + (on ? 'play' : 'pause'), 'PUT'); pos.playing = on; setPP(on); }
+    else await sp('me/player/' + what, 'POST');
+    amsg('');
+  } catch (e) { amsg(/404/.test(e.message) ? 'Spotify has no active device right now. Start playing on a device first.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Skipping needs Premium, and some songs or ads can’t be skipped.' : e.message); }
+  b.disabled = false;
+  setTimeout(poll, 700);
+}
+$('prev').onclick = () => control('previous');
+$('next').onclick = () => control('next');
+$('pp').onclick = () => control('pp');
 async function showActs() {
   amsg(''); setLike(null); setDis(null);
   $('acts').hidden = !cur?.uri;
