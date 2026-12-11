@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.11">
+<meta name="app-version" content="2026-12-11.12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#141216);--ink:light-dark(#1d1a1f,#efe9e2);--mute:light-dark(#6d6670,#a49ca6);--line:light-dark(#e6ded4,#2b2730);--card:light-dark(#ffffff,#1d1a21);--red:#e3392b;--green:#1db954}
+:root{color-scheme:dark;--bg:light-dark(#fbf7f2,#141216);--ink:light-dark(#1d1a1f,#efe9e2);--mute:light-dark(#6d6670,#a49ca6);--line:light-dark(#e6ded4,#2b2730);--card:light-dark(#ffffff,#1d1a21);--red:#e3392b;--green:#1db954}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
@@ -695,6 +695,7 @@ $('dislike').onclick = async () => {
 };
 
 /* ---------- settings ---------- */
+
 function openSettings() {
   $('key').value = cfg.apiKey || ''; $('cid').value = cfg.cid || ''; $('keyMsg').textContent = ''; $('impMsg').textContent = '';
   $('spMsg').textContent = auth?.rt ? (canEdit() ? 'Connected, with liking and playlists.' : 'Connected for now playing only. Tap Connect again to allow liking and adding to playlists.') : 'Not connected.'; $('spMsg').className = auth?.rt ? 'ok' : '';
