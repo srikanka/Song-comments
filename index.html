@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.27">
+<meta name="app-version" content="2026-12-11.28">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -30,7 +30,7 @@ a{color:var(--red)}
 [hidden]{display:none!important}
 button:active:not(:disabled){transform:scale(.96);opacity:.85}
 label,a,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.bar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
+.bar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--line);background:var(--bg)}
 .bar b{font:800 17px Archivo,sans-serif;flex:1}
 .bar button{min-height:38px;font-size:14px;padding:0 12px}
 .gate{padding:28px 20px}
@@ -95,7 +95,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 #dDis[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
-.views{scroll-margin-top:calc(env(safe-area-inset-top) + 64px);display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.views{scroll-margin-top:calc(env(safe-area-inset-top) + 8px);display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #lview{padding:4px 20px 40vh}
@@ -124,7 +124,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 #pls{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 .pladd button{width:100%}
 #pls .gm b{font-weight:600}
-.tabs{display:flex;gap:6px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:calc(env(safe-area-inset-top) + 55px);background:var(--bg);z-index:2}
+.tabs{display:flex;gap:6px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:0;padding-top:calc(env(safe-area-inset-top) + 8px);background:var(--bg);z-index:2}
 .tabs button{min-height:36px;font-size:14px;padding:0 14px}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tabs span{margin-left:auto;font-size:13px;color:var(--mute)}
@@ -702,7 +702,7 @@ function toComments(t) {
   if (t !== tok || !cur || scrolledFor === cur.id || view !== 'comments' || !$('plSheet').hidden || !$('settings').hidden) return;
   scrolledFor = cur.id;
   if (Date.now() - userScroll < 3000) return;
-  const y = $('list').getBoundingClientRect().top + scrollY - document.querySelector('.bar').offsetHeight - $('tabs').offsetHeight - 2;
+  const y = $('list').getBoundingClientRect().top + scrollY - $('tabs').offsetHeight - 2;
   scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 async function loadComments(id, fresh, t = tok) {
@@ -772,7 +772,7 @@ function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; $('dppI').innerHTML
 for (const b of $('dock').querySelectorAll('button')) b.onclick = () => $(b.dataset.p).click();
 let ctlSeen = true, actSeen = true;
 function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden && !ctlSeen && !actSeen; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
-const dockObs = new IntersectionObserver(es => { for (const e of es) { if (e.target.id === 'ctl') ctlSeen = e.isIntersecting; else actSeen = e.isIntersecting; } dockUpdate(); }, { rootMargin: '-60px 0px 0px 0px' });
+const dockObs = new IntersectionObserver(es => { for (const e of es) { if (e.target.id === 'ctl') ctlSeen = e.isIntersecting; else actSeen = e.isIntersecting; } dockUpdate(); }, { rootMargin: '0px' });
 dockObs.observe($('ctl')); dockObs.observe($('acts'));
 async function control(what) {
   if (!canPlay()) { amsg('To skip and pause from here, tap Settings › Connect again once (it needs one more Spotify permission).'); return; }
