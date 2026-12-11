@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.9">
+<meta name="app-version" content="2026-12-11.10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -558,7 +558,7 @@ function need() { if (!cur?.uri) return false; if (!canEdit()) { amsg('Reconnect
 $('like').onclick = async () => {
   if (!need()) return;
   const want = !liked, uri = cur.uri, b = $('like'); b.disabled = true;
-  try { await sp('me/library?uris=' + encodeURIComponent(uri), want ? 'PUT' : 'DELETE'); if (cur?.uri === uri) { setLike(want); amsg(want ? 'Added to Liked Songs.' : 'Removed from Liked Songs.'); } }
+  try { await sp('me/library?uris=' + encodeURIComponent(uri), want ? 'PUT' : 'DELETE'); if (cur?.uri === uri) { setLike(want); amsg(want ? 'Added to Liked Songs. Pick its playlists:' : 'Removed from Liked Songs.'); if (want) { $('plSheet').hidden = false; renderPls(); } } }
   catch (e) { amsg(e.message); }
   b.disabled = false;
 };
