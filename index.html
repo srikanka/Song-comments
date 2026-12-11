@@ -62,8 +62,14 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .amsg:empty{display:none}
 #pls{list-style:none;margin:0;padding:0}
 #pls li{border-bottom:1px solid var(--line)}
-#pls button{width:100%;text-align:left;border:0;border-radius:0;background:none;padding:12px 4px;display:flex;justify-content:space-between;gap:10px;min-height:52px}
-#pls button small{color:var(--mute);flex:none}
+#pls label{display:flex;align-items:center;gap:12px;padding:12px 4px;min-height:52px;cursor:pointer}
+#pls input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green);margin:0}
+#pls label b{flex:1}
+#pls small{color:var(--mute);flex:none}
+#pls .in small{color:var(--green)}
+.plin{font-weight:600;color:var(--ink)!important}
+.pladd{position:sticky;bottom:0;padding:12px 0 calc(env(safe-area-inset-bottom) + 4px);background:var(--bg)}
+.pladd button{width:100%}
 #pls .gm b{font-weight:600}
 details.mine{margin:0 16px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 details.mine summary{padding:10px 12px;cursor:pointer;font-weight:600;font-size:15px}
@@ -169,10 +175,12 @@ details.mine small{color:var(--mute)}
 </section>
 
 <section class="sheet" id="plSheet" hidden>
-  <div class="row" style="justify-content:space-between;margin:0"><button id="plRefresh">Refresh list</button><button id="plClose">Done</button></div>
+  <div class="row" style="justify-content:space-between;margin:0"><button id="plRefresh">Re-check all</button><button id="plClose">Done</button></div>
   <h2>Add to playlist</h2>
   <p id="plSong"></p>
+  <p id="plIn" class="plin"></p>
   <ul id="pls"></ul>
+  <div class="pladd"><button class="primary" id="plAdd" hidden>Add</button></div>
 </section>
 
 <section class="sheet" id="handoff" hidden>
@@ -532,64 +540,101 @@ $('like').onclick = async () => {
   catch (e) { amsg(e.message); }
   b.disabled = false;
 };
-async function playlists(force) {
-  const c = LS.get('pls', null);
-  if (!force && c && Date.now() - c.at < 7 * 864e5) return c.list;
-  const me = (await sp('me')).id, list = [];
+let idx = LS.get('idx', {});
+const saveIdx = () => LS.set('idx', idx);
+async function playlists() {
+  const me = LS.get('me', null) || (await sp('me')).id, list = [];
+  LS.set('me', me);
   for (let off = 0; off < 1000; off += 50) {
     const j = await sp('me/playlists?limit=50&offset=' + off);
-    for (const p of j.items || []) if (p && (p.owner?.id === me || p.collaborative)) list.push({ id: p.id, name: p.name });
+    for (const p of j.items || []) if (p && (p.owner?.id === me || p.collaborative)) list.push({ id: p.id, name: p.name, snap: p.snapshot_id });
     if (!j.next) break;
   }
-  LS.set('pls', { at: Date.now(), list });
+  for (const k of Object.keys(idx)) if (!list.some(p => p.id === k)) delete idx[k];
   return list;
 }
-async function contains(pid, uri) {
-  for (let off = 0; off < 5000; off += 50) {
-    const j = await sp('playlists/' + pid + '/items?limit=50&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(uri),track(uri))'));
-    if ((j.items || []).some(x => (x.item || x.track)?.uri === uri)) return true;
-    if (!j.next) return false;
+// Each playlist's songs are kept on the phone and only re-read when Spotify says the playlist changed.
+async function itemsOf(p) {
+  const c = idx[p.id];
+  if (c && c.snap === p.snap) return c.uris;
+  const uris = [];
+  for (let off = 0; off < 10000; off += 50) {
+    const j = await sp('playlists/' + p.id + '/items?limit=50&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(uri),track(uri))'));
+    for (const x of j.items || []) { const u = (x.item || x.track)?.uri; if (u) uris.push(u); }
+    if (!j.next) break;
   }
-  return false;
+  idx[p.id] = { snap: p.snap, uris }; saveIdx();
+  return uris;
 }
 async function addTo(p, uri) {
-  if (await contains(p.id, uri)) return 'already';
-  await sp('playlists/' + p.id + '/items', 'POST', { uris: [uri] });
-  return 'added';
+  const r = await sp('playlists/' + p.id + '/items', 'POST', { uris: [uri] });
+  const c = idx[p.id];
+  if (c) { c.uris.push(uri); if (r?.snapshot_id) { c.snap = p.snap = r.snapshot_id; } saveIdx(); }
 }
-async function renderPls(force) {
-  const ul = $('pls'); ul.textContent = ''; $('plSong').textContent = 'Loading your playlists…';
+let plTok = 0, sel = new Set(), rows = {};
+function addBtn() { const n = sel.size, b = $('plAdd'); b.hidden = !n; b.textContent = 'Add to ' + n + (n === 1 ? ' playlist' : ' playlists'); }
+async function renderPls() {
+  const my = ++plTok, ul = $('pls'), uri = cur?.uri, song = cur;
+  ul.textContent = ''; sel = new Set(); rows = {}; addBtn();
+  $('plIn').textContent = ''; $('plSong').textContent = 'Loading your playlists…';
   let list;
-  try { list = await playlists(force); } catch (e) { $('plSong').textContent = e.message; return; }
-  $('plSong').textContent = cur ? cur.name + ' · ' + cur.artist : '';
+  try { list = await playlists(); } catch (e) { if (my === plTok) $('plSong').textContent = e.message; return; }
+  if (my !== plTok) return;
+  $('plSong').textContent = song ? song.name + ' · ' + song.artist : '';
   const gm = list.filter(p => p.name.startsWith('GM · ')).sort((a, b) => a.name.localeCompare(b.name));
   const rest = list.filter(p => !p.name.startsWith('GM · ') && !MIXES.test(p.name) && p.name !== 'Disliked');
-  const uri = cur?.uri;
-  for (const p of [...gm, ...rest]) {
+  const show = [...gm, ...rest];
+  if (!show.length) { $('plSong').textContent = 'No playlists of yours found.'; return; }
+  for (const p of show) {
     const li = document.createElement('li'); if (p.name.startsWith('GM · ')) li.className = 'gm';
-    const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('small');
-    n.textContent = p.name; t.textContent = inPl[uri]?.[p.id] || ''; b.append(n, t);
-    b.onclick = async () => {
-      if (!uri || b.disabled) return;
-      b.disabled = true; t.textContent = 'Adding…';
-      try { const r = await addTo(p, uri); t.textContent = r === 'added' ? 'Added ✓' : 'Already in it'; (inPl[uri] ||= {})[p.id] = t.textContent; }
-      catch (e) { t.textContent = ''; $('plSong').textContent = e.message; }
-      b.disabled = false;
-    };
-    li.append(b); ul.append(li);
+    const lab = document.createElement('label'), cb = document.createElement('input'), n = document.createElement('b'), t = document.createElement('small');
+    cb.type = 'checkbox'; cb.disabled = true; n.textContent = p.name; t.textContent = 'checking…';
+    cb.onchange = () => { cb.checked ? sel.add(p.id) : sel.delete(p.id); addBtn(); };
+    lab.append(cb, n, t); li.append(lab); ul.append(li);
+    rows[p.id] = { p, cb, t, li };
   }
-  if (!gm.length && !rest.length) $('plSong').textContent = 'No playlists of yours found.';
+  const inNames = [];
+  let done = 0;
+  const showIn = () => { $('plIn').textContent = done < show.length ? 'Checking your playlists… ' + done + ' of ' + show.length : inNames.length ? 'Already in: ' + inNames.join(', ') : 'Not in any of your playlists yet.'; };
+  showIn();
+  const queue = show.slice();
+  const worker = async () => {
+    while (queue.length) {
+      const p = queue.shift(), r = rows[p.id];
+      try {
+        const has = (await itemsOf(p)).includes(uri);
+        if (my !== plTok) return;
+        r.cb.checked = has; r.cb.disabled = has; r.t.textContent = has ? 'Already in' : '';
+        if (has) { r.li.classList.add('in'); inNames.push(p.name); }
+      } catch (e) { if (my !== plTok) return; r.cb.disabled = false; r.t.textContent = "couldn't check"; }
+      done++; showIn();
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
 }
-$('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(false); };
-$('plClose').onclick = () => { $('plSheet').hidden = true; };
-$('plRefresh').onclick = () => renderPls(true);
+$('plAdd').onclick = async () => {
+  const uri = cur?.uri, ids = [...sel], b = $('plAdd');
+  if (!uri || !ids.length) return;
+  b.disabled = true; let ok = 0;
+  for (const id of ids) {
+    const r = rows[id]; r.t.textContent = 'Adding…';
+    try { await addTo(r.p, uri); r.cb.disabled = true; r.t.textContent = 'Added ✓'; r.li.classList.add('in'); sel.delete(id); ok++; }
+    catch (e) { r.t.textContent = ''; $('plIn').textContent = e.message; }
+  }
+  b.disabled = false; addBtn();
+  if (ok) $('plIn').textContent = 'Added to ' + ok + (ok === 1 ? ' playlist.' : ' playlists.');
+};
+$('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
+$('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; };
+$('plRefresh').onclick = () => { idx = {}; saveIdx(); renderPls(); };
 $('dislike').onclick = async () => {
   if (!need()) return;
   const uri = cur.uri, b = $('dislike'); b.disabled = true; amsg('Adding to Disliked…');
   try {
-    const p = (await playlists(false)).find(x => x.name === 'Disliked') || (await playlists(true)).find(x => x.name === 'Disliked');
+    const p = (await playlists()).find(x => x.name === 'Disliked');
     if (!p) amsg('No playlist named Disliked found.');
-    else { const r = await addTo(p, uri); if (cur?.uri === uri) amsg((r === 'added' ? 'Added to Disliked.' : 'Already in Disliked.') + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : '')); }
+    else if ((await itemsOf(p)).includes(uri)) amsg('Already in Disliked.' + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : ''));
+    else { await addTo(p, uri); if (cur?.uri === uri) amsg('Added to Disliked.' + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : '')); }
   } catch (e) { amsg(e.message); }
   b.disabled = false;
 };
