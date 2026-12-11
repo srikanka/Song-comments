@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.29">
+<meta name="app-version" content="2026-12-11.30">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -85,6 +85,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .dnow b,.dnow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dnow b{font:800 16px/1.2 Archivo,Inter,sans-serif}
 .dnow span{font-size:13px;color:var(--mute)}
+.dnow .dgen{font-size:12px;color:var(--green)}.dgen:empty{display:none}
 .dlyr{display:flex;flex-direction:column;min-height:26px}
 .dlyr b{font:800 18px/1.25 Archivo,Inter,sans-serif}
 .dlyr span{font-size:14px;color:var(--green);font-weight:600}.dlyr span:empty{display:none}
@@ -211,7 +212,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 </main>
 <div class="dock" id="dock" hidden>
   <div class="dprog"><i id="dBar"></i></div>
-  <div class="dnow"><img id="dArt" alt=""><div><b id="dSong"></b><span id="dWho"></span></div><span class="dtime" id="dTime"></span></div>
+  <div class="dnow"><img id="dArt" alt=""><div><b id="dSong"></b><span id="dWho"></span><span class="dgen" id="dGen"></span></div><span class="dtime" id="dTime"></span></div>
   <p class="inlist din" id="dIn" hidden></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span></div>
   <div class="dctl">
@@ -421,7 +422,7 @@ async function poll() {
       const artist = (it.artists || []).map(a => a.name).join(', ') || it.show?.name || '';
       pos = { ms: j.progress_ms || 0, at: Date.now(), playing: !!j.is_playing, dur: it.duration_ms || 0 };
       status(j.is_playing ? 'Playing on Spotify' : 'Paused', j.is_playing); setPP(j.is_playing); $('ctl').hidden = false;
-      if (!cur || cur.id !== it.id) newSong({ id: it.id, uri: it.type === 'track' ? it.uri : '', aids: (it.artists || []).map(a => a.id).filter(Boolean), name: it.name, artist, album: it.album?.name || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
+      if (!cur || cur.id !== it.id) newSong({ id: it.id, uri: it.type === 'track' ? it.uri : '', aids: (it.artists || []).map(a => a.id).filter(Boolean), anames: (it.artists || []).map(a => a.name).filter(Boolean), name: it.name, artist, album: it.album?.name || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
       if (j.is_playing && pos.dur) next = Math.max(1500, Math.min(5000, pos.dur - pos.ms + 800));
     }
   } catch (e) {
@@ -452,19 +453,52 @@ function newSong(s) {
   loadSong(); showActs(); showGenres(); lyr = null; $('lnow').hidden = true; $('dLyr').hidden = true; loadLyrics();
 }
 
-/* ---------- genres (Spotify's artist tags) ---------- */
-let gens = LS.get('gens', {});
+/* ---------- genres: Spotify's artist tags, else MusicBrainz, else Apple's song genre ---------- */
+let gens = LS.get('gens', {}), gens2 = LS.get('gens2', {});
+const MONTH = 30 * 864e5;
+function setGen(t, found) {
+  $('gen').textContent = t; $('gen').style.color = found ? '' : 'var(--mute)';
+  $('dGen').textContent = found ? t : '';
+}
+async function mbGenres(name) {
+  const k = 'mb:' + name.toLowerCase();
+  if (gens2[k] && Date.now() - gens2[k].at < MONTH) return gens2[k].g;
+  const q = await (await fetch('https://musicbrainz.org/ws/2/artist/?fmt=json&limit=5&query=' + encodeURIComponent('artist:"' + name + '"'))).json();
+  const norm = x => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const a = (q.artists || []).find(x => x.score >= 90 && norm(x.name) === norm(name));
+  let g = [];
+  if (a) {
+    await new Promise(r => setTimeout(r, 1100)); // MusicBrainz allows about one request a second
+    const d = await (await fetch('https://musicbrainz.org/ws/2/artist/' + a.id + '?fmt=json&inc=genres')).json();
+    g = (d.genres || []).sort((x, y) => (y.count || 0) - (x.count || 0)).map(x => x.name);
+  }
+  gens2[k] = { g, at: Date.now() }; LS.set('gens2', gens2);
+  return g;
+}
+function appleGenre(s) {
+  const k = 'it:' + s.id;
+  if (gens2[k]) return Promise.resolve(gens2[k].g);
+  return new Promise(res => {
+    const cb = 'itcb' + Date.now(), sc = document.createElement('script');
+    const done = g => { delete window[cb]; sc.remove(); if (g) { gens2[k] = { g, at: Date.now() }; LS.set('gens2', gens2); } res(g || []); };
+    window[cb] = j => { const r = (j.results || [])[0]; done(r?.primaryGenreName && r.primaryGenreName !== 'Music' ? [r.primaryGenreName] : []); };
+    sc.onerror = () => done(null); setTimeout(() => window[cb] && done(null), 8000);
+    sc.src = 'https://itunes.apple.com/search?entity=song&limit=1&callback=' + cb + '&term=' + encodeURIComponent((s.anames?.[0] || s.artist) + ' ' + s.name);
+    document.head.append(sc);
+  });
+}
 async function showGenres() {
-  const s = cur, el = $('gen'); el.textContent = '';
-  if (!s?.aids?.length) return;
-  const out = [];
-  for (const id of s.aids.slice(0, 3)) {
+  const s = cur; setGen('', false);
+  if (!s?.uri) return;
+  let out = [];
+  for (const id of (s.aids || []).slice(0, 3)) {
     if (!gens[id]) { try { gens[id] = { g: (await sp('artists/' + id)).genres || [], at: Date.now() }; LS.set('gens', gens); } catch { continue; } }
     for (const g of gens[id].g) if (!out.includes(g)) out.push(g);
   }
+  if (!out.length && s.anames?.length) { try { out = await mbGenres(s.anames[0]); } catch {} }
+  if (!out.length) { try { out = await appleGenre(s); } catch {} }
   if (cur !== s) return;
-  el.textContent = out.length ? out.slice(0, 5).join(' · ') : 'No genre listed on Spotify';
-  el.style.color = out.length ? '' : 'var(--mute)';
+  setGen(out.length ? out.slice(0, 4).join(' · ') : 'No genre found', !!out.length);
 }
 
 /* ---------- synced lyrics (LRCLIB) ---------- */
