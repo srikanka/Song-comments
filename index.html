@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.12">
+<meta name="app-version" content="2026-12-11.13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -68,6 +68,8 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 #dislike[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .amsg{margin:0 16px 10px;font-size:14px;color:var(--mute);min-height:0}
 .amsg:empty{display:none}
+.inlist{margin:0 16px 10px;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:pointer}
+.inlist b{font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 #pls{list-style:none;margin:0;padding:0}
 #pls li{border-bottom:1px solid var(--line)}
 #pls label{display:flex;align-items:center;gap:12px;padding:12px 4px;min-height:52px;cursor:pointer}
@@ -143,6 +145,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
     <button id="addPl">+ Playlist</button>
     <button id="dislike">Dislike</button>
   </div>
+  <p class="inlist" id="inList" hidden></p>
   <p class="amsg" id="amsg"></p>
   <div class="vid" id="vidRow" hidden>
     <label for="vidSel">Comments from this YouTube video</label>
@@ -526,11 +529,26 @@ let liked = null, disliked = null, inPl = {};
 function amsg(t) { $('amsg').textContent = t || ''; }
 function setLike(v) { liked = v; const b = $('like'); b.setAttribute('aria-pressed', String(!!v)); b.innerHTML = v ? '<span class="h">♥</span> Liked' : '<span class="h">♡</span> Like'; }
 function setDis(v) { disliked = v; const b = $('dislike'); b.setAttribute('aria-pressed', String(!!v)); b.textContent = v ? '✕ Disliked' : 'Dislike'; }
+// Which of your playlists hold the playing song: read from the phone's copy, re-read only for playlists that changed.
+let inTok = 0;
 async function checkDis(uri) {
-  const p = (await playlists(120000)).find(x => x.name === 'Disliked');
-  const has = !!p && (await itemsOf(p)).includes(uri);
-  if (cur?.uri === uri) setDis(has);
+  const my = ++inTok;
+  if (cur?.uri === uri) { $('inList').hidden = false; $('inList').textContent = 'Checking your playlists…'; }
+  const list = (await playlists(120000)).filter(p => p.name === 'Disliked' || !MIXES.test(p.name));
+  const has = {}, queue = list.slice();
+  const worker = async () => { while (queue.length) { const p = queue.shift(); try { has[p.id] = (await itemsOf(p)).includes(uri); } catch {} } };
+  await Promise.all([worker(), worker(), worker()]);
+  if (my !== inTok || cur?.uri !== uri) return;
+  const dis = list.find(p => p.name === 'Disliked');
+  setDis(!!dis && !!has[dis.id]);
+  showIn(list.filter(p => has[p.id] && p.name !== 'Disliked').map(p => p.name));
 }
+function showIn(names) {
+  const el = $('inList'); el.textContent = ''; el.hidden = false;
+  const h = document.createElement('span'); h.textContent = names.length ? 'In ' : 'Not in any of your playlists'; el.append(h);
+  for (const n of names.sort((a, b) => a.startsWith('GM · ') === b.startsWith('GM · ') ? a.localeCompare(b) : a.startsWith('GM · ') ? -1 : 1)) { const c = document.createElement('b'); c.textContent = n; el.append(c); }
+}
+const refreshIn = () => { if (cur?.uri && canEdit()) checkDis(cur.uri).catch(() => {}); };
 const PLAY = '<path d="M7 4v16l13-8z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
 function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; }
 async function control(what) {
@@ -548,7 +566,7 @@ $('prev').onclick = () => control('previous');
 $('next').onclick = () => control('next');
 $('pp').onclick = () => control('pp');
 async function showActs() {
-  amsg(''); setLike(null); setDis(null);
+  amsg(''); setLike(null); setDis(null); $('inList').hidden = true;
   $('acts').hidden = !cur?.uri;
   if (!cur?.uri) return;
   if (!canEdit()) { amsg('To like and add songs here, reconnect Spotify once in Settings (it needs one more permission).'); return; }
@@ -675,9 +693,11 @@ $('plAdd').onclick = async () => {
   b.disabled = false; addBtn();
   const parts = []; if (na) parts.push('added to ' + na); if (nr) parts.push('removed from ' + nr);
   if (parts.length) $('plIn').textContent = 'Done: ' + parts.join(', ') + '.';
+  refreshIn();
 };
 $('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
-$('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; };
+$('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; refreshIn(); };
+$('inList').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plRefresh').onclick = () => { idx = {}; saveIdx(); renderPls(); };
 let disBusy = false;
 $('dislike').onclick = async () => {
@@ -692,6 +712,7 @@ $('dislike').onclick = async () => {
     else if (!want && has) await removeFrom(p, uri);
   } catch (e) { if (cur?.uri === uri) { setDis(was); amsg(e.message); } }
   disBusy = false;
+  refreshIn();
 };
 
 /* ---------- settings ---------- */
