@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.28">
+<meta name="app-version" content="2026-12-11.29">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -926,6 +926,17 @@ $('dIn').onclick = () => $('inList').click();
 $('inList').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plRefresh').onclick = () => { idx = {}; saveIdx(); renderPls(); };
 let disBusy = false;
+// A disliked song is left only in Disliked: it comes out of every other playlist of Kaj's (the generated mixes are left alone) and out of Liked Songs.
+async function cleanOut(uri, name, was) {
+  const out = [];
+  try {
+    const list = (await playlists(120000)).filter(p => p.name !== 'Disliked' && !MIXES.test(p.name));
+    for (const p of list) { try { if ((await itemsOf(p)).includes(uri)) { await removeFrom(p, uri); out.push(p.name); } } catch {} }
+    try { const j = await sp('me/library/contains?uris=' + encodeURIComponent(uri)); if (Array.isArray(j) && j[0]) { await sp('me/library?uris=' + encodeURIComponent(uri), 'DELETE'); out.push('Liked Songs'); if (cur?.uri === uri) setLike(false); } } catch {}
+  } catch {}
+  if (out.length) amsg('Disliked “' + name + '” and took it out of ' + out.join(', ') + '.');
+  if (cur?.uri === uri) refreshIn();
+}
 $('dislike').onclick = async () => {
   if (!need() || disBusy) return;
   const was = disliked, want = !disliked, uri = cur.uri;
@@ -936,7 +947,7 @@ $('dislike').onclick = async () => {
     const has = (await itemsOf(p)).includes(uri);
     if (want && !has) await addTo(p, uri);
     else if (!want && has) await removeFrom(p, uri);
-    if (want && cur?.uri === uri) { disBusy = false; control('next'); return; }
+    if (want) { const name = cur?.name || 'the song'; if (cur?.uri === uri) control('next'); disBusy = false; await cleanOut(uri, name, was); return; }
   } catch (e) { if (cur?.uri === uri) { setDis(was); amsg(e.message); } }
   disBusy = false;
   refreshIn();
