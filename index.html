@@ -581,7 +581,7 @@ async function renderPls() {
   $('plSong').textContent = song ? song.name + ' · ' + song.artist : '';
   const gm = list.filter(p => p.name.startsWith('GM · ')).sort((a, b) => a.name.localeCompare(b.name));
   const rest = list.filter(p => !p.name.startsWith('GM · ') && !MIXES.test(p.name) && p.name !== 'Disliked');
-  const show = [...gm, ...rest, ...list.filter(p => p.name === 'Disliked')];
+  const show = [...list.filter(p => p.name === 'Disliked'), ...gm, ...rest];
   if (!show.length) { $('plSong').textContent = 'No playlists of yours found.'; return; }
   for (const p of show) {
     const li = document.createElement('li'); if (p.name.startsWith('GM · ')) li.className = 'gm';
