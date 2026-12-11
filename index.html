@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.17">
+<meta name="app-version" content="2026-12-11.18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -71,6 +71,8 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .lnow{margin:-2px 16px 14px;min-height:62px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
 .lnow b{font:800 21px/1.25 Archivo,Inter,sans-serif;color:var(--ink)}
 .lnow span{font-size:14px;color:var(--mute);margin-top:3px}
+.lnow span.trl{color:var(--green);font-size:16px;font-weight:600}
+#lyr p small.tr{display:block;font:600 16px/1.35 Inter,sans-serif;color:var(--green);margin-top:3px}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
 .views{display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
@@ -191,6 +193,8 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
   <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
   <div class="row"><button class="primary" id="saveKey">Save key</button></div>
   <p id="keyMsg"></p>
+  <h3>Lyrics translation</h3>
+  <p>Lyrics in other languages are translated to English with Google's Cloud Translation, using the same key. Turn it on once: open <a href="https://console.cloud.google.com/apis/library/translate.googleapis.com">Cloud Translation API</a> in the same Google project as your key and tap Enable. Google may ask you to add a billing account; the first 500,000 characters a month are free (a song is about 1,500).</p>
   <h3>Songs from the Mac app</h3>
   <p>To skip searches for songs the Mac already looked up, send <code>~/.config/song-comments/cache.json</code> to this phone (AirDrop to Files) and pick it here.</p>
   <input id="imp" type="file" accept=".json,application/json" style="padding:9px 12px">
@@ -446,14 +450,50 @@ async function loadLyrics() {
     for (const ln of j.syncedLyrics.split('\n')) {
       const m = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(ln.trim()); if (!m) continue;
       const t = (+m[1] * 60 + +m[2]) * 1000, p = document.createElement('p');
-      p.textContent = m[3] || '♪'; p.onclick = () => seek(t); el.append(p); lyr.lines.push({ t, p });
+      const text = m[3] || '♪'; p.textContent = text; p.onclick = () => seek(t); el.append(p); lyr.lines.push({ t, p, text });
     }
     el.className = ''; tickLyrics(true);
+    translateLyrics(s, lyr.lines);
   } else {
     el.className = 'plain';
-    for (const ln of j.plainLyrics.split('\n')) { const p = document.createElement('p'); p.textContent = ln || ' '; el.append(p); }
+    const pl = [];
+    for (const ln of j.plainLyrics.split('\n')) { const p = document.createElement('p'); p.textContent = ln || ' '; el.append(p); pl.push({ p, text: ln }); }
     $('lsrc').textContent = 'Lyrics from LRCLIB (not synced for this song)';
+    translateLyrics(s, pl);
   }
+}
+/* ---------- English translation (Google Cloud Translation, same key as YouTube) ---------- */
+let trs = LS.get('tr', {});
+async function translateLyrics(s, lines) {
+  if (!cfg.apiKey) return;
+  let c = trs[s.id];
+  if (!c) {
+    const texts = [...new Set(lines.map(l => (l.text || '').trim()).filter(t => t && t !== '♪'))];
+    if (!texts.length) return;
+    const map = {}, langs = {};
+    try {
+      for (let i = 0; i < texts.length; i += 100) {
+        const r = await fetch('https://translation.googleapis.com/language/translate/v2?key=' + encodeURIComponent(cfg.apiKey), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: texts.slice(i, i + 100), target: 'en', format: 'text' }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { const e = new Error(j.error?.message || 'Translation failed'); e.status = r.status; throw e; }
+        j.data.translations.forEach((t, k) => { map[texts[i + k]] = dec(t.translatedText); langs[t.detectedSourceLanguage] = (langs[t.detectedSourceLanguage] || 0) + 1; });
+      }
+    } catch (e) {
+      if (cur === s) $('lsrc').textContent += /not been used|disabled|not enabled|blocked|billing/i.test(e.message) ? ' · To translate, turn on Cloud Translation API for your YouTube key’s Google project (see Settings).' : ' · Couldn’t translate: ' + e.message;
+      return;
+    }
+    const lang = Object.entries(langs).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+    c = trs[s.id] = { lang, map: lang === 'en' ? {} : map, at: Date.now() };
+    const keys = Object.keys(trs); if (keys.length > 300) for (const k of keys.sort((a, b) => trs[a].at - trs[b].at).slice(0, keys.length - 300)) delete trs[k];
+    LS.set('tr', trs);
+  }
+  if (cur !== s || c.lang === 'en' || !c.lang) return;
+  for (const l of lines) {
+    const t = c.map[(l.text || '').trim()];
+    if (t && t.toLowerCase() !== (l.text || '').trim().toLowerCase()) { l.tr = t; const sm = document.createElement('small'); sm.className = 'tr'; sm.textContent = t; l.p.append(sm); }
+  }
+  $('lsrc').textContent += ' · Translated to English by Google';
+  lyrOn = -2; tickLyrics(true);
 }
 async function seek(t) {
   if (!canPlay()) { amsg('To jump to a line, tap Settings › Connect again once.'); return; }
@@ -467,10 +507,11 @@ function tickLyrics(force) {
   let i = -1; for (let k = 0; k < lyr.lines.length && lyr.lines[k].t <= ms; k++) i = k;
   if (i === lyrOn && !force) return;
   lyrOn = i;
-  const L = lyr.lines, txt = k => (L[k]?.p.textContent || '');
+  const L = lyr.lines;
   $('lnow').hidden = false;
-  $('lcur').textContent = i >= 0 ? txt(i) : '♪';
-  $('lnext').textContent = txt(i + 1);
+  $('lcur').textContent = i >= 0 ? L[i].text : '♪';
+  $('lnext').textContent = i >= 0 && L[i].tr ? L[i].tr : (L[i + 1]?.text || '');
+  $('lnext').classList.toggle('trl', !!(i >= 0 && L[i].tr));
   if (view !== 'lyrics') return;
   lyr.lines.forEach((l, k) => { l.p.classList.toggle('on', k === i); l.p.classList.toggle('past', k < i); });
   if (i >= 0 && Date.now() - userScroll > 4000) lyr.lines[i].p.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
