@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.22">
+<meta name="app-version" content="2026-12-11.24">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -75,12 +75,21 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 #lyr p small.tr{display:block;font:600 16px/1.35 Inter,sans-serif;color:var(--green);margin-top:3px}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);display:grid;gap:8px;box-shadow:0 -8px 24px rgb(0 0 0/.35)}
 .dctl,.dact{display:flex;gap:8px}
+.dnow{display:flex;gap:10px;align-items:center}
+.dnow img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:linear-gradient(135deg,var(--red),#7a1d4a);flex:none}
+.dnow div{display:flex;flex-direction:column;min-width:0}
+.dnow b,.dnow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dnow b{font:800 16px/1.2 Archivo,Inter,sans-serif}
+.dnow span{font-size:13px;color:var(--mute)}
+.dlyr{display:flex;flex-direction:column;min-height:26px}
+.dlyr b{font:800 18px/1.25 Archivo,Inter,sans-serif}
+.dlyr span{font-size:14px;color:var(--green);font-weight:600}.dlyr span:empty{display:none}
 .dock button{flex:1 1 0;min-height:52px;padding:0 6px;border-radius:14px;font-size:16px;font-weight:700;display:grid;place-items:center}
 .dock .dpp{flex-grow:1.4;background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .dock svg{width:28px;height:28px;fill:currentColor}
 #dLike[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
 #dDis[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 140px)}
+body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 250px)}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
 .views{scroll-margin-top:calc(env(safe-area-inset-top) + 64px);display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
@@ -195,6 +204,8 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 140px)}
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
 <div class="dock" id="dock" hidden>
+  <div class="dnow"><img id="dArt" alt=""><div><b id="dSong"></b><span id="dWho"></span></div></div>
+  <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span></div>
   <div class="dctl">
     <button data-p="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
     <button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
@@ -424,7 +435,9 @@ function newSong(s) {
   $('song').textContent = s.name || 'Unknown song';
   $('who').textContent = [s.artist, s.album].filter(Boolean).join(' · ');
   if (s.art) $('art').src = s.art; else $('art').removeAttribute('src');
-  loadSong(); showActs(); showGenres(); lyr = null; $('lnow').hidden = true; loadLyrics();
+  $('dSong').textContent = s.name || ''; $('dWho').textContent = s.artist || '';
+  if (s.art) $('dArt').src = s.art; else $('dArt').removeAttribute('src');
+  loadSong(); showActs(); showGenres(); lyr = null; $('lnow').hidden = true; $('dLyr').hidden = true; loadLyrics();
 }
 
 /* ---------- genres (Spotify's artist tags) ---------- */
@@ -535,6 +548,7 @@ function tickLyrics(force) {
   $('lcur').textContent = i >= 0 ? L[i].text : '♪';
   $('lnext').textContent = i >= 0 && L[i].tr ? L[i].tr : (L[i + 1]?.text || '');
   $('lnext').classList.toggle('trl', !!(i >= 0 && L[i].tr));
+  $('dLyr').hidden = false; $('dCur').textContent = $('lcur').textContent; $('dTr').textContent = i >= 0 && L[i].tr ? L[i].tr : '';
   if (view !== 'lyrics') return;
   lyr.lines.forEach((l, k) => { l.p.classList.toggle('on', k === i); l.p.classList.toggle('past', k < i); });
   if (i >= 0 && Date.now() - userScroll > 4000) lyr.lines[i].p.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
