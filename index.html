@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Song Comments</title>
+<meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
+<meta name="theme-color" content="#141216">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Comments">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#141216);--ink:light-dark(#1d1a1f,#efe9e2);--mute:light-dark(#6d6670,#a49ca6);--line:light-dark(#e6ded4,#2b2730);--card:light-dark(#ffffff,#1d1a21);--red:#e3392b;--green:#1db954}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+a{color:var(--red)}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
+.bar b{font:800 17px Archivo,sans-serif;flex:1}
+.bar button{min-height:38px;font-size:14px;padding:0 12px}
+.gate{padding:28px 20px}
+.gate h1{font-size:clamp(30px,8vw,40px);margin-bottom:12px}
+.gate p,.gate li{color:var(--mute)}
+.gate ol{padding-left:20px}
+.gate li{margin-bottom:10px}
+.gate code{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;color:var(--ink)}
+.field{display:block;margin:14px 0 4px;font-weight:600}
+input,textarea{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+textarea{padding:10px 12px;min-height:70px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.now{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center;padding:16px}
+.art{width:88px;height:88px;border-radius:10px;background:linear-gradient(135deg,var(--red),#7a1d4a);object-fit:cover;box-shadow:0 8px 22px rgb(0 0 0/.22)}
+.now h2{font-size:22px;overflow-wrap:anywhere}
+.who{color:var(--mute);margin-top:4px;overflow-wrap:anywhere;font-size:15px}
+.st{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);margin-top:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
+.dot.on{background:var(--green);box-shadow:0 0 0 4px rgb(29 185 84/.18)}
+.prog{height:3px;background:var(--line);margin:0 16px 12px;border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--green)}
+.vid{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 12px}
+.vid label{font-size:13px;color:var(--mute);width:100%}
+.vid select{flex:1 1 100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+.vid a{font-size:14px;white-space:nowrap}
+#findMore{width:100%;font-size:14px;min-height:40px;line-height:1.3;padding:6px 12px}
+.acts{display:flex;gap:8px;padding:0 16px 6px}
+.acts button{flex:1 1 0;padding:0 8px;font-size:15px;font-weight:600}
+#like[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
+#like .h{font-size:18px;line-height:1}
+.amsg{margin:0 16px 10px;font-size:14px;color:var(--mute);min-height:0}
+.amsg:empty{display:none}
+#pls{list-style:none;margin:0;padding:0}
+#pls li{border-bottom:1px solid var(--line)}
+#pls button{width:100%;text-align:left;border:0;border-radius:0;background:none;padding:12px 4px;display:flex;justify-content:space-between;gap:10px;min-height:52px}
+#pls button small{color:var(--mute);flex:none}
+#pls .gm b{font-weight:600}
+details.mine{margin:0 16px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+details.mine summary{padding:10px 12px;cursor:pointer;font-weight:600;font-size:15px}
+details.mine div{padding:0 12px 12px}
+details.mine small{color:var(--mute)}
+.tabs{display:flex;gap:6px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:calc(env(safe-area-inset-top) + 55px);background:var(--bg);z-index:2}
+.tabs button{min-height:36px;font-size:14px;padding:0 14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs span{margin-left:auto;font-size:13px;color:var(--mute)}
+#list{list-style:none;margin:0;padding:4px 16px 8px}
+#list li{padding:14px 0;border-bottom:1px solid var(--line)}
+.ch{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute);margin-bottom:4px}
+.ch b{color:var(--ink);font-weight:600}
+.ct{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.cf{font-size:13px;color:var(--mute);margin-top:6px;display:flex;gap:14px}
+#msg{padding:16px;color:var(--mute);margin:0}
+#msg button{margin-top:12px}
+#more{margin:6px 16px 28px;width:calc(100% - 32px)}
+.sheet{position:fixed;inset:0;background:var(--bg);padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 24px);overflow:auto;z-index:5}
+.sheet h2{font-size:24px;margin:8px 0 8px}
+.sheet h3{font:700 17px Archivo,sans-serif;margin:22px 0 4px}
+.sheet p,.sheet li{color:var(--mute);font-size:15px}
+.sheet ol{padding-left:20px}
+.ok{color:var(--green)!important}
+@media(min-width:700px){main,.gate{max-width:640px;margin:0 auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar"><b>Song Comments</b><button id="reload">Refresh</button><button id="gear">Settings</button></header>
+
+<section class="gate" id="gate" hidden>
+  <h1>Comments for whatever Spotify is playing</h1>
+  <p>Shows the YouTube comments for the song playing on your Spotify account, on any device, and lets you like it or add it to a playlist. Two one-time steps.</p>
+  <ol>
+    <li>Open the <a href="https://developer.spotify.com/dashboard">Spotify developer dashboard</a>, open your app › Settings › Edit, add this Redirect URI and save:<br><code id="redir"></code></li>
+    <li>Copy the app's <b>Client ID</b> from the same page and paste it here.</li>
+  </ol>
+  <label class="field" for="gcid">Spotify Client ID</label>
+  <input id="gcid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="32 letters and numbers">
+  <div class="row"><button class="primary" id="connect">Connect Spotify</button></div>
+  <p id="gmsg"></p>
+</section>
+
+<main id="app" hidden>
+  <section class="now">
+    <img class="art" id="art" alt="">
+    <div>
+      <h2 id="song">Waiting for Spotify</h2>
+      <div class="who" id="who">Play something on Spotify on any device.</div>
+      <div class="st"><span class="dot" id="dot"></span><span id="stat">Starting…</span></div>
+    </div>
+  </section>
+  <div class="prog"><i id="bar"></i></div>
+  <div class="acts" id="acts" hidden>
+    <button id="like" aria-pressed="false"><span class="h">♡</span> Like</button>
+    <button id="addPl">+ Playlist</button>
+    <button id="dislike">Dislike</button>
+  </div>
+  <p class="amsg" id="amsg"></p>
+  <div class="vid" id="vidRow" hidden>
+    <label for="vidSel">Comments from this YouTube video</label>
+    <select id="vidSel"></select>
+    <a id="ytLink" href="https://www.youtube.com">Open on YouTube</a>
+    <button id="findMore" hidden>Look for more videos of this song (uses 1 of today's searches)</button>
+  </div>
+  <details class="mine" id="mine" hidden>
+    <summary>My note on this song</summary>
+    <div><textarea id="note" placeholder="What you think of it, where you heard it…"></textarea><small id="noteSt">Saved on this phone.</small></div>
+  </details>
+  <div class="tabs" id="tabs" hidden>
+    <button data-o="relevance" aria-pressed="true">Top</button>
+    <button data-o="time" aria-pressed="false">Newest</button>
+    <span id="count"></span>
+  </div>
+  <ol id="list"></ol>
+  <p id="msg"></p>
+  <button id="more" hidden>Load more comments</button>
+</main>
+
+<section class="sheet" id="settings" hidden>
+  <div class="row" style="justify-content:flex-end;margin:0"><button id="closeSet">Done</button></div>
+  <h2>Settings</h2>
+  <h3>YouTube API key</h3>
+  <p>The same key as the Mac app. Most new songs are found through song.link at no cost; a song it can't find uses one of YouTube's 100 searches a day, shared with the Mac; songs already looked up here cost nothing.</p>
+  <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
+  <div class="row"><button class="primary" id="saveKey">Save key</button></div>
+  <p id="keyMsg"></p>
+  <h3>Songs from the Mac app</h3>
+  <p>To skip searches for songs the Mac already looked up, send <code>~/.config/song-comments/cache.json</code> to this phone (AirDrop to Files) and pick it here.</p>
+  <input id="imp" type="file" accept=".json,application/json" style="padding:9px 12px">
+  <p id="impMsg"></p>
+  <h3>Spotify</h3>
+  <p id="spMsg"></p>
+  <label class="field" for="cid">Client ID</label>
+  <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="row"><button id="reconnect">Connect again</button><button id="signout">Sign out</button></div>
+  <label class="field" for="rt">Sign-in key from another browser</label>
+  <p style="margin-top:0">Only needed if signing in finished in Safari instead of the home screen app: paste the key it showed.</p>
+  <input id="rt" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="row"><button id="useRt">Use key</button></div>
+  <p>This page is on <span id="where"></span>. Searches used today: <span id="sqn"></span>.</p>
+</section>
+
+<section class="sheet" id="plSheet" hidden>
+  <div class="row" style="justify-content:space-between;margin:0"><button id="plRefresh">Refresh list</button><button id="plClose">Done</button></div>
+  <h2>Add to playlist</h2>
+  <p id="plSong"></p>
+  <ul id="pls"></ul>
+</section>
+
+<section class="sheet" id="handoff" hidden>
+  <h2>Spotify is connected</h2>
+  <p>If you opened this from the home screen app and it sent you here to Safari, copy this key, open the home screen app, go to Settings › “Sign-in key from another browser”, and paste it. Otherwise just tap Continue.</p>
+  <textarea id="hkey" readonly style="min-height:110px"></textarea>
+  <div class="row"><button class="primary" id="hcopy">Copy key</button><button id="hgo">Continue here</button></div>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('sc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('sc.' + k, JSON.stringify(v)); } catch {} }
+};
+const REDIR = location.origin + location.pathname;
+const SCOPES = 'user-read-currently-playing user-read-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public';
+const canEdit = () => /user-library-modify/.test(auth?.sc || '') && /playlist-modify-private/.test(auth?.sc || '');
+
+/* ---------- song matching (same rules as the Mac app) ---------- */
+const dec = s => new DOMParser().parseFromString(s || '', 'text/html').documentElement.textContent;
+const norm = s => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ऀ-෿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const BAD = /lyric|lyrical|\baudio only\b|visuali[sz]er|slowed|reverb|\b8d\b|lo-?fi|sped up|speed ?up|karaoke|\bcover\b|1 hour|nightcore|bass boosted|mashup|fan ?made|\bamv\b|whatsapp|status/i;
+const VER = /acoustic|unplugged|\blive\b|session|remix|teaser|trailer|reaction|dance cover|shorts/i;
+const GOOD = /official (music )?video|music video|\bmv\b|full video|video song|official audio|official lyric/i;
+const NOTSONG = /slowed|reverb|\b8d\b|lo-?fi|sped up|speed ?up|karaoke|\bcover\b|1 hour|nightcore|bass boosted|mashup|fan ?made|\bamv\b|whatsapp|status|reaction|tutorial/i;
+const coreTitle = s => (s || '').replace(/\s*[\(\[][^)\]]*[\)\]]/g, '').replace(/\s+-\s+.*$/, '').trim();
+const skel = s => norm(s).replace(/h/g, '').replace(/(.)\1+/g, '$1');
+function near1(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, e = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++e > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return e + (a.length - i) + (b.length - j) <= 1;
+}
+function titleScore(song, vt) {
+  const words = skel(coreTitle(song) || song).split(' ').filter(w => w.length >= 2);
+  if (!words.length) return 1;
+  const hay = ' ' + skel(vt) + ' ', hw = hay.trim().split(' ');
+  return words.filter(w => hay.includes(' ' + w + ' ') || (w.length >= 6 && hay.includes(w)) || (w.length >= 5 && hw.some(x => near1(w, x)))).length / words.length;
+}
+const titleOK = (x, song) => titleScore(song, x.t) >= 0.6;
+const artistsOf = a => (a || '').split(/,|&| x | feat\.? /i).map(norm).filter(s => s.length >= 3);
+const byArtist = (x, artist) => { const ch = norm(x.ch).replace(/ (official|music|vevo)$/, ''); return /vevo/i.test(x.ch) || (ch.length >= 3 && artistsOf(artist).some(a => ch.includes(a) || a.includes(ch))); };
+const commentOK = (x, song) => titleOK(x, song) && !(NOTSONG.test(x.t) && !NOTSONG.test(song)) && !(VER.test(x.t) && !VER.test(song));
+const artistLinked = (x, artist) => {
+  if (byArtist(x, artist)) return true;
+  const t = ' ' + norm(x.t) + ' ';
+  return artistsOf(artist).some(a => t.includes(' ' + a + ' ') || a.split(' ').some(w => w.length >= 5 && t.includes(' ' + w + ' ')));
+};
+function rank(items, song, artist) {
+  const a = norm(artist.split(/,|&| x | feat\.? /i)[0]);
+  return items.map((x, i) => {
+    let s = -i * 0.3;
+    s += titleOK(x, song) ? 3 : -4;
+    if (artistLinked(x, artist)) s += 1;
+    if (GOOD.test(x.t)) s += 3;
+    if ((a && norm(x.ch).includes(a)) || /vevo/i.test(x.ch)) s += 2;
+    if (BAD.test(x.t) && !BAD.test(song)) s -= 5;
+    if (VER.test(x.t) && !VER.test(song)) s -= 3;
+    if (/ - topic$/i.test(x.ch)) s -= 1;
+    return { ...x, s };
+  }).sort((p, q) => q.s - p.s).map(({ s, ...x }) => x);
+}
+const isoDur = s => { const m = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(s || ''); return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0; };
+const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
+function ago(iso) {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  for (const [n, u] of [[31536000, 'y'], [2592000, 'mo'], [604800, 'w'], [86400, 'd'], [3600, 'h'], [60, 'm']]) if (s >= n) return Math.floor(s / n) + u + ' ago';
+  return 'just now';
+}
+
+/* ---------- state ---------- */
+let cfg = LS.get('cfg', { apiKey: '', cid: '' });
+let auth = LS.get('auth', null);
+let cache = LS.get('cache', {});
+let notes = LS.get('notes', {});
+let cur = null, tok = 0, pos = { ms: 0, at: 0, playing: false, dur: 0 };
+const st = { vid: null, order: 'relevance', next: null, shown: 0 };
+const saveCfg = () => LS.set('cfg', cfg);
+let cacheT = null;
+const saveCache = () => { clearTimeout(cacheT); cacheT = setTimeout(() => LS.set('cache', cache), 500); };
+const today = () => { const d = new Date(Date.now() - 8 * 3600e3); return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate(); };
+const searchesToday = () => cfg.sq && cfg.sq.day === today() ? cfg.sq.n : 0;
+const countSearch = () => { cfg.sq = { day: today(), n: searchesToday() + 1 }; saveCfg(); };
+
+/* ---------- Spotify sign-in (PKCE) ---------- */
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function connect(cid) {
+  cid = (cid || '').trim();
+  if (!/^[0-9a-f]{32}$/i.test(cid)) { $('gmsg').textContent = 'That doesn’t look like a Client ID (32 letters and numbers).'; return; }
+  cfg.cid = cid; saveCfg();
+  const v = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  // The verifier travels in `state` so sign-in also finishes if iOS returns to Safari instead of the home screen app.
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({ client_id: cid, response_type: 'code', redirect_uri: REDIR, code_challenge_method: 'S256', code_challenge: ch, scope: SCOPES, state: cid + '.' + v });
+}
+async function tokenReq(body) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error_description || j.error || 'Spotify sign-in failed'); e.code = j.error; throw e; }
+  return j;
+}
+function keepAuth(j) {
+  auth = { at: j.access_token, rt: j.refresh_token || auth?.rt, exp: Date.now() + (j.expires_in - 60) * 1000, sc: j.scope || auth?.sc || '' };
+  LS.set('auth', auth);
+}
+async function finishSignIn(q) {
+  const [cid, v] = (q.get('state') || '').split('.');
+  history.replaceState(null, '', REDIR);
+  if (q.get('error')) { showGate('Spotify said: ' + q.get('error') + '. Try again.'); return false; }
+  try {
+    keepAuth(await tokenReq({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIR, client_id: cid, code_verifier: v }));
+    cfg.cid = cid; saveCfg();
+  } catch (e) { showGate('Sign-in didn’t finish: ' + e.message + (/redirect/i.test(e.message) ? ' Check that the Redirect URI matches exactly.' : '')); return false; }
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!standalone && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+    $('hkey').value = cfg.cid + '.' + auth.rt; $('handoff').hidden = false;
+  }
+  return true;
+}
+async function accessToken() {
+  if (!auth?.rt) throw Object.assign(new Error('Not signed in'), { code: 'signin' });
+  if (auth.at && Date.now() < auth.exp) return auth.at;
+  try { keepAuth(await tokenReq({ grant_type: 'refresh_token', refresh_token: auth.rt, client_id: cfg.cid })); }
+  catch (e) { if (e.code === 'invalid_grant') { auth = null; LS.set('auth', null); e.code = 'signin'; } throw e; }
+  return auth.at;
+}
+async function sp(path, method = 'GET', body, retried) {
+  const o = { method, headers: { Authorization: 'Bearer ' + await accessToken() } };
+  if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+  const r = await fetch('https://api.spotify.com/v1/' + path, o);
+  if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
+  if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
+  if (r.status === 204) return null;
+  if (r.status === 429) { const e = new Error('Spotify asked to slow down'); e.wait = (+r.headers.get('Retry-After') || 30) * 1000; throw e; }
+  if (!r.ok) throw new Error('Spotify error ' + r.status);
+  return r.json().catch(() => ({}));
+}
+
+/* ---------- now playing ---------- */
+function status(text, on) { $('stat').textContent = text; $('dot').classList.toggle('on', !!on); }
+let pollT = null, pollBusy = false;
+function schedule(ms) { clearTimeout(pollT); pollT = setTimeout(poll, ms); }
+async function poll() {
+  if (pollBusy) return; pollBusy = true;
+  let next = 5000;
+  try {
+    const j = await sp('me/player/currently-playing?additional_types=episode');
+    if (!j || !j.item) {
+      pos.playing = false;
+      status(j ? 'Nothing playing' : 'Nothing is playing on Spotify right now.');
+      next = 10000;
+    } else {
+      const it = j.item;
+      const artist = (it.artists || []).map(a => a.name).join(', ') || it.show?.name || '';
+      pos = { ms: j.progress_ms || 0, at: Date.now(), playing: !!j.is_playing, dur: it.duration_ms || 0 };
+      status(j.is_playing ? 'Playing on Spotify' : 'Paused', j.is_playing);
+      if (!cur || cur.id !== it.id) newSong({ id: it.id, uri: it.type === 'track' ? it.uri : '', name: it.name, artist, album: it.album?.name || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
+      if (j.is_playing && pos.dur) next = Math.max(1500, Math.min(5000, pos.dur - pos.ms + 800));
+    }
+  } catch (e) {
+    if (e.code === 'signin') { pollBusy = false; showGate('Spotify signed you out. Connect again.'); return; }
+    status(e.message); next = e.wait || 15000;
+  }
+  pollBusy = false;
+  if (!document.hidden) schedule(next);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) poll(); });
+setInterval(() => {
+  if (!cur) return;
+  const ms = pos.ms + (pos.playing ? Date.now() - pos.at : 0);
+  $('bar').style.width = pos.dur ? Math.min(100, ms / pos.dur * 100) + '%' : '0';
+}, 500);
+
+function newSong(s) {
+  cur = { ...s };
+  $('song').textContent = s.name || 'Unknown song';
+  $('who').textContent = [s.artist, s.album].filter(Boolean).join(' · ');
+  if (s.art) $('art').src = s.art; else $('art').removeAttribute('src');
+  $('mine').hidden = false; $('note').value = notes[s.id]?.t || ''; $('noteSt').textContent = 'Saved on this phone.';
+  loadSong(); showActs();
+}
+let noteT = null;
+$('note').oninput = () => {
+  if (!cur) return;
+  const t = $('note').value, id = cur.id, meta = { name: cur.name, artist: cur.artist };
+  clearTimeout(noteT);
+  noteT = setTimeout(() => { if (t.trim()) notes[id] = { t, ...meta, at: Date.now() }; else delete notes[id]; LS.set('notes', notes); $('noteSt').textContent = 'Saved on this phone.'; }, 400);
+  $('noteSt').textContent = 'Saving…';
+};
+
+/* ---------- YouTube ---------- */
+async function yt(path, params) {
+  if (path === 'search') countSearch();
+  const r = await fetch('https://www.googleapis.com/youtube/v3/' + path + '?' + new URLSearchParams({ ...params, key: cfg.apiKey })).catch(() => null);
+  if (!r) throw new Error('Couldn’t reach YouTube. Check your connection.');
+  const j = await r.json().catch(() => ({}));
+  if (j.error) { const e = new Error(j.error.message || 'YouTube error'); e.reason = j.error.errors?.[0]?.reason || j.error.status || ''; throw e; }
+  return j;
+}
+function errText(e) {
+  if (/quota/i.test(e.reason) || /quota exceeded/i.test(e.message)) return "YouTube's 100 searches for today are used up (shared with the Mac app), so new songs can't be looked up until it resets at midnight Pacific time. Songs you've played before still work.";
+  if (/keyInvalid|badRequest/i.test(e.reason) || /API key not valid/i.test(e.message)) return "That YouTube API key isn't working. Check it in Settings.";
+  if (/referer|referrer/i.test(e.message)) return 'Your YouTube key is limited to other websites. In Google Cloud › Credentials, allow ' + location.host + ' or remove the website limit.';
+  if (/accessNotConfigured|SERVICE_DISABLED|forbidden/i.test(e.reason)) return 'Turn on YouTube Data API v3 for the project your key belongs to.';
+  return e.message;
+}
+function msg(text, btn) {
+  const m = $('msg'); m.textContent = text || '';
+  if (btn) { const b = document.createElement('button'); b.className = 'primary'; b.textContent = btn.label; b.onclick = btn.fn; m.append(document.createElement('br'), b); }
+}
+function clearList() { $('list').textContent = ''; $('more').hidden = true; $('count').textContent = ''; st.shown = 0; }
+function fillSelect(c, pick) {
+  const sel = $('vidSel'); sel.textContent = '';
+  if (!pick) { const o = document.createElement('option'); o.value = ''; o.textContent = 'Choose a video…'; o.disabled = true; sel.append(o); }
+  for (const v of c.cands) { const o = document.createElement('option'); o.value = v.id; o.textContent = v.t + ' — ' + v.ch + (v.cm > 0 ? ' · ' + fmt(v.cm) + ' comments' : v.cm === -1 ? ' · comments off' : ''); sel.append(o); }
+  sel.value = pick || ''; $('vidRow').hidden = false;
+  $('ytLink').href = pick ? 'https://www.youtube.com/watch?v=' + pick : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' ' + cur.artist);
+}
+const items = j => (j.items || []).filter(x => /^[\w-]{11}$/.test(x.id?.videoId || '')).map(x => ({ id: x.id.videoId, t: dec(x.snippet.title), ch: dec(x.snippet.channelTitle) }));
+async function loadSong() {
+  const t = ++tok; clearList(); $('vidRow').hidden = true; $('tabs').hidden = true;
+  if (!cfg.apiKey) { msg('Add your YouTube API key to load comments.', { label: 'Open Settings', fn: openSettings }); return; }
+  const k = norm(cur.name) + '|' + norm(cur.artist);
+  let c = cache[k];
+  if (!c && cur.uri) {
+    // Free first try: song.link (Odesli) knows the YouTube upload for a Spotify track, so no YouTube search is used.
+    msg('Finding the video…');
+    const od = await odesli(cur.id).catch(() => null);
+    if (t !== tok) return;
+    if (od) {
+      try {
+        const it = (await yt('videos', { part: 'snippet,statistics,contentDetails', id: od })).items?.[0];
+        if (t !== tok) return;
+        const cm = it?.statistics?.commentCount != null ? +it.statistics.commentCount : -1;
+        if (it && cm > 0) { c = { cands: [{ id: od, t: it.snippet.title, ch: it.snippet.channelTitle, v: +it.statistics.viewCount || 0, cm, d: isoDur(it.contentDetails?.duration) }], pick: od, src: 'odesli', stats: Date.now(), dur: 1 }; cache[k] = c; saveCache(); }
+      } catch (e) { if (t === tok) { msg(errText(e)); } return; }
+    }
+  }
+  if (!c) {
+    msg('Searching YouTube for this song…');
+    try { c = { cands: [], pick: null }; await searchMore(c); if (t !== tok) return; } catch (e) { if (t === tok) msg(errText(e)); return; }
+    if (!c.cands.length) { msg('No YouTube video found for this song.'); return; }
+    cache[k] = c; saveCache();
+  }
+  c.cands = rank(c.cands, cur.name, cur.artist);
+  if (!c.stats || !c.dur) {
+    try {
+      const j = await yt('videos', { part: 'statistics,contentDetails', id: c.cands.slice(0, 50).map(x => x.id).join(',') });
+      if (t !== tok) return;
+      const m = {}, dm = {}; for (const it of j.items || []) { m[it.id] = it.statistics || {}; dm[it.id] = isoDur(it.contentDetails?.duration); }
+      for (const x of c.cands) { const s = m[x.id]; if (s) { x.v = +s.viewCount || 0; x.cm = s.commentCount != null ? +s.commentCount : -1; } if (dm[x.id]) x.d = dm[x.id]; }
+      c.stats = Date.now(); c.dur = 1; saveCache();
+    } catch (e) { if (t !== tok) return; }
+  }
+  if (c.stats) {
+    if (!c.manual) {
+      const ok = c.cands.filter(x => commentOK(x, cur.name) && (x.cm || 0) > 0);
+      const best = ok.filter(x => artistLinked(x, cur.artist)).sort((a, b) => b.cm - a.cm)[0] || ok[0];
+      if (best && c.pick !== best.id) { c.pick = best.id; saveCache(); }
+    }
+  }
+  $('findMore').hidden = c.src !== 'odesli';
+  if (!c.manual && c.src !== 'odesli' && !c.cands.some(x => titleOK(x, cur.name))) {
+    fillSelect(c, null);
+    msg("YouTube didn't return a video of this song, so there are no comments to show. Pick a video above if one fits, or use the link to search YouTube.");
+    return;
+  }
+  const ids = c.pick ? [c.pick, ...c.cands.map(x => x.id).filter(i => i !== c.pick)] : c.cands.map(x => x.id);
+  for (const id of ids.slice(0, 4)) {
+    fillSelect(c, id);
+    const r = await loadComments(id, true, t);
+    if (r === 'ok') { if (c.pick !== id) { c.pick = id; saveCache(); } return; }
+    if (r !== 'off') return;
+  }
+  msg('Comments are turned off on the top videos for this song. Pick another video above.');
+}
+async function odesli(id) {
+  const r = await fetch('https://api.song.link/v1-alpha.1/links?' + new URLSearchParams({ url: 'https://open.spotify.com/track/' + id, userCountry: 'CA' }));
+  if (!r.ok) return null;
+  const j = await r.json();
+  const l = j.linksByPlatform?.youtube || j.linksByPlatform?.youtubeMusic;
+  const e = l && j.entitiesByUniqueId?.[l.entityUniqueId];
+  return /^[\w-]{11}$/.test(e?.id || '') ? e.id : null;
+}
+async function searchMore(c) {
+  const its = items(await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: '8', q: cur.name + ' ' + cur.artist.split(',')[0] }));
+  const seen = new Set(c.cands.map(x => x.id));
+  c.cands = rank(c.cands.concat(its.filter(x => !seen.has(x.id))), cur.name, cur.artist);
+  c.src = 'search'; c.stats = 0;
+}
+$('findMore').onclick = async () => {
+  const k = cur && norm(cur.name) + '|' + norm(cur.artist), c = k && cache[k];
+  if (!c) return;
+  $('findMore').disabled = true;
+  try { await searchMore(c); saveCache(); loadSong(); } catch (e) { msg(errText(e)); }
+  $('findMore').disabled = false;
+};
+async function loadComments(id, fresh, t = tok) {
+  if (fresh) { st.vid = id; st.next = null; clearList(); }
+  $('more').hidden = true; msg('Loading comments…');
+  let j;
+  try {
+    const p = { part: 'snippet', videoId: id, maxResults: '40', order: st.order, textFormat: 'plainText' };
+    if (!fresh && st.next) p.pageToken = st.next;
+    j = await yt('commentThreads', p);
+  } catch (e) {
+    if (t !== tok) return 'stale';
+    if (/commentsDisabled/i.test(e.reason)) { msg('Comments are turned off on this video.'); return 'off'; }
+    msg(errText(e)); return 'err';
+  }
+  if (t !== tok || id !== st.vid) return 'stale';
+  for (const it of j.items || []) {
+    const s = it.snippet.topLevelComment.snippet;
+    const li = document.createElement('li');
+    const h = document.createElement('div'); h.className = 'ch';
+    const b = document.createElement('b'); b.textContent = s.authorDisplayName || 'Someone';
+    const w = document.createElement('span'); w.textContent = ago(s.publishedAt);
+    h.append(b, w);
+    const p = document.createElement('p'); p.className = 'ct'; p.textContent = s.textDisplay || s.textOriginal || '';
+    const f = document.createElement('div'); f.className = 'cf';
+    const l = document.createElement('span'); l.textContent = '♥ ' + fmt(s.likeCount || 0); f.append(l);
+    if (it.snippet.totalReplyCount) { const r = document.createElement('span'); r.textContent = it.snippet.totalReplyCount + (it.snippet.totalReplyCount === 1 ? ' reply' : ' replies'); f.append(r); }
+    li.append(h, p, f); $('list').append(li); st.shown++;
+  }
+  st.next = j.nextPageToken || null;
+  $('more').hidden = !st.next; $('tabs').hidden = false;
+  $('count').textContent = st.shown + ' shown';
+  msg(st.shown ? '' : 'No comments on this video yet.');
+  return 'ok';
+}
+
+
+/* ---------- like, add to playlist, dislike ---------- */
+const MIXES = /^(Genres Mix|Review Mix|RV · )/;
+let liked = null, inPl = {};
+function amsg(t) { $('amsg').textContent = t || ''; }
+function setLike(v) { liked = v; const b = $('like'); b.setAttribute('aria-pressed', String(!!v)); b.innerHTML = v ? '<span class="h">♥</span> Liked' : '<span class="h">♡</span> Like'; }
+async function showActs() {
+  amsg(''); setLike(null);
+  $('acts').hidden = !cur?.uri;
+  if (!cur?.uri) return;
+  if (!canEdit()) { amsg('To like and add songs here, reconnect Spotify once in Settings (it needs one more permission).'); return; }
+  const id = cur.id;
+  try { const j = await sp('me/library/contains?uris=' + encodeURIComponent(cur.uri)); if (cur?.id === id) setLike(!!(Array.isArray(j) ? j[0] : false)); } catch (e) { if (cur?.id === id) amsg(e.message); }
+}
+function need() { if (!cur?.uri) return false; if (!canEdit()) { amsg('Reconnect Spotify in Settings first, so this app is allowed to change your library.'); openSettings(); return false; } return true; }
+$('like').onclick = async () => {
+  if (!need()) return;
+  const want = !liked, uri = cur.uri, b = $('like'); b.disabled = true;
+  try { await sp('me/library?uris=' + encodeURIComponent(uri), want ? 'PUT' : 'DELETE'); if (cur?.uri === uri) { setLike(want); amsg(want ? 'Added to Liked Songs.' : 'Removed from Liked Songs.'); } }
+  catch (e) { amsg(e.message); }
+  b.disabled = false;
+};
+async function playlists(force) {
+  const c = LS.get('pls', null);
+  if (!force && c && Date.now() - c.at < 7 * 864e5) return c.list;
+  const me = (await sp('me')).id, list = [];
+  for (let off = 0; off < 1000; off += 50) {
+    const j = await sp('me/playlists?limit=50&offset=' + off);
+    for (const p of j.items || []) if (p && (p.owner?.id === me || p.collaborative)) list.push({ id: p.id, name: p.name });
+    if (!j.next) break;
+  }
+  LS.set('pls', { at: Date.now(), list });
+  return list;
+}
+async function contains(pid, uri) {
+  for (let off = 0; off < 5000; off += 50) {
+    const j = await sp('playlists/' + pid + '/items?limit=50&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(uri),track(uri))'));
+    if ((j.items || []).some(x => (x.item || x.track)?.uri === uri)) return true;
+    if (!j.next) return false;
+  }
+  return false;
+}
+async function addTo(p, uri) {
+  if (await contains(p.id, uri)) return 'already';
+  await sp('playlists/' + p.id + '/items', 'POST', { uris: [uri] });
+  return 'added';
+}
+async function renderPls(force) {
+  const ul = $('pls'); ul.textContent = ''; $('plSong').textContent = 'Loading your playlists…';
+  let list;
+  try { list = await playlists(force); } catch (e) { $('plSong').textContent = e.message; return; }
+  $('plSong').textContent = cur ? cur.name + ' · ' + cur.artist : '';
+  const gm = list.filter(p => p.name.startsWith('GM · ')).sort((a, b) => a.name.localeCompare(b.name));
+  const rest = list.filter(p => !p.name.startsWith('GM · ') && !MIXES.test(p.name) && p.name !== 'Disliked');
+  const uri = cur?.uri;
+  for (const p of [...gm, ...rest]) {
+    const li = document.createElement('li'); if (p.name.startsWith('GM · ')) li.className = 'gm';
+    const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('small');
+    n.textContent = p.name; t.textContent = inPl[uri]?.[p.id] || ''; b.append(n, t);
+    b.onclick = async () => {
+      if (!uri || b.disabled) return;
+      b.disabled = true; t.textContent = 'Adding…';
+      try { const r = await addTo(p, uri); t.textContent = r === 'added' ? 'Added ✓' : 'Already in it'; (inPl[uri] ||= {})[p.id] = t.textContent; }
+      catch (e) { t.textContent = ''; $('plSong').textContent = e.message; }
+      b.disabled = false;
+    };
+    li.append(b); ul.append(li);
+  }
+  if (!gm.length && !rest.length) $('plSong').textContent = 'No playlists of yours found.';
+}
+$('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(false); };
+$('plClose').onclick = () => { $('plSheet').hidden = true; };
+$('plRefresh').onclick = () => renderPls(true);
+$('dislike').onclick = async () => {
+  if (!need()) return;
+  const uri = cur.uri, b = $('dislike'); b.disabled = true; amsg('Adding to Disliked…');
+  try {
+    const p = (await playlists(false)).find(x => x.name === 'Disliked') || (await playlists(true)).find(x => x.name === 'Disliked');
+    if (!p) amsg('No playlist named Disliked found.');
+    else { const r = await addTo(p, uri); if (cur?.uri === uri) amsg((r === 'added' ? 'Added to Disliked.' : 'Already in Disliked.') + (liked ? ' It’s still in Liked Songs; tap Liked to remove it.' : '')); }
+  } catch (e) { amsg(e.message); }
+  b.disabled = false;
+};
+
+/* ---------- settings ---------- */
+function openSettings() {
+  $('key').value = cfg.apiKey || ''; $('cid').value = cfg.cid || ''; $('keyMsg').textContent = ''; $('impMsg').textContent = '';
+  $('spMsg').textContent = auth?.rt ? (canEdit() ? 'Connected, with liking and playlists.' : 'Connected for now playing only. Tap Connect again to allow liking and adding to playlists.') : 'Not connected.'; $('spMsg').className = auth?.rt ? 'ok' : '';
+  $('where').textContent = REDIR; $('sqn').textContent = searchesToday() + ' (on this phone)';
+  $('settings').hidden = false;
+}
+$('gear').onclick = openSettings;
+$('closeSet').onclick = () => { $('settings').hidden = true; if (cur && !$('app').hidden && cfg.apiKey && !st.shown) loadSong(); };
+$('saveKey').onclick = () => { cfg.apiKey = $('key').value.trim(); saveCfg(); $('keyMsg').textContent = 'Saved.'; $('keyMsg').className = 'ok'; };
+$('reconnect').onclick = () => connect($('cid').value);
+$('signout').onclick = () => { auth = null; LS.set('auth', null); $('settings').hidden = true; showGate(''); };
+$('useRt').onclick = () => {
+  const [cid, rt] = $('rt').value.trim().split('.');
+  if (!cid || !rt) { $('spMsg').textContent = 'That key looks incomplete. Copy the whole thing.'; return; }
+  cfg.cid = cid; saveCfg(); auth = { rt, at: '', exp: 0 }; LS.set('auth', auth);
+  $('rt').value = ''; $('settings').hidden = true; startApp();
+};
+$('imp').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const o = JSON.parse(await f.text()); let n = 0;
+    for (const [k, v] of Object.entries(o)) if (v && Array.isArray(v.cands) && !cache[k]) { cache[k] = v; n++; }
+    LS.set('cache', cache);
+    $('impMsg').textContent = 'Added ' + n + ' songs. ' + Object.keys(cache).length + ' songs known on this phone.'; $('impMsg').className = 'ok';
+  } catch { $('impMsg').textContent = 'That file isn’t the Mac app’s cache.json.'; $('impMsg').className = ''; }
+};
+$('reload').onclick = () => { if ($('app').hidden) return; cur = null; poll(); };
+$('vidSel').onchange = e => {
+  const id = e.target.value, k = cur && norm(cur.name) + '|' + norm(cur.artist);
+  if (k && cache[k]) {
+    cache[k].pick = id; cache[k].manual = true; saveCache();
+  }
+  $('ytLink').href = 'https://www.youtube.com/watch?v=' + id;
+  tok++; loadComments(id, true);
+};
+$('more').onclick = () => loadComments(st.vid, false);
+for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => {
+  st.order = b.dataset.o;
+  for (const x of document.querySelectorAll('.tabs button')) x.setAttribute('aria-pressed', String(x === b));
+  if (st.vid) { tok++; loadComments(st.vid, true); }
+};
+$('hcopy').onclick = async () => { try { await navigator.clipboard.writeText($('hkey').value); $('hcopy').textContent = 'Copied'; } catch { $('hkey').select(); } };
+$('hgo').onclick = () => { $('handoff').hidden = true; };
+
+/* ---------- start ---------- */
+function showGate(t) {
+  clearTimeout(pollT); $('app').hidden = true; $('gate').hidden = false;
+  $('redir').textContent = REDIR; $('gcid').value = cfg.cid || ''; $('gmsg').textContent = t || '';
+}
+$('connect').onclick = () => connect($('gcid').value);
+function startApp() {
+  $('gate').hidden = true; $('app').hidden = false;
+  if (!cfg.apiKey) msg('Add your YouTube API key in Settings to load comments.', { label: 'Open Settings', fn: openSettings });
+  poll();
+}
+(async () => {
+  const q = new URLSearchParams(location.search);
+  if (q.has('code') || q.has('error')) { if (!(await finishSignIn(q))) return; }
+  if (auth?.rt) startApp(); else showGate('');
+})();
+}
+</script>
+</body>
+</html>
