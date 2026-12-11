@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.25">
+<meta name="app-version" content="2026-12-11.26">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -50,7 +50,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .st{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);margin-top:8px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
 .dot.on{background:var(--green);box-shadow:0 0 0 4px rgb(29 185 84/.18)}
-.prog{height:3px;background:var(--line);margin:0 16px 12px;border-radius:2px;overflow:hidden}
+.prog{height:3px;background:var(--line);margin:0 16px 4px;border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--green)}
 .ctl{display:flex;gap:10px;margin:0 16px 12px}
 .ctl button{flex:1 1 0;height:68px;padding:0;display:grid;place-items:center;border-radius:20px}
@@ -78,6 +78,8 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .dprog{position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--line)}
 .dprog i{display:block;height:100%;width:0;background:var(--green)}
 .dnow{display:flex;gap:10px;align-items:center}
+.ptime{display:flex;justify-content:space-between;margin:0 16px 10px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.dnow .dtime{flex:none;margin-left:auto;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .dnow img{width:40px;height:40px;border-radius:6px;object-fit:cover;background:linear-gradient(135deg,var(--red),#7a1d4a);flex:none}
 .dnow div{display:flex;flex-direction:column;min-width:0}
 .dnow b,.dnow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -172,6 +174,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 250px)}
     </div>
   </section>
   <div class="prog"><i id="bar"></i></div>
+  <div class="ptime"><span id="tNow">0:00</span><span id="tDur">0:00</span></div>
   <div class="lnow" id="lnow" hidden><b id="lcur"></b><span id="lnext"></span></div>
   <div class="ctl" id="ctl" hidden>
     <button id="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
@@ -207,7 +210,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 250px)}
 </main>
 <div class="dock" id="dock" hidden>
   <div class="dprog"><i id="dBar"></i></div>
-  <div class="dnow"><img id="dArt" alt=""><div><b id="dSong"></b><span id="dWho"></span></div></div>
+  <div class="dnow"><img id="dArt" alt=""><div><b id="dSong"></b><span id="dWho"></span></div><span class="dtime" id="dTime"></span></div>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span></div>
   <div class="dctl">
     <button data-p="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
@@ -427,11 +430,14 @@ async function poll() {
   if (!document.hidden) schedule(next);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) poll(); });
+function fmtT(ms) { const t = Math.floor((ms || 0) / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 setInterval(() => {
   if (!cur || document.hidden || !$('plSheet').hidden) return;
   const ms = pos.ms + (pos.playing ? Date.now() - pos.at : 0);
   const w = pos.dur ? Math.min(100, ms / pos.dur * 100) + '%' : '0';
   $('bar').style.width = w; $('dBar').style.width = w;
+  const a = fmtT(Math.min(ms, pos.dur || ms)), b = fmtT(pos.dur);
+  $('tNow').textContent = a; $('tDur').textContent = b; $('dTime').textContent = a + ' / ' + b;
 }, 500);
 
 function newSong(s) {
