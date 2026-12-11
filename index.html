@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.16">
+<meta name="app-version" content="2026-12-11.17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -68,6 +68,9 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 #dislike[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .amsg{margin:0 16px 10px;font-size:14px;color:var(--mute);min-height:0}
 .amsg:empty{display:none}
+.lnow{margin:-2px 16px 14px;min-height:62px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+.lnow b{font:800 21px/1.25 Archivo,Inter,sans-serif;color:var(--ink)}
+.lnow span{font-size:14px;color:var(--mute);margin-top:3px}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
 .views{display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
@@ -147,6 +150,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
     </div>
   </section>
   <div class="prog"><i id="bar"></i></div>
+  <div class="lnow" id="lnow" hidden><b id="lcur"></b><span id="lnext"></span></div>
   <div class="ctl" id="ctl" hidden>
     <button id="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
     <button id="pp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="ppI"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
@@ -394,7 +398,7 @@ function newSong(s) {
   $('song').textContent = s.name || 'Unknown song';
   $('who').textContent = [s.artist, s.album].filter(Boolean).join(' · ');
   if (s.art) $('art').src = s.art; else $('art').removeAttribute('src');
-  loadSong(); showActs(); showGenres(); lyr = null; if (view === 'lyrics') loadLyrics();
+  loadSong(); showActs(); showGenres(); lyr = null; $('lnow').hidden = true; loadLyrics();
 }
 
 /* ---------- genres (Spotify's artist tags) ---------- */
@@ -419,13 +423,15 @@ function setView(v) {
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(b.dataset.v === v));
   $('cview').hidden = v !== 'comments'; $('lview').hidden = v !== 'lyrics';
   if (v === 'lyrics' && cur && (!lyr || lyr.id !== cur.id)) loadLyrics();
+  if (v === 'lyrics') tickLyrics(true);
 }
 for (const b of $('views').children) b.onclick = () => setView(b.dataset.v);
+$('lnow').onclick = () => setView('lyrics');
 function lnote(t) { const el = $('lyr'); el.className = ''; el.textContent = ''; const p = document.createElement('p'); p.className = 'note'; p.textContent = t; el.append(p); $('lsrc').textContent = ''; }
 async function lrc(path, q) { const r = await fetch('https://lrclib.net/api/' + path + '?' + new URLSearchParams(q)).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
 async function loadLyrics() {
   const s = cur; if (!s) return;
-  lyr = { id: s.id, lines: [] }; lyrOn = -1; lnote('Loading lyrics…');
+  lyr = { id: s.id, lines: [] }; lyrOn = -2; lnote('Loading lyrics…');
   const a = s.artist.split(',')[0].trim(), d = Math.round((pos.dur || 0) / 1000);
   let j = await lrc('get', { artist_name: a, track_name: s.name, album_name: s.album, duration: d });
   if (!j || (!j.syncedLyrics && !j.plainLyrics && !j.instrumental)) {
@@ -442,7 +448,7 @@ async function loadLyrics() {
       const t = (+m[1] * 60 + +m[2]) * 1000, p = document.createElement('p');
       p.textContent = m[3] || '♪'; p.onclick = () => seek(t); el.append(p); lyr.lines.push({ t, p });
     }
-    el.className = '';
+    el.className = ''; tickLyrics(true);
   } else {
     el.className = 'plain';
     for (const ln of j.plainLyrics.split('\n')) { const p = document.createElement('p'); p.textContent = ln || ' '; el.append(p); }
@@ -456,11 +462,16 @@ async function seek(t) {
 addEventListener('touchmove', () => { userScroll = Date.now(); }, { passive: true });
 addEventListener('wheel', () => { userScroll = Date.now(); }, { passive: true });
 function tickLyrics(force) {
-  if (view !== 'lyrics' || !lyr?.lines.length || document.hidden) return;
+  if (!lyr?.lines.length || document.hidden) return;
   const ms = pos.ms + (pos.playing ? Date.now() - pos.at : 0) + 250;
   let i = -1; for (let k = 0; k < lyr.lines.length && lyr.lines[k].t <= ms; k++) i = k;
   if (i === lyrOn && !force) return;
   lyrOn = i;
+  const L = lyr.lines, txt = k => (L[k]?.p.textContent || '');
+  $('lnow').hidden = false;
+  $('lcur').textContent = i >= 0 ? txt(i) : '♪';
+  $('lnext').textContent = txt(i + 1);
+  if (view !== 'lyrics') return;
   lyr.lines.forEach((l, k) => { l.p.classList.toggle('on', k === i); l.p.classList.toggle('past', k < i); });
   if (i >= 0 && Date.now() - userScroll > 4000) lyr.lines[i].p.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
