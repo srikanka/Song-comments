@@ -173,7 +173,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
   <p id="plSong"></p>
   <p id="plIn" class="plin"></p>
   <ul id="pls"></ul>
-  <div class="pladd"><button class="primary" id="plAdd" hidden>Add</button></div>
+  <div class="pladd" id="plBar" hidden><button class="primary" id="plAdd">Add</button></div>
 </section>
 
 <section class="sheet" id="handoff" hidden>
@@ -570,7 +570,7 @@ async function removeFrom(p, uri) {
   if (c) { c.uris = c.uris.filter(u => u !== uri); if (r?.snapshot_id) { c.snap = p.snap = r.snapshot_id; } saveIdx(); }
 }
 let plTok = 0, sel = new Set(), rows = {};
-function addBtn() { const n = sel.size, b = $('plAdd'); b.hidden = !n; b.textContent = 'Add to ' + n + (n === 1 ? ' playlist' : ' playlists'); }
+function addBtn() { const n = sel.size, b = $('plAdd'); $('plBar').hidden = !n; b.textContent = 'Add to ' + n + (n === 1 ? ' playlist' : ' playlists'); }
 async function renderPls() {
   const my = ++plTok, ul = $('pls'), uri = cur?.uri, song = cur;
   ul.textContent = ''; sel = new Set(); rows = {}; addBtn();
