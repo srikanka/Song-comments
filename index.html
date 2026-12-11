@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.15">
+<meta name="app-version" content="2026-12-11.16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -52,19 +52,19 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .dot.on{background:var(--green);box-shadow:0 0 0 4px rgb(29 185 84/.18)}
 .prog{height:3px;background:var(--line);margin:0 16px 12px;border-radius:2px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--green)}
-.ctl{display:flex;justify-content:center;gap:18px;margin:-2px 16px 12px}
-.ctl button{width:56px;height:48px;padding:0;display:grid;place-items:center;border-radius:24px}
-.ctl #pp{width:64px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.ctl svg{width:24px;height:24px;fill:currentColor}
+.ctl{display:flex;gap:10px;margin:0 16px 12px}
+.ctl button{flex:1 1 0;height:68px;padding:0;display:grid;place-items:center;border-radius:20px}
+.ctl #pp{flex-grow:1.4;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ctl svg{width:32px;height:32px;fill:currentColor}
 .vid{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 16px 12px}
 .vid label{font-size:13px;color:var(--mute);width:100%}
 .vid select{flex:1 1 100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
 .vid a{font-size:14px;white-space:nowrap}
 #findMore{width:100%;font-size:14px;min-height:40px;line-height:1.3;padding:6px 12px}
-.acts{display:flex;gap:8px;padding:0 16px 6px}
-.acts button{flex:1 1 0;padding:0 8px;font-size:15px;font-weight:600}
+.acts{display:flex;gap:10px;padding:0 16px 10px}
+.acts button{flex:1 1 0;min-height:62px;padding:0 8px;font-size:17px;font-weight:700;border-radius:16px}
 #like[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
-#like .h{font-size:18px;line-height:1}
+#like .h{font-size:22px;line-height:1}
 #dislike[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .amsg{margin:0 16px 10px;font-size:14px;color:var(--mute);min-height:0}
 .amsg:empty{display:none}
