@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.6">
+<meta name="app-version" content="2026-12-11.7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -70,7 +70,9 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 #pls small{color:var(--mute);flex:none}
 #pls .in small{color:var(--green)}
 .plin{font-weight:600;color:var(--ink)!important}
-.pladd{position:sticky;bottom:0;padding:12px 0 calc(env(safe-area-inset-bottom) + 4px);background:var(--bg)}
+.pladd{position:sticky;bottom:0;padding:12px 0 calc(env(safe-area-inset-bottom) + 16px);background:var(--bg)}
+#plSheet{padding-bottom:0}
+#pls{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 .pladd button{width:100%}
 #pls .gm b{font-weight:600}
 .tabs{display:flex;gap:6px;align-items:center;padding:8px 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:sticky;top:calc(env(safe-area-inset-top) + 55px);background:var(--bg);z-index:2}
