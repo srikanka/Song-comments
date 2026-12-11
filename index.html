@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.20">
+<meta name="app-version" content="2026-12-11.21">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -73,6 +73,14 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .lnow span{font-size:14px;color:var(--mute);margin-top:3px}
 .lnow span.trl{color:var(--green);font-size:16px;font-weight:600}
 #lyr p small.tr{display:block;font:600 16px/1.35 Inter,sans-serif;color:var(--green);margin-top:3px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);display:grid;gap:8px;box-shadow:0 -8px 24px rgb(0 0 0/.35)}
+.dctl,.dact{display:flex;gap:8px}
+.dock button{flex:1 1 0;min-height:52px;padding:0 6px;border-radius:14px;font-size:16px;font-weight:700;display:grid;place-items:center}
+.dock .dpp{flex-grow:1.4;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.dock svg{width:28px;height:28px;fill:currentColor}
+#dLike[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
+#dDis[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 140px)}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
 .views{scroll-margin-top:calc(env(safe-area-inset-top) + 64px);display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
@@ -186,6 +194,18 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
   </div>
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
+<div class="dock" id="dock" hidden>
+  <div class="dctl">
+    <button data-p="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+    <button data-p="next" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  </div>
+  <div class="dact">
+    <button data-p="like" id="dLike">♡ Like</button>
+    <button data-p="addPl">+ Playlist</button>
+    <button data-p="dislike" id="dDis">Dislike</button>
+  </div>
+</div>
 
 <section class="sheet" id="settings" hidden>
   <div class="row" style="justify-content:flex-end;margin:0"><button id="closeSet">Done</button></div>
@@ -631,9 +651,9 @@ $('findMore').onclick = async () => {
 };
 /* ---------- auto-scroll through comments ---------- */
 const SPEEDS = [0, 22, 40, 65], SNAME = ['Auto-scroll', 'Auto: slow', 'Auto: medium', 'Auto: fast'];
-let autoSp = LS.get('autoSp', 0), autoY = null, autoLast = 0, moreBusy = false;
+let autoSp = LS.get('autoSp2', 3), autoY = null, autoLast = 0, moreBusy = false;
 function showAuto() { const b = $('auto'); b.textContent = SNAME[autoSp]; b.setAttribute('aria-pressed', String(autoSp > 0)); }
-$('auto').onclick = () => { autoSp = (autoSp + 1) % SPEEDS.length; LS.set('autoSp', autoSp); autoY = null; userScroll = 0; showAuto(); };
+$('auto').onclick = () => { autoSp = (autoSp + 1) % SPEEDS.length; LS.set('autoSp2', autoSp); autoY = null; userScroll = 0; showAuto(); };
 showAuto();
 function autoTick(now) {
   requestAnimationFrame(autoTick);
@@ -698,8 +718,8 @@ async function loadComments(id, fresh, t = tok) {
 const MIXES = /^(Genres Mix|Review Mix|RV · )/;
 let liked = null, disliked = null, inPl = {};
 function amsg(t) { $('amsg').textContent = t || ''; }
-function setLike(v) { liked = v; const b = $('like'); b.setAttribute('aria-pressed', String(!!v)); b.innerHTML = v ? '<span class="h">♥</span> Liked' : '<span class="h">♡</span> Like'; }
-function setDis(v) { disliked = v; const b = $('dislike'); b.setAttribute('aria-pressed', String(!!v)); b.textContent = v ? '✕ Disliked' : 'Dislike'; }
+function setLike(v) { liked = v; const b = $('like'); b.setAttribute('aria-pressed', String(!!v)); b.innerHTML = v ? '<span class="h">♥</span> Liked' : '<span class="h">♡</span> Like'; $('dLike').setAttribute('aria-pressed', String(!!v)); $('dLike').textContent = v ? '♥ Liked' : '♡ Like'; }
+function setDis(v) { disliked = v; const b = $('dislike'); b.setAttribute('aria-pressed', String(!!v)); b.textContent = v ? '✕ Disliked' : 'Dislike'; $('dDis').setAttribute('aria-pressed', String(!!v)); $('dDis').textContent = v ? '✕ Disliked' : 'Dislike'; }
 // Which of your playlists hold the playing song: read from the phone's copy, re-read only for playlists that changed.
 let inTok = 0;
 async function checkDis(uri) {
@@ -721,7 +741,13 @@ function showIn(names) {
 }
 const refreshIn = () => { if (cur?.uri && canEdit()) checkDis(cur.uri).catch(() => {}); };
 const PLAY = '<path d="M7 4v16l13-8z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
-function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; }
+function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; $('dppI').innerHTML = on ? PAUSE : PLAY; }
+// The pinned bar at the bottom appears once the main buttons scroll off screen, and just presses them.
+for (const b of $('dock').querySelectorAll('button')) b.onclick = () => $(b.dataset.p).click();
+let ctlSeen = true, actSeen = true;
+function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden && !ctlSeen && !actSeen; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
+const dockObs = new IntersectionObserver(es => { for (const e of es) { if (e.target.id === 'ctl') ctlSeen = e.isIntersecting; else actSeen = e.isIntersecting; } dockUpdate(); }, { rootMargin: '-60px 0px 0px 0px' });
+dockObs.observe($('ctl')); dockObs.observe($('acts'));
 async function control(what) {
   if (!canPlay()) { amsg('To skip and pause from here, tap Settings › Connect again once (it needs one more Spotify permission).'); return; }
   const b = $({ pp: 'pp', next: 'next', previous: 'prev' }[what]); b.disabled = true;
