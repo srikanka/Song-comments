@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.3">
+<meta name="app-version" content="2026-12-12.4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -277,6 +277,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   <h2 id="arName">Artist</h2>
   <div class="row" id="arPick" style="margin:0 0 6px;flex-wrap:wrap" hidden></div>
   <p id="arMsg">Songs by this artist that aren't in any of your playlists.</p>
+  <button id="arAll" hidden style="margin:0 0 6px">Select all</button>
   <ul id="ars" class="pls"></ul>
   <div class="pladd" id="arBar" hidden><button class="primary" id="arAdd">Add to queue</button></div>
 </section>
@@ -1011,7 +1012,7 @@ async function openArtist(i = 0) {
   const s = cur; if (!s?.aids?.length) return;
   if (!canEdit()) { need(); return; }
   const id = s.aids[i], my = ++arTok; arCur = { id, s };
-  $('arSheet').hidden = false; $('arName').textContent = s.anames?.[i] || 'Artist'; $('ars').textContent = ''; $('arBar').hidden = true;
+  $('arSheet').hidden = false; $('arName').textContent = s.anames?.[i] || 'Artist'; $('ars').textContent = ''; $('arBar').hidden = true; $('arAll').hidden = true;
   const pk = $('arPick'); pk.textContent = ''; pk.hidden = s.aids.length < 2;
   s.aids.slice(0, 4).forEach((a, k) => { const b = document.createElement('button'); b.textContent = s.anames?.[k] || 'Artist ' + (k + 1); b.className = k === i ? 'on' : ''; b.onclick = () => openArtist(k); pk.append(b); });
   $('arMsg').textContent = 'Looking through their songs and your playlists…';
@@ -1032,9 +1033,12 @@ async function openArtist(i = 0) {
       d.append(b, sm); l.append(cb, d); li.append(l); $('ars').append(li);
       cb.onchange = arBtn;
     }
+    $('arAll').hidden = !out.length; arBtn();
   } catch (e) { if (my === arTok) $('arMsg').textContent = 'Couldn\u2019t load this artist\u2019s songs: ' + e.message; }
 }
-function arBtn() { const n = $('ars').querySelectorAll('input:checked').length; $('arBar').hidden = !n; $('arAdd').textContent = 'Add ' + n + (n === 1 ? ' song' : ' songs') + ' to the queue'; }
+function arBtn() {
+  const open = [...$('ars').querySelectorAll('input:not(:disabled)')], n = open.filter(c => c.checked).length;
+  $('arAll').textContent = open.length && n === open.length ? 'Clear all' : 'Select all'; $('arAll').hidden = !open.length; $('arBar').hidden = !n; $('arAdd').textContent = 'Add ' + n + (n === 1 ? ' song' : ' songs') + ' to the queue'; }
 $('arAdd').onclick = async () => {
   if (!canPlay()) { $('arMsg').textContent = 'Tap Settings › Connect again once so this app can add to your queue.'; return; }
   const cbs = [...$('ars').querySelectorAll('input:checked')]; let ok = 0;
@@ -1046,6 +1050,7 @@ $('arAdd').onclick = async () => {
   $('arAdd').disabled = false; arBtn();
   if (ok) $('arMsg').textContent = 'Added ' + ok + (ok === 1 ? ' song' : ' songs') + ' to your Spotify queue.';
 };
+$('arAll').onclick = () => { const open = [...$('ars').querySelectorAll('input:not(:disabled)')], all = open.every(c => c.checked); for (const c of open) c.checked = !all; arBtn(); };
 $('arClose').onclick = () => { arTok++; $('arSheet').hidden = true; };
 $('arSp').onclick = () => { const id = arCur?.id; if (!id) return; location.href = 'spotify:artist:' + id; setTimeout(() => { if (!document.hidden) location.href = 'https://open.spotify.com/artist/' + id; }, 1500); };
 $('dIn').onclick = () => $('inList').click();
