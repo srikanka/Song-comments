@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.12">
+<meta name="app-version" content="2026-12-12.13">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1064,16 +1064,31 @@ let idxT = null;
 const saveIdx = () => { clearTimeout(idxT); idxT = setTimeout(() => { idxT = null; LS.set('idx', idx); }, 2000); };
 addEventListener('pagehide', () => { if (idxT) { clearTimeout(idxT); LS.set('idx', idx); } });
 let plMem = null;
+let plDiag = '';
 async function playlists(maxAge = 0) {
-  if (plMem && Date.now() - plMem.at < maxAge) return plMem.list;
-  const me = LS.get('me', null) || (await sp('me')).id, list = [];
-  LS.set('me', me);
-  for (let off = 0; off < 1000; off += 50) {
-    const j = await sp('me/playlists?limit=50&offset=' + off);
-    for (const p of j.items || []) if (p && (p.owner?.id === me || p.collaborative)) list.push({ id: p.id, name: p.name, snap: p.snapshot_id });
-    if (!j.next) break;
+  if (plMem && Date.now() - plMem.at < maxAge && plMem.list.length) return plMem.list;
+  const raw = [];
+  for (let attempt = 0; attempt < 2 && !raw.length; attempt++) {
+    if (attempt) await new Promise(r => setTimeout(r, 1500));
+    for (let off = 0; off < 1000; off += 50) {
+      const j = await sp('me/playlists?limit=50&offset=' + off);
+      for (const p of j?.items || []) if (p?.id) raw.push(p);
+      if (!j?.next) break;
+    }
   }
-  for (const k of Object.keys(idx)) if (!list.some(p => p.id === k)) delete idx[k];
+  // Which playlists are Kaj's: owner = the signed-in user. The saved user id is re-read if it matches none of them,
+  // and if Spotify still won't say, the owner of the GM · playlists is used.
+  const own = me => raw.filter(p => p.owner?.id === me || p.collaborative);
+  let me = LS.get('me', null), list = me ? own(me) : [];
+  if (!list.length) {
+    try { me = (await sp('me'))?.id || null; } catch { me = null; }
+    if (me) list = own(me);
+    if (!list.length) { const gm = raw.find(p => (p.name || '').startsWith('GM · ')); if (gm?.owner?.id) { me = gm.owner.id; list = own(me); } }
+    if (me && list.length) LS.set('me', me);
+  }
+  plDiag = 'Spotify returned ' + raw.length + ' playlists' + (raw.length ? ', ' + list.length + ' of them yours' : '') + '.';
+  list = list.map(p => ({ id: p.id, name: p.name, snap: p.snapshot_id }));
+  if (list.length) for (const k of Object.keys(idx)) if (!list.some(p => p.id === k)) delete idx[k];
   plMem = { at: Date.now(), list };
   return list;
 }
@@ -1121,7 +1136,7 @@ async function renderPls() {
   const gm = list.filter(p => p.name.startsWith('GM · ')).sort((a, b) => a.name.localeCompare(b.name));
   const rest = list.filter(p => !p.name.startsWith('GM · ') && !MIXES.test(p.name) && p.name !== 'Disliked');
   const show = [...list.filter(p => p.name === 'Disliked'), ...gm, ...rest];
-  if (!show.length) { $('plSong').textContent = 'No playlists of yours found.'; return; }
+  if (!show.length) { $('plSong').textContent = 'No playlists of yours found. ' + plDiag + ' Tap Re-check all to try again, or Settings › Connect again if it keeps happening.'; return; }
   for (const p of show) {
     const li = document.createElement('li'); if (p.name.startsWith('GM · ')) li.className = 'gm';
     const lab = document.createElement('label'), cb = document.createElement('input'), n = document.createElement('b'), t = document.createElement('small');
