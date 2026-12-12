@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.5">
+<meta name="app-version" content="2026-12-12.6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -415,6 +415,7 @@ async function accessToken() {
 async function sp(path, method = 'GET', body, retried) {
   const o = { method, headers: { Authorization: 'Bearer ' + await accessToken() } };
   if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+  else if (method !== 'GET') o.body = ''; // some browsers send no length on an empty PUT/POST, which Spotify can reject
   const r = await fetch('https://api.spotify.com/v1/' + path, o);
   if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
@@ -833,7 +834,21 @@ async function control(what) {
   if (!canPlay()) { amsg('To skip and pause from here, tap Settings › Connect again once (it needs one more Spotify permission).'); return; }
   const b = $({ pp: 'pp', next: 'next', previous: 'prev' }[what]); b.disabled = true;
   try {
-    if (what === 'pp') { const on = !pos.playing; await sp('me/player/' + (on ? 'play' : 'pause'), 'PUT'); pos.playing = on; setPP(on); }
+    if (what === 'pp') {
+      // Check what Spotify is really doing first, so the button never sends pause to a song that's already paused.
+      const st = await sp('me/player').catch(() => null);
+      const on = st ? !st.is_playing : !pos.playing;
+      try { await sp('me/player/' + (on ? 'play' : 'pause'), 'PUT'); }
+      catch (e) {
+        if (!on || !/404/.test(e.message)) throw e;
+        // No active device (Spotify went idle): wake the phone or the last device and play there.
+        const d = (await sp('me/player/devices'))?.devices || [];
+        const dev = d.find(x => x.is_active) || d.find(x => x.type === 'Smartphone') || d[0];
+        if (!dev) throw new Error('Spotify isn’t open on any device. Open Spotify for a second, then press play here.');
+        await sp('me/player', 'PUT', { device_ids: [dev.id], play: true });
+      }
+      pos.ms += pos.playing ? Date.now() - pos.at : 0; pos.at = Date.now(); pos.playing = on; setPP(on);
+    }
     else await sp('me/player/' + what, 'POST');
     if (what !== 'next') amsg('');
   } catch (e) { amsg(/404/.test(e.message) ? 'Spotify has no active device right now. Start playing on a device first.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Skipping needs Premium, and some songs or ads can’t be skipped.' : e.message); }
