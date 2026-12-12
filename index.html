@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.2">
+<meta name="app-version" content="2026-12-12.3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -177,7 +177,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 
 <main id="app" hidden>
   <section class="now">
-    <img class="art" id="art" alt="">
+    <img class="art tapsp" id="art" alt="Open in Spotify">
     <div>
       <h2 id="song" class="tapsp">Waiting for Spotify</h2>
       <div class="who tapsp" id="who">Play something on Spotify on any device.</div>
@@ -222,7 +222,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 </main>
 <div class="dock" id="dock" hidden>
   <div class="dprog"><i id="dBar"></i></div>
-  <div class="dnow"><img id="dArt" alt=""><div class="tapsp" id="dTap"><b id="dSong"></b><span id="dWho"></span><span class="dgen" id="dGen"></span></div><span class="dtime" id="dTime"></span></div>
+  <div class="dnow"><img id="dArt" class="tapsp" alt="Open in Spotify"><div class="tapsp" id="dTap"><b id="dSong"></b><span id="dWho"></span><span class="dgen" id="dGen"></span></div><span class="dtime" id="dTime"></span></div>
   <p class="inlist din" id="dIn" hidden></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span></div>
   <div class="dctl">
@@ -982,7 +982,7 @@ function openSpotify() {
   location.href = cur.uri;
   setTimeout(() => { if (!document.hidden) location.href = web; }, 1500);
 }
-$('song').onclick = openSpotify; $('dSong').onclick = e => { e.stopPropagation(); openSpotify(); };
+$("art").onclick = openSpotify; $("dArt").onclick = openSpotify; $('song').onclick = openSpotify; $('dSong').onclick = e => { e.stopPropagation(); openSpotify(); };
 $('who').onclick = () => openArtist(); $('dWho').onclick = e => { e.stopPropagation(); openArtist(); };
 $('dTap').onclick = openSpotify;
 /* ---------- artist: their songs that aren't in any of Kaj's playlists, to queue ---------- */
