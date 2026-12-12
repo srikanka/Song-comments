@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.10">
+<meta name="app-version" content="2026-12-12.11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1244,18 +1244,28 @@ async function cleanOut(uri, name, was) {
   if (out.length) amsg('Disliked “' + name + '” and took it out of ' + out.join(', ') + '.');
   if (cur?.uri === uri) refreshIn();
 }
+// Dislike only ever adds (it used to be a toggle, and a second tap while the old song was still on screen
+// after the skip took the song back out of Disliked). To take a song out of Disliked, use + Playlist.
+const disDone = new Set();
 $('dislike').onclick = async () => {
-  if (!need() || disBusy) return;
-  const was = disliked, want = !disliked, uri = cur.uri;
-  disBusy = true; setDis(want); amsg(want ? 'Added to Disliked. Skipping to the next song…' : 'Removed from Disliked.');
+  if (!need()) return;
+  const uri = cur.uri, name = cur.name || 'the song';
+  if (disBusy || disDone.has(uri)) return; // already done; the skip is on its way
+  disBusy = true; setDis(true); amsg('Adding to Disliked…');
   try {
     const p = (await playlists(120000)).find(x => x.name === 'Disliked');
     if (!p) throw new Error('No playlist named Disliked found.');
-    const has = (await itemsOf(p)).includes(uri);
-    if (want && !has) await addTo(p, uri);
-    else if (!want && has) await removeFrom(p, uri);
-    if (want) { const name = cur?.name || 'the song'; if (cur?.uri === uri) control('next'); disBusy = false; await cleanOut(uri, name, was); return; }
-  } catch (e) { if (cur?.uri === uri) { setDis(was); amsg(e.message); } }
+    if (!(await itemsOf(p)).includes(uri)) {
+      try { await addTo(p, uri); }
+      catch (e) { if (!e.wait) throw e; await new Promise(r => setTimeout(r, Math.min(e.wait, 10000))); await addTo(p, uri); }
+    }
+    disDone.add(uri);
+    amsg('Added “' + name + '” to Disliked.');
+    if (cur?.uri === uri) control('next');
+    disBusy = false;
+    await cleanOut(uri, name);
+    return;
+  } catch (e) { setDis(false); amsg('Couldn’t add “' + name + '” to Disliked: ' + e.message + '. Tap Dislike again.'); }
   disBusy = false;
   refreshIn();
 };
