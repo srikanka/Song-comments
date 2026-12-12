@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.14">
+<meta name="app-version" content="2026-12-12.15">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,7 +19,11 @@
 <style>
 :root{color-scheme:dark;--bg:light-dark(#fbf7f2,#141216);--ink:light-dark(#1d1a1f,#efe9e2);--mute:light-dark(#6d6670,#a49ca6);--line:light-dark(#e6ded4,#2b2730);--card:light-dark(#ffffff,#1d1a21);--red:#e3392b;--green:#1db954}
 *{box-sizing:border-box;min-width:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+main,section,#list li,.ch,.vid,.tabs,.views,.lnow,.inlist,#aview,#lview{max-width:100%;min-width:0;box-sizing:border-box}
+.ch b,.ch span,#aview p,#aview h3,#aview dd,.lnow b,.lnow span,#lyr p,.amsg,#msg,.dnow b,.dnow span{overflow-wrap:anywhere;min-width:0}
+select,input,textarea{max-width:100%}
+img{max-width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
 button,select,input,textarea{font:inherit;color:inherit}
