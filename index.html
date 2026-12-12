@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.17">
+<meta name="app-version" content="2026-12-12.18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -448,7 +448,8 @@ async function sp(path, method = 'GET', body, retried) {
   const o = { method, headers: { Authorization: 'Bearer ' + await accessToken() } };
   if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
   else if (method !== 'GET') o.body = ''; // some browsers send no length on an empty PUT/POST, which Spotify can reject
-  const r = await fetch('https://api.spotify.com/v1/' + path, o);
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000); o.signal = ac.signal;
+  let r; try { r = await fetch('https://api.spotify.com/v1/' + path, o); } catch (e) { throw new Error(e.name === 'AbortError' ? 'Spotify didn’t answer in time. Check your connection and try again.' : 'Couldn’t reach Spotify. Check your connection.'); } finally { clearTimeout(to); }
   if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
   if (r.status === 204) return null;
@@ -1321,12 +1322,15 @@ async function cleanOut(uri, name, was) {
 }
 // Dislike only ever adds (it used to be a toggle, and a second tap while the old song was still on screen
 // after the skip took the song back out of Disliked). To take a song out of Disliked, use + Playlist.
-const disDone = new Set();
+const disDone = new Map(); // uri -> when it was disliked; repeat taps within 15 s are ignored while the skip lands
+let disSince = 0;
 $('dislike').onclick = async () => {
   if (!need()) return;
   const uri = cur.uri, name = cur.name || 'the song';
-  if (disBusy || disDone.has(uri)) return; // already done; the skip is on its way
-  disBusy = true; setDis(true); amsg('Adding to Disliked…');
+  setDis(true);
+  if (Date.now() - (disDone.get(uri) || 0) < 15000) return;
+  if (disBusy && Date.now() - disSince < 20000) { amsg('Still adding the last song to Disliked…'); return; }
+  disBusy = true; disSince = Date.now(); amsg('Adding to Disliked…');
   try {
     const p = (await playlists(600000)).find(x => x.name === 'Disliked');
     if (!p) throw new Error('No playlist named Disliked found.');
@@ -1334,13 +1338,13 @@ $('dislike').onclick = async () => {
       try { await addTo(p, uri); }
       catch (e) { if (!e.wait) throw e; await new Promise(r => setTimeout(r, Math.min(e.wait, 10000))); await addTo(p, uri); }
     }
-    disDone.add(uri);
+    disDone.set(uri, Date.now());
     amsg('Added “' + name + '” to Disliked.');
     if (cur?.uri === uri) control('next');
     disBusy = false;
     await cleanOut(uri, name);
     return;
-  } catch (e) { setDis(false); amsg('Couldn’t add “' + name + '” to Disliked: ' + e.message + '. Tap Dislike again.'); }
+  } catch (e) { setDis(false); amsg('Couldn’t add “' + name + '” to Disliked: ' + e.message.replace(/\.$/, '') + '. Tap Dislike again.'); }
   disBusy = false;
   refreshIn();
 };
