@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.1">
+<meta name="app-version" content="2026-12-12.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -110,7 +110,16 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 .inlist{margin:0 16px 10px;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:pointer}
 .din{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;font-size:13px;gap:5px}.din::-webkit-scrollbar{display:none}.din span{flex:none}.din b{flex:none;padding:2px 9px!important}
 .inlist b{font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-#pls{list-style:none;margin:0;padding:0}
+#pls,#ars{list-style:none;margin:0;padding:0}
+#ars li{border-bottom:1px solid var(--line)}
+#ars label{display:flex;align-items:center;gap:12px;padding:10px 4px;min-height:52px;cursor:pointer}
+#ars input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green);margin:0}
+#ars label div{flex:1;min-width:0;display:flex;flex-direction:column}
+#ars label b{font-weight:600;color:var(--ink)}
+#ars small{color:var(--mute)}
+#ars .q small{color:var(--green)}
+#arSheet{padding-bottom:0}#ars{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+#arPick button.on{background:var(--ink);color:var(--bg)}
 #pls li{border-bottom:1px solid var(--line)}
 #pls label{display:flex;align-items:center;gap:12px;padding:12px 4px;min-height:52px;cursor:pointer}
 #pls input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green);margin:0}
@@ -261,6 +270,15 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   <p id="plIn" class="plin"></p>
   <ul id="pls"></ul>
   <div class="pladd" id="plBar" hidden><button class="primary" id="plAdd">Add</button></div>
+</section>
+
+<section class="sheet" id="arSheet" hidden>
+  <div class="row" style="justify-content:space-between;margin:0"><button id="arSp">Open in Spotify</button><button id="arClose">Done</button></div>
+  <h2 id="arName">Artist</h2>
+  <div class="row" id="arPick" style="margin:0 0 6px;flex-wrap:wrap" hidden></div>
+  <p id="arMsg">Songs by this artist that aren't in any of your playlists.</p>
+  <ul id="ars" class="pls"></ul>
+  <div class="pladd" id="arBar" hidden><button class="primary" id="arAdd">Add to queue</button></div>
 </section>
 
 <section class="sheet" id="handoff" hidden>
@@ -719,7 +737,7 @@ showAuto();
 function autoTick(now) {
   requestAnimationFrame(autoTick);
   const dt = Math.min(0.1, (now - autoLast) / 1000); autoLast = now;
-  if (!autoSp || document.hidden || view !== 'comments' || $('app').hidden || !$('plSheet').hidden || !$('settings').hidden || !st.shown) { autoY = null; return; }
+  if (!autoSp || document.hidden || view !== 'comments' || $('app').hidden || !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden || !st.shown) { autoY = null; return; }
   if (Date.now() - userScroll < 4000) { autoY = null; return; }
   const max = document.documentElement.scrollHeight - innerHeight;
   if (scrollY >= max - 2) {
@@ -964,7 +982,72 @@ function openSpotify() {
   location.href = cur.uri;
   setTimeout(() => { if (!document.hidden) location.href = web; }, 1500);
 }
-for (const id of ['song', 'who', 'dTap']) $(id).onclick = openSpotify;
+$('song').onclick = openSpotify; $('dSong').onclick = e => { e.stopPropagation(); openSpotify(); };
+$('who').onclick = () => openArtist(); $('dWho').onclick = e => { e.stopPropagation(); openArtist(); };
+$('dTap').onclick = openSpotify;
+/* ---------- artist: their songs that aren't in any of Kaj's playlists, to queue ---------- */
+const arMem = {};
+let arTok = 0, arCur = null;
+const normName = n => n.toLowerCase().replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+async function artistTracks(id) {
+  if (arMem[id] && Date.now() - arMem[id].at < 36e5) return arMem[id].t;
+  const rel = [];
+  for (let off = 0; off < 40; off += 10) {
+    const j = await sp('artists/' + id + '/albums?include_groups=album,single&limit=10&offset=' + off);
+    rel.push(...(j.items || [])); if (!j.next) break;
+  }
+  rel.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (a.album_type === 'album' ? -1 : 1));
+  const t = [];
+  for (const a of rel) {
+    try {
+      const j = await sp('albums/' + a.id + '/tracks?limit=50');
+      for (const x of j.items || []) if ((x.artists || []).some(r => r.id === id)) t.push({ uri: x.uri, name: x.name, n: normName(x.name), album: a.name, year: (a.release_date || '').slice(0, 4), single: a.album_type === 'single' });
+    } catch {}
+  }
+  arMem[id] = { at: Date.now(), t };
+  return t;
+}
+async function openArtist(i = 0) {
+  const s = cur; if (!s?.aids?.length) return;
+  if (!canEdit()) { need(); return; }
+  const id = s.aids[i], my = ++arTok; arCur = { id, s };
+  $('arSheet').hidden = false; $('arName').textContent = s.anames?.[i] || 'Artist'; $('ars').textContent = ''; $('arBar').hidden = true;
+  const pk = $('arPick'); pk.textContent = ''; pk.hidden = s.aids.length < 2;
+  s.aids.slice(0, 4).forEach((a, k) => { const b = document.createElement('button'); b.textContent = s.anames?.[k] || 'Artist ' + (k + 1); b.className = k === i ? 'on' : ''; b.onclick = () => openArtist(k); pk.append(b); });
+  $('arMsg').textContent = 'Looking through their songs and your playlists…';
+  try {
+    const [tracks, list] = await Promise.all([artistTracks(id), playlists(120000)]);
+    const mine = new Set(); const pls = list.filter(p => !MIXES.test(p.name)), queue = pls.slice();
+    const worker = async () => { while (queue.length) { const p = queue.shift(); try { for (const u of await itemsOf(p)) mine.add(u); } catch {} } };
+    await Promise.all([worker(), worker(), worker()]);
+    if (my !== arTok) return;
+    const have = new Set(tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => t.n));
+    if (s.name) have.add(normName(s.name));
+    const seen = new Set(), out = [];
+    for (const t of tracks) { if (have.has(t.n) || seen.has(t.n)) continue; seen.add(t.n); out.push(t); }
+    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' : 'You already have every song by this artist in your playlists.';
+    for (const t of out) {
+      const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
+      cb.type = 'checkbox'; cb.dataset.uri = t.uri; b.textContent = t.name; sm.textContent = (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
+      d.append(b, sm); l.append(cb, d); li.append(l); $('ars').append(li);
+      cb.onchange = arBtn;
+    }
+  } catch (e) { if (my === arTok) $('arMsg').textContent = 'Couldn\u2019t load this artist\u2019s songs: ' + e.message; }
+}
+function arBtn() { const n = $('ars').querySelectorAll('input:checked').length; $('arBar').hidden = !n; $('arAdd').textContent = 'Add ' + n + (n === 1 ? ' song' : ' songs') + ' to the queue'; }
+$('arAdd').onclick = async () => {
+  if (!canPlay()) { $('arMsg').textContent = 'Tap Settings › Connect again once so this app can add to your queue.'; return; }
+  const cbs = [...$('ars').querySelectorAll('input:checked')]; let ok = 0;
+  $('arAdd').disabled = true;
+  for (const cb of cbs) {
+    try { await sp('me/player/queue?uri=' + encodeURIComponent(cb.dataset.uri), 'POST'); ok++; cb.checked = false; cb.disabled = true; const li = cb.closest('li'); li.classList.add('q'); li.querySelector('small').textContent += ' · Queued'; }
+    catch (e) { $('arMsg').textContent = e.message; break; }
+  }
+  $('arAdd').disabled = false; arBtn();
+  if (ok) $('arMsg').textContent = 'Added ' + ok + (ok === 1 ? ' song' : ' songs') + ' to your Spotify queue.';
+};
+$('arClose').onclick = () => { arTok++; $('arSheet').hidden = true; };
+$('arSp').onclick = () => { const id = arCur?.id; if (!id) return; location.href = 'spotify:artist:' + id; setTimeout(() => { if (!document.hidden) location.href = 'https://open.spotify.com/artist/' + id; }, 1500); };
 $('dIn').onclick = () => $('inList').click();
 $('inList').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plRefresh').onclick = () => { idx = {}; saveIdx(); renderPls(); };
