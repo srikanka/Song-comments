@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.8">
+<meta name="app-version" content="2026-12-12.9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -101,6 +101,14 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #lview{padding:4px 20px 40vh}
+#aview{padding:0 20px 30vh}
+#aview h3{font:800 18px/1.25 Archivo,Inter,sans-serif;margin:18px 0 6px;color:var(--ink)}
+#aview p{font-size:16px;line-height:1.5;margin:0 0 10px;color:var(--ink)}
+#aview .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;margin:0 0 10px}
+#aview .facts dt{color:var(--mute)}#aview .facts dd{margin:0;color:var(--ink)}
+#aview img{width:96px;height:96px;object-fit:cover;border-radius:10px;float:right;margin:0 0 8px 12px}
+#aview .src{font-size:12px;color:var(--mute);clear:both}#aview .src a{color:var(--mute)}
+#aview .note{color:var(--mute)}
 #lyr p{font:800 24px/1.3 Archivo,Inter,sans-serif;color:var(--mute);opacity:.55;margin:0 0 14px;cursor:pointer;transition:opacity .2s,color .2s}
 #lyr p.on{color:var(--ink);opacity:1}
 #lyr p.past{opacity:.35}
@@ -177,7 +185,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 
 <main id="app" hidden>
   <section class="now">
-    <img class="art tapsp" id="art" alt="Open in Spotify">
+    <img class="art tapsp" id="art" alt="" aria-label="Open in Spotify">
     <div>
       <h2 id="song" class="tapsp">Waiting for Spotify</h2>
       <div class="who tapsp" id="who">Play something on Spotify on any device.</div>
@@ -200,7 +208,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   </div>
   <p class="inlist" id="inList" hidden></p>
   <p class="amsg" id="amsg"></p>
-  <div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button></div>
+  <div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div>
   <div id="cview">
   <div class="vid" id="vidRow" hidden>
     <label for="vidSel">Comments from this YouTube video</label>
@@ -218,11 +226,12 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   <p id="msg"></p>
   <button id="more" hidden>Load more comments</button>
   </div>
+  <div id="aview" hidden></div>
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
 <div class="dock" id="dock" hidden>
   <div class="dprog"><i id="dBar"></i></div>
-  <div class="dnow"><img id="dArt" class="tapsp" alt="Open in Spotify"><div class="tapsp" id="dTap"><b id="dSong"></b><span id="dWho"></span><span class="dgen" id="dGen"></span></div><span class="dtime" id="dTime"></span></div>
+  <div class="dnow"><img id="dArt" class="tapsp" alt="" aria-label="Open in Spotify"><div class="tapsp" id="dTap"><b id="dSong"></b><span id="dWho"></span><span class="dgen" id="dGen"></span></div><span class="dtime" id="dTime"></span></div>
   <p class="inlist din" id="dIn" hidden></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span></div>
   <div class="dctl">
@@ -443,7 +452,7 @@ async function poll() {
       const artist = (it.artists || []).map(a => a.name).join(', ') || it.show?.name || '';
       pos = { ms: j.progress_ms || 0, at: Date.now(), playing: !!j.is_playing, dur: it.duration_ms || 0 };
       status(j.is_playing ? 'Playing on Spotify' : 'Paused', j.is_playing); setPP(j.is_playing); $('ctl').hidden = false;
-      if (!cur || cur.id !== it.id) newSong({ id: it.id, uri: it.type === 'track' ? it.uri : '', aids: (it.artists || []).map(a => a.id).filter(Boolean), anames: (it.artists || []).map(a => a.name).filter(Boolean), name: it.name, artist, album: it.album?.name || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
+      if (!cur || cur.id !== it.id) newSong({ id: it.id, uri: it.type === 'track' ? it.uri : '', aids: (it.artists || []).map(a => a.id).filter(Boolean), anames: (it.artists || []).map(a => a.name).filter(Boolean), name: it.name, artist, album: it.album?.name || '', released: it.album?.release_date || '', albumType: it.album?.album_type || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
       if (j.is_playing && pos.dur) next = Math.max(1500, Math.min(5000, pos.dur - pos.ms + 800));
     }
   } catch (e) {
@@ -472,6 +481,7 @@ function newSong(s) {
   $('dSong').textContent = s.name || ''; $('dWho').textContent = s.artist || '';
   if (s.art) $('dArt').src = s.art; else $('dArt').removeAttribute('src');
   loadSong(); showActs(); showGenres(); lyr = null; $('lnow').hidden = true; $('dLyr').hidden = true; loadLyrics();
+  aboutFor = null; if (view === 'about') loadAbout();
 }
 
 /* ---------- genres: Spotify's artist tags, else MusicBrainz, else Apple's song genre ---------- */
@@ -484,13 +494,12 @@ function setGen(t, found) {
 async function mbGenres(name) {
   const k = 'mb:' + name.toLowerCase();
   if (gens2[k] && Date.now() - gens2[k].at < MONTH) return gens2[k].g;
-  const q = await (await fetch('https://musicbrainz.org/ws/2/artist/?fmt=json&limit=5&query=' + encodeURIComponent('artist:"' + name + '"'))).json();
+  const q = await mb('artist/?limit=5&query=' + encodeURIComponent('artist:"' + name + '"'));
   const norm = x => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   const a = (q.artists || []).find(x => x.score >= 90 && norm(x.name) === norm(name));
   let g = [];
   if (a) {
-    await new Promise(r => setTimeout(r, 1100)); // MusicBrainz allows about one request a second
-    const d = await (await fetch('https://musicbrainz.org/ws/2/artist/' + a.id + '?fmt=json&inc=genres')).json();
+    const d = await mb('artist/' + a.id + '?inc=genres');
     g = (d.genres || []).sort((x, y) => (y.count || 0) - (x.count || 0)).map(x => x.name);
   }
   gens2[k] = { g, at: Date.now() }; LS.set('gens2', gens2);
@@ -522,12 +531,98 @@ async function showGenres() {
   setGen(out.length ? out.slice(0, 4).join(' · ') : 'No genre found', !!out.length);
 }
 
+/* ---------- About: Wikipedia summaries of the song and artist, plus MusicBrainz credits ---------- */
+let aboutFor = null, about = LS.get('about', {});
+let mbLast = 0;
+async function mb(path) { // MusicBrainz allows about one request a second
+  const wait = mbLast + 1100 - Date.now(); mbLast = Math.max(Date.now(), mbLast + 1100);
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  const r = await fetch('https://musicbrainz.org/ws/2/' + path + (path.includes('?') ? '&' : '?') + 'fmt=json');
+  if (!r.ok) throw new Error('MusicBrainz ' + r.status); return r.json();
+}
+const WP = 'https://en.wikipedia.org';
+async function wpSearch(q) { const j = await (await fetch(WP + '/w/api.php?action=query&list=search&format=json&origin=*&srlimit=5&srsearch=' + encodeURIComponent(q))).json(); return (j.query?.search || []).map(x => x.title); }
+async function wpSummary(title) { const r = await fetch(WP + '/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_'))); if (!r.ok) return null; const j = await r.json(); return j.type === 'disambiguation' ? null : j; }
+const MUSIC = /(singer|rapper|musician|band|group|duo|composer|songwriter|DJ|producer|vocalist|record|artist|music)/i;
+const bare = x => (x || '').toLowerCase().replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+async function wpSong(name, artist) {
+  const n = bare(name);
+  for (const t of await wpSearch('"' + name.replace(/\s*[(\[].*$/, '').replace(/\s+-\s+.*$/, '') + '" ' + artist + ' song')) {
+    if (!bare(t).startsWith(n)) continue;
+    const j = await wpSummary(t);
+    if (j && /\bsong\b|\bsingle\b|track/i.test((j.description || '') + ' ' + j.extract) && j.extract.toLowerCase().includes(artist.toLowerCase().split(' ')[0])) return j;
+  }
+  return null;
+}
+async function wpArtist(artist) {
+  const tries = [artist, artist + ' (singer)', artist + ' (band)', artist + ' (musician)', artist + ' (rapper)'];
+  for (const t of tries) { const j = await wpSummary(t).catch(() => null); if (j && MUSIC.test((j.description || '') + ' ' + j.extract.slice(0, 200))) return j; }
+  for (const t of await wpSearch(artist + ' musician')) { if (!bare(t).startsWith(bare(artist))) continue; const j = await wpSummary(t); if (j && MUSIC.test((j.description || '') + ' ' + j.extract.slice(0, 200))) return j; }
+  return null;
+}
+async function mbCredits(name, artist) {
+  const q = await mb('recording/?limit=5&query=' + encodeURIComponent('recording:"' + name.replace(/\s*[(\[].*$/, '').replace(/\s+-\s+.*$/, '') + '" AND artist:"' + artist + '"'));
+  const rec = (q.recordings || []).filter(r => r.score >= 85).sort((a, b) => (a['first-release-date'] || '9').localeCompare(b['first-release-date'] || '9'))[0];
+  if (!rec) return null;
+  const out = { first: rec['first-release-date'] || '' };
+  const d = await mb('recording/' + rec.id + '?inc=artist-rels+work-rels');
+  const names = type => [...new Set((d.relations || []).filter(r => r.type === type && r.artist).map(r => r.artist.name))];
+  out.producers = names('producer');
+  const work = (d.relations || []).find(r => r.work)?.work;
+  if (work) {
+    const w = await mb('work/' + work.id + '?inc=artist-rels');
+    const wn = types => [...new Set((w.relations || []).filter(r => types.includes(r.type) && r.artist).map(r => r.artist.name))];
+    out.writers = wn(['writer', 'composer', 'lyricist']);
+    out.lang = (w.languages || [])[0] || '';
+  }
+  return out;
+}
+const LANGS = { eng: 'English', tam: 'Tamil', hin: 'Hindi', kor: 'Korean', jpn: 'Japanese', spa: 'Spanish', fra: 'French', msa: 'Malay', tel: 'Telugu', mal: 'Malayalam', por: 'Portuguese', zho: 'Chinese', ara: 'Arabic', pan: 'Punjabi', urd: 'Urdu' };
+async function loadAbout() {
+  const s = cur; if (!s) return; aboutFor = s.id;
+  const el = $('aview'); el.innerHTML = '<p class="note">Looking up the song and artist…</p>';
+  let a = about[s.id];
+  if (!a || Date.now() - a.at > 30 * 864e5) {
+    const artist = s.anames?.[0] || s.artist;
+    const [song, art, cred] = await Promise.all([wpSong(s.name, artist).catch(() => null), wpArtist(artist).catch(() => null), mbCredits(s.name, artist).catch(() => null)]);
+    const pick = j => j && { t: j.title, x: j.extract, d: j.description || '', img: j.thumbnail?.source || '', url: j.content_urls?.mobile?.page || j.content_urls?.desktop?.page || '' };
+    a = { at: Date.now(), song: pick(song), art: pick(art), cred };
+    about[s.id] = a; const ks = Object.keys(about); if (ks.length > 150) for (const k of ks.slice(0, ks.length - 150)) delete about[k]; LS.set('about', about);
+  }
+  if (cur !== s) return;
+  renderAbout(s, a);
+}
+function renderAbout(s, a) {
+  const el = $('aview'); el.textContent = '';
+  const h = t => { const x = document.createElement('h3'); x.textContent = t; el.append(x); };
+  const para = (t, cls) => { const x = document.createElement('p'); if (cls) x.className = cls; x.textContent = t; el.append(x); return x; };
+  const src = (j) => { const x = document.createElement('p'); x.className = 'src'; const l = document.createElement('a'); l.href = j.url; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'Wikipedia: ' + j.t; x.append(l); el.append(x); };
+  h(s.name);
+  const facts = [];
+  const rel = a.cred?.first && (!s.released || a.cred.first < s.released) ? a.cred.first : s.released;
+  if (rel) facts.push(['Released', rel.length >= 10 ? new Date(rel + 'T12:00').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : rel]);
+  if (s.album) facts.push([s.albumType === 'single' ? 'Single' : 'Album', s.album]);
+  if (a.cred?.writers?.length) facts.push(['Written by', a.cred.writers.join(', ')]);
+  if (a.cred?.producers?.length) facts.push(['Produced by', a.cred.producers.join(', ')]);
+  if (a.cred?.lang && LANGS[a.cred.lang]) facts.push(['Language', LANGS[a.cred.lang]]);
+  if ($('gen').textContent && !/No genre/.test($('gen').textContent)) facts.push(['Genre', $('gen').textContent]);
+  if (facts.length) { const dl = document.createElement('dl'); dl.className = 'facts'; for (const [k, v] of facts) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); } el.append(dl); }
+  if (a.song) { para(a.song.x); src(a.song); } else para('Wikipedia doesn\u2019t have an article about this song.', 'note');
+  h(s.anames?.[0] || s.artist);
+  if (a.art) {
+    if (a.art.img) { const i = document.createElement('img'); i.src = a.art.img; i.alt = ''; el.append(i); }
+    if (a.art.d) para(a.art.d.charAt(0).toUpperCase() + a.art.d.slice(1), 'note');
+    para(a.art.x); src(a.art);
+  } else para('Wikipedia doesn\u2019t have an article about this artist.', 'note');
+}
+
 /* ---------- synced lyrics (LRCLIB) ---------- */
 let view = LS.get('view', 'comments'), lyr = null, lyrOn = -1, userScroll = 0;
 function setView(v) {
   view = v; LS.set('view', v);
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(b.dataset.v === v));
-  $('cview').hidden = v !== 'comments'; $('lview').hidden = v !== 'lyrics';
+  $('cview').hidden = v !== 'comments'; $('lview').hidden = v !== 'lyrics'; $('aview').hidden = v !== 'about';
+  if (v === 'about' && cur && aboutFor !== cur.id) loadAbout();
   if (v === 'lyrics' && cur && (!lyr || lyr.id !== cur.id)) loadLyrics();
   if (v === 'lyrics') tickLyrics(true);
 }
