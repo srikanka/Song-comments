@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-11.30">
+<meta name="app-version" content="2026-12-12.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -46,6 +46,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .now{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center;padding:16px}
 .art{width:88px;height:88px;border-radius:10px;background:linear-gradient(135deg,var(--red),#7a1d4a);object-fit:cover;box-shadow:0 8px 22px rgb(0 0 0/.22)}
 .now h2{font-size:22px;overflow-wrap:anywhere}
+.tapsp{cursor:pointer;-webkit-tap-highlight-color:transparent}.tapsp:active{opacity:.6}
 .who{color:var(--mute);margin-top:4px;overflow-wrap:anywhere;font-size:15px}
 .st{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);margin-top:8px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
@@ -169,8 +170,8 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   <section class="now">
     <img class="art" id="art" alt="">
     <div>
-      <h2 id="song">Waiting for Spotify</h2>
-      <div class="who" id="who">Play something on Spotify on any device.</div>
+      <h2 id="song" class="tapsp">Waiting for Spotify</h2>
+      <div class="who tapsp" id="who">Play something on Spotify on any device.</div>
       <div class="gen" id="gen"></div>
       <div class="st"><span class="dot" id="dot"></span><span id="stat">Starting…</span></div>
     </div>
@@ -212,7 +213,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 </main>
 <div class="dock" id="dock" hidden>
   <div class="dprog"><i id="dBar"></i></div>
-  <div class="dnow"><img id="dArt" alt=""><div><b id="dSong"></b><span id="dWho"></span><span class="dgen" id="dGen"></span></div><span class="dtime" id="dTime"></span></div>
+  <div class="dnow"><img id="dArt" alt=""><div class="tapsp" id="dTap"><b id="dSong"></b><span id="dWho"></span><span class="dgen" id="dGen"></span></div><span class="dtime" id="dTime"></span></div>
   <p class="inlist din" id="dIn" hidden></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span></div>
   <div class="dctl">
@@ -956,6 +957,14 @@ $('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; r
 $('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; refreshIn(); };
 // The pinned bar repeats the "In <playlists>" chips in one scrolling row.
 new MutationObserver(() => { const a = $('inList'), d = $('dIn'); d.innerHTML = a.innerHTML; d.hidden = a.hidden; }).observe($('inList'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+// Tapping the title or artist opens the playing song in the Spotify app (or on the web if the app doesn't open).
+function openSpotify() {
+  if (!cur?.uri) return;
+  const web = 'https://open.spotify.com/' + cur.uri.split(':').slice(1).join('/');
+  location.href = cur.uri;
+  setTimeout(() => { if (!document.hidden) location.href = web; }, 1500);
+}
+for (const id of ['song', 'who', 'dTap']) $(id).onclick = openSpotify;
 $('dIn').onclick = () => $('inList').click();
 $('inList').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plRefresh').onclick = () => { idx = {}; saveIdx(); renderPls(); };
