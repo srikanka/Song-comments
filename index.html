@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.15">
+<meta name="app-version" content="2026-12-12.16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -430,7 +430,11 @@ async function accessToken() {
   catch (e) { if (e.code === 'invalid_grant') { auth = null; LS.set('auth', null); e.code = 'signin'; } throw e; }
   return auth.at;
 }
+// After Spotify says "too many requests", nothing more is sent until its Retry-After time has passed.
+let spBlock = 0;
+function slowErr(ms) { const e = new Error('Spotify is getting too many requests from this app. Try again in about ' + Math.max(1, Math.ceil(ms / 1000)) + ' seconds.'); e.wait = ms; e.code = 'slow'; return e; }
 async function sp(path, method = 'GET', body, retried) {
+  if (Date.now() < spBlock) throw slowErr(spBlock - Date.now());
   const o = { method, headers: { Authorization: 'Bearer ' + await accessToken() } };
   if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
   else if (method !== 'GET') o.body = ''; // some browsers send no length on an empty PUT/POST, which Spotify can reject
@@ -438,7 +442,7 @@ async function sp(path, method = 'GET', body, retried) {
   if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
   if (r.status === 204) return null;
-  if (r.status === 429) { const e = new Error('Spotify asked to slow down'); e.wait = (+r.headers.get('Retry-After') || 30) * 1000; throw e; }
+  if (r.status === 429) { const w = (+r.headers.get('Retry-After') || 30) * 1000; spBlock = Date.now() + w; throw slowErr(w); }
   if (!r.ok) throw new Error('Spotify error ' + r.status);
   return r.json().catch(() => ({}));
 }
@@ -462,7 +466,7 @@ async function poll() {
       pos = { ms: j.progress_ms || 0, at: Date.now(), playing: !!j.is_playing, dur: it.duration_ms || 0 };
       status(j.is_playing ? 'Playing on Spotify' : 'Paused', j.is_playing); setPP(j.is_playing); $('ctl').hidden = false;
       if (!cur || cur.id !== it.id) newSong({ id: it.id, uri: it.type === 'track' ? it.uri : '', aids: (it.artists || []).map(a => a.id).filter(Boolean), anames: (it.artists || []).map(a => a.name).filter(Boolean), name: it.name, artist, album: it.album?.name || '', released: it.album?.release_date || '', albumType: it.album?.album_type || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
-      if (j.is_playing && pos.dur) next = Math.max(1500, Math.min(5000, pos.dur - pos.ms + 800));
+      next = j.is_playing && pos.dur ? Math.max(2000, Math.min(10000, pos.dur - pos.ms + 800)) : 15000; // checks right as the song ends, otherwise every 10 s
     }
   } catch (e) {
     if (e.code === 'signin') { pollBusy = false; showGate('Spotify signed you out. Connect again.'); return; }
@@ -1004,7 +1008,7 @@ let inTok = 0;
 async function checkDis(uri) {
   const my = ++inTok;
   if (cur?.uri === uri) { $('inList').hidden = false; $('inList').textContent = 'Checking your playlists…'; }
-  const list = (await playlists(120000)).filter(p => p.name === 'Disliked' || !MIXES.test(p.name));
+  const list = (await playlists(600000)).filter(p => p.name === 'Disliked' || !MIXES.test(p.name));
   const has = {}, queue = list.slice();
   const worker = async () => { while (queue.length) { const p = queue.shift(); try { has[p.id] = (await itemsOf(p)).includes(uri); } catch {} } };
   await Promise.all([worker(), worker(), worker()]);
@@ -1085,6 +1089,10 @@ let plMem = null;
 let plDiag = '';
 async function playlists(maxAge = 0) {
   if (plMem && Date.now() - plMem.at < maxAge && plMem.list.length) return plMem.list;
+  try { return await fetchPlaylists(); }
+  catch (e) { const saved = LS.get('plList', null); if (saved?.length) { plMem = plMem || { at: Date.now() - maxAge + 60000, list: saved }; return saved; } throw e; }
+}
+async function fetchPlaylists() {
   const raw = [];
   for (let attempt = 0; attempt < 2 && !raw.length; attempt++) {
     if (attempt) await new Promise(r => setTimeout(r, 1500));
@@ -1108,6 +1116,7 @@ async function playlists(maxAge = 0) {
   list = list.map(p => ({ id: p.id, name: p.name, snap: p.snapshot_id }));
   if (list.length) for (const k of Object.keys(idx)) if (!list.some(p => p.id === k)) delete idx[k];
   plMem = { at: Date.now(), list };
+  if (list.length) LS.set('plList', list);
   return list;
 }
 // Each playlist's songs are kept on the phone and only re-read when Spotify says the playlist changed.
@@ -1115,11 +1124,13 @@ async function itemsOf(p) {
   const c = idx[p.id];
   if (c && c.snap === p.snap) return c.uris;
   const uris = [];
-  for (let off = 0; off < 10000; off += 50) {
-    const j = await sp('playlists/' + p.id + '/items?limit=50&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(uri),track(uri))'));
-    for (const x of j.items || []) { const u = (x.item || x.track)?.uri; if (u) uris.push(u); }
-    if (!j.next) break;
-  }
+  try {
+    for (let off = 0; off < 10000; off += 50) {
+      const j = await sp('playlists/' + p.id + '/items?limit=50&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(uri),track(uri))'));
+      for (const x of j.items || []) { const u = (x.item || x.track)?.uri; if (u) uris.push(u); }
+      if (!j.next) break;
+    }
+  } catch (e) { if (c && e.code === 'slow') return c.uris; throw e; } // while Spotify is limiting, use the last copy
   idx[p.id] = { snap: p.snap, uris }; saveIdx();
   return uris;
 }
@@ -1148,7 +1159,7 @@ async function renderPls() {
   ul.textContent = ''; rows = {}; addBtn();
   $('plIn').textContent = ''; $('plSong').textContent = 'Loading your playlists…';
   let list;
-  try { list = await playlists(); } catch (e) { if (my === plTok) $('plSong').textContent = e.message; return; }
+  try { list = await playlists(600000); } catch (e) { if (my === plTok) $('plSong').textContent = e.message; return; }
   if (my !== plTok) return;
   $('plSong').textContent = song ? song.name + ' · ' + song.artist : '';
   const gm = list.filter(p => p.name.startsWith('GM · ')).sort((a, b) => a.name.localeCompare(b.name));
@@ -1246,7 +1257,7 @@ async function openArtist(i = 0) {
   s.aids.slice(0, 4).forEach((a, k) => { const b = document.createElement('button'); b.textContent = s.anames?.[k] || 'Artist ' + (k + 1); b.className = k === i ? 'on' : ''; b.onclick = () => openArtist(k); pk.append(b); });
   $('arMsg').textContent = 'Looking through their songs and your playlists…';
   try {
-    const [tracks, list] = await Promise.all([artistTracks(id), playlists(120000)]);
+    const [tracks, list] = await Promise.all([artistTracks(id), playlists(600000)]);
     const mine = new Set(); const pls = list.filter(p => !MIXES.test(p.name)), queue = pls.slice();
     const worker = async () => { while (queue.length) { const p = queue.shift(); try { for (const u of await itemsOf(p)) mine.add(u); } catch {} } };
     await Promise.all([worker(), worker(), worker()]);
@@ -1284,13 +1295,14 @@ $('arClose').onclick = () => { arTok++; $('arSheet').hidden = true; };
 $('arSp').onclick = () => { const id = arCur?.id; if (!id) return; location.href = 'spotify:artist:' + id; setTimeout(() => { if (!document.hidden) location.href = 'https://open.spotify.com/artist/' + id; }, 1500); };
 $('dIn').onclick = () => $('inList').click();
 $('inList').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
-$('plRefresh').onclick = () => { idx = {}; saveIdx(); renderPls(); };
+// Re-check asks Spotify which playlists changed and re-reads only those (re-reading all of them is what trips Spotify's limit).
+$('plRefresh').onclick = () => { plMem = null; renderPls(); };
 let disBusy = false;
 // A disliked song is left only in Disliked: it comes out of every other playlist of Kaj's (the generated mixes are left alone) and out of Liked Songs.
 async function cleanOut(uri, name, was) {
   const out = [];
   try {
-    const list = (await playlists(120000)).filter(p => p.name !== 'Disliked' && !MIXES.test(p.name));
+    const list = (await playlists(600000)).filter(p => p.name !== 'Disliked' && !MIXES.test(p.name));
     for (const p of list) { try { if ((await itemsOf(p)).includes(uri)) { await removeFrom(p, uri); out.push(p.name); } } catch {} }
     try { const j = await sp('me/library/contains?uris=' + encodeURIComponent(uri)); if (Array.isArray(j) && j[0]) { await sp('me/library?uris=' + encodeURIComponent(uri), 'DELETE'); out.push('Liked Songs'); if (cur?.uri === uri) setLike(false); } } catch {}
   } catch {}
@@ -1306,7 +1318,7 @@ $('dislike').onclick = async () => {
   if (disBusy || disDone.has(uri)) return; // already done; the skip is on its way
   disBusy = true; setDis(true); amsg('Adding to Disliked…');
   try {
-    const p = (await playlists(120000)).find(x => x.name === 'Disliked');
+    const p = (await playlists(600000)).find(x => x.name === 'Disliked');
     if (!p) throw new Error('No playlist named Disliked found.');
     if (!(await itemsOf(p)).includes(uri)) {
       try { await addTo(p, uri); }
