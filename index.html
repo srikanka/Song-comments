@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.4">
+<meta name="app-version" content="2026-12-12.5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -824,10 +824,11 @@ const PLAY = '<path d="M7 4v16l13-8z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v
 function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; $('dppI').innerHTML = on ? PAUSE : PLAY; }
 // The pinned bar at the bottom appears once the main buttons scroll off screen, and just presses them.
 for (const b of $('dock').querySelectorAll('button')) b.onclick = () => $(b.dataset.p).click();
-let ctlSeen = true, actSeen = true;
-function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden && !ctlSeen && !actSeen; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
-const dockObs = new IntersectionObserver(es => { for (const e of es) { if (e.target.id === 'ctl') ctlSeen = e.isIntersecting; else actSeen = e.isIntersecting; } dockUpdate(); }, { rootMargin: '0px' });
-dockObs.observe($('ctl')); dockObs.observe($('acts'));
+// The pinned bar appears as soon as the song title or artist starts leaving the screen, so there's never a moment with neither showing.
+let topSeen = true;
+function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden && !topSeen; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
+const dockObs = new IntersectionObserver(es => { for (const e of es) topSeen = e.intersectionRatio >= 0.99; dockUpdate(); }, { threshold: [0, 0.99, 1] });
+dockObs.observe($('who'));
 async function control(what) {
   if (!canPlay()) { amsg('To skip and pause from here, tap Settings › Connect again once (it needs one more Spotify permission).'); return; }
   const b = $({ pp: 'pp', next: 'next', previous: 'prev' }[what]); b.disabled = true;
