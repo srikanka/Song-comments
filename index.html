@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.9">
+<meta name="app-version" content="2026-12-12.10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -102,6 +102,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #lview{padding:4px 20px 40vh}
 #aview{padding:0 20px 30vh}
+.altnote{font-size:13px;color:var(--mute);padding:8px 0}
 #aview h3{font:800 18px/1.25 Archivo,Inter,sans-serif;margin:18px 0 6px;color:var(--ink)}
 #aview p{font-size:16px;line-height:1.5;margin:0 0 10px;color:var(--ink)}
 #aview .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;margin:0 0 10px}
@@ -752,6 +753,7 @@ async function loadSong() {
   if (!cfg.apiKey) { msg('Add your YouTube API key to load comments.', { label: 'Open Settings', fn: openSettings }); return; }
   const k = norm(cur.name) + '|' + norm(cur.artist);
   let c = cache[k];
+  if (!c && altMode()) { altLoadSong(t); return; }
   if (!c && cur.uri) {
     // Free first try: song.link (Odesli) knows the YouTube upload for a Spotify track, so no YouTube search is used.
     msg('Finding the video…');
@@ -763,12 +765,12 @@ async function loadSong() {
         if (t !== tok) return;
         const cm = it?.statistics?.commentCount != null ? +it.statistics.commentCount : -1;
         if (it && cm > 0) { c = { cands: [{ id: od, t: it.snippet.title, ch: it.snippet.channelTitle, v: +it.statistics.viewCount || 0, cm, d: isoDur(it.contentDetails?.duration) }], pick: od, src: 'odesli', stats: Date.now(), dur: 1 }; cache[k] = c; saveCache(); }
-      } catch (e) { if (t === tok) { msg(errText(e)); } return; }
+      } catch (e) { if (t === tok) { if (isQuota(e)) { markQuota(); altLoadSong(t, od); } else msg(errText(e)); } return; }
     }
   }
   if (!c) {
     msg('Searching YouTube for this song…');
-    try { c = { cands: [], pick: null }; await searchMore(c); if (t !== tok) return; } catch (e) { if (t === tok) msg(errText(e)); return; }
+    try { c = { cands: [], pick: null }; await searchMore(c); if (t !== tok) return; } catch (e) { if (t === tok) { if (isQuota(e)) { markQuota(); altLoadSong(t); } else msg(errText(e)); } return; }
     if (!c.cands.length) { msg('No YouTube video found for this song.'); return; }
     cache[k] = c; saveCache();
   }
@@ -855,7 +857,81 @@ function toComments(t) {
   const y = $('list').getBoundingClientRect().top + scrollY - $('tabs').offsetHeight - 2;
   scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
+/* ---------- backup comments when YouTube's daily quota is used up ----------
+   Public Invidious and Piped servers read YouTube comments without a key or quota. They come and go,
+   so the app tries several and remembers the one that worked. */
+const pacificDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+const isQuota = e => /quota/i.test(e?.reason || '') || /quota exceeded/i.test(e?.message || '');
+const altMode = () => LS.get('ytOut', '') === pacificDay();
+const markQuota = () => LS.set('ytOut', pacificDay());
+const INV = ['https://inv.nadeko.net', 'https://invidious.nerdvpn.de', 'https://invidious.privacyredirect.com', 'https://iv.melmac.space', 'https://invidious.f5.si'];
+const PIPED = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee', 'https://pipedapi.leptons.xyz'];
+let altList = null;
+async function tfetch(url, ms = 7000) { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); } }
+async function altServers() {
+  if (altList) return altList;
+  let inv = INV.slice();
+  try { const j = await tfetch('https://api.invidious.io/instances.json?sort_by=health', 5000); const live = j.filter(([, x]) => x?.api && x?.cors && x?.type === 'https').map(([, x]) => x.uri.replace(/\/$/, '')); inv = [...new Set([...live.slice(0, 6), ...inv])]; } catch {}
+  const all = [...inv.map(u => ({ k: 'inv', u })), ...PIPED.map(u => ({ k: 'piped', u }))];
+  const good = LS.get('altGood', null), i = all.findIndex(x => good && x.u === good);
+  if (i > 0) all.unshift(...all.splice(i, 1));
+  return (altList = all);
+}
+async function altTry(fn) {
+  for (const sv of await altServers()) { try { const r = await fn(sv); LS.set('altGood', sv.u); return r; } catch {} }
+  throw new Error('none');
+}
+const altSearch = q => altTry(async sv => {
+  if (sv.k === 'inv') { const j = await tfetch(sv.u + '/api/v1/search?type=video&q=' + encodeURIComponent(q)); const v = j.find(x => x.videoId); if (!v) throw 0; return v.videoId; }
+  const j = await tfetch(sv.u + '/search?filter=videos&q=' + encodeURIComponent(q)); const v = (j.items || []).find(x => /v=/.test(x.url || '')); if (!v) throw 0; return v.url.split('v=')[1].slice(0, 11);
+});
+function altPage(sv, id, next) {
+  if (sv.k === 'inv') return tfetch(sv.u + '/api/v1/comments/' + id + '?sort_by=' + (st.order === 'time' ? 'new' : 'top') + (next ? '&continuation=' + encodeURIComponent(next) : '')).then(j => ({
+    next: j.continuation || null, items: (j.comments || []).map(c => ({ a: c.author, w: c.publishedText || '', t: c.content || '', l: c.likeCount || 0, r: c.replies?.replyCount || 0 })) }));
+  return tfetch(sv.u + (next ? '/nextpage/comments/' + id + '?nextpage=' + encodeURIComponent(next) : '/comments/' + id)).then(j => {
+    const tmp = document.createElement('div');
+    return { next: j.nextpage || null, items: (j.comments || []).map(c => { tmp.innerHTML = (c.commentText || '').replace(/<br\s*\/?>/g, '\n'); return { a: (c.author || '').replace(/^@?/, '@'), w: c.commentedTime || '', t: tmp.textContent, l: c.likeCount || 0, r: c.replyCount || 0 }; }) };
+  });
+}
+async function altComments(id, fresh, t) {
+  if (fresh) { st.vid = id; st.next = null; st.altSv = null; clearList(); }
+  $('more').hidden = true; msg('YouTube’s daily limit is used up, so loading comments from a backup server…');
+  let pg;
+  try {
+    if (st.altSv) pg = await altPage(st.altSv, id, st.next);
+    else pg = await altTry(async sv => { const r = await altPage(sv, id, null); if (!r.items.length) throw 0; st.altSv = sv; return r; });
+  } catch { if (t === tok) msg('YouTube’s daily limit is used up, and the backup comment servers aren’t answering right now. Try again later, or after midnight Pacific time.'); return 'err'; }
+  if (t !== tok || id !== st.vid) return 'stale';
+  if (fresh) { const n = document.createElement('li'); n.className = 'altnote'; n.textContent = 'From a backup server while YouTube’s daily limit is used up (' + new URL(st.altSv.u).host + ').'; $('list').append(n); }
+  for (const c of pg.items) addComment(c.a, c.w, c.t, c.l, c.r);
+  st.next = pg.next; $('more').hidden = !st.next; $('tabs').hidden = false; $('count').textContent = st.shown + ' shown';
+  msg(st.shown ? '' : 'No comments on this video yet.');
+  return 'ok';
+}
+async function altLoadSong(t, od) {
+  msg('YouTube’s daily limit is used up, so finding the video another way…');
+  let id = od || await odesli(cur.id).catch(() => null);
+  if (t !== tok) return;
+  if (!id) { try { id = await altSearch(cur.name + ' ' + (cur.anames?.[0] || cur.artist)); } catch {} }
+  if (t !== tok) return;
+  if (!id) { msg('YouTube’s daily limit is used up, and the backup servers couldn’t find this song’s video. Try again later.'); return; }
+  $('ytLink').href = 'https://www.youtube.com/watch?v=' + id;
+  if (await altComments(id, true, t) === 'ok') toComments(t);
+}
+function addComment(author, when, text, likes, replies) {
+  const li = document.createElement('li');
+  const h = document.createElement('div'); h.className = 'ch';
+  const b = document.createElement('b'); b.textContent = author || 'Someone';
+  const w = document.createElement('span'); w.textContent = when;
+  h.append(b, w);
+  const p = document.createElement('p'); p.className = 'ct'; p.textContent = text || '';
+  const f = document.createElement('div'); f.className = 'cf';
+  const l = document.createElement('span'); l.textContent = '♥ ' + fmt(likes || 0); f.append(l);
+  if (replies) { const r = document.createElement('span'); r.textContent = replies + (replies === 1 ? ' reply' : ' replies'); f.append(r); }
+  li.append(h, p, f); $('list').append(li); st.shown++;
+}
 async function loadComments(id, fresh, t = tok) {
+  if (altMode()) return altComments(id, fresh, t);
   if (fresh) { st.vid = id; st.next = null; clearList(); }
   $('more').hidden = true; msg('Loading comments…');
   let j;
@@ -866,22 +942,11 @@ async function loadComments(id, fresh, t = tok) {
   } catch (e) {
     if (t !== tok) return 'stale';
     if (/commentsDisabled/i.test(e.reason)) { msg('Comments are turned off on this video.'); return 'off'; }
+    if (isQuota(e)) { markQuota(); return altComments(id, fresh, t); }
     msg(errText(e)); return 'err';
   }
   if (t !== tok || id !== st.vid) return 'stale';
-  for (const it of j.items || []) {
-    const s = it.snippet.topLevelComment.snippet;
-    const li = document.createElement('li');
-    const h = document.createElement('div'); h.className = 'ch';
-    const b = document.createElement('b'); b.textContent = s.authorDisplayName || 'Someone';
-    const w = document.createElement('span'); w.textContent = ago(s.publishedAt);
-    h.append(b, w);
-    const p = document.createElement('p'); p.className = 'ct'; p.textContent = s.textDisplay || s.textOriginal || '';
-    const f = document.createElement('div'); f.className = 'cf';
-    const l = document.createElement('span'); l.textContent = '♥ ' + fmt(s.likeCount || 0); f.append(l);
-    if (it.snippet.totalReplyCount) { const r = document.createElement('span'); r.textContent = it.snippet.totalReplyCount + (it.snippet.totalReplyCount === 1 ? ' reply' : ' replies'); f.append(r); }
-    li.append(h, p, f); $('list').append(li); st.shown++;
-  }
+  for (const it of j.items || []) { const s = it.snippet.topLevelComment.snippet; addComment(s.authorDisplayName, ago(s.publishedAt), s.textDisplay || s.textOriginal, s.likeCount, it.snippet.totalReplyCount); }
   st.next = j.nextPageToken || null;
   $('more').hidden = !st.next; $('tabs').hidden = false;
   $('count').textContent = st.shown + ' shown';
