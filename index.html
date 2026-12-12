@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.7">
+<meta name="app-version" content="2026-12-12.8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -672,11 +672,6 @@ async function loadSong() {
     }
   }
   if (!c) {
-    // A YouTube search uses up 1 of the 100 a day, so wait until the song has been on screen for 8 seconds:
-    // songs skipped quickly, and songs that change while the app is in the background, don't use one.
-    let now = false; const t0 = Date.now();
-    msg('Searching YouTube in a few seconds…', { label: 'Search now', fn: () => { now = true; } });
-    while (!now && (Date.now() - t0 < 8000 || document.hidden)) { await new Promise(r => setTimeout(r, 400)); if (t !== tok) return; }
     msg('Searching YouTube for this song…');
     try { c = { cands: [], pick: null }; await searchMore(c); if (t !== tok) return; } catch (e) { if (t === tok) msg(errText(e)); return; }
     if (!c.cands.length) { msg('No YouTube video found for this song.'); return; }
