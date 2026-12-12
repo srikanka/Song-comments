@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.18">
+<meta name="app-version" content="2026-12-12.19">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -431,14 +431,15 @@ async function accessToken() {
   return auth.at;
 }
 // After Spotify says "too many requests", nothing more is sent until its Retry-After time has passed.
-let spBlock = 0;
-function slowErr(ms) { const e = new Error('Spotify is getting too many requests from this app. Try again in about ' + Math.max(1, Math.ceil(ms / 1000)) + ' seconds.'); e.wait = ms; e.code = 'slow'; return e; }
+let spBlock = LS.get('spBlock', 0), { hits429 = 0, last429 = 0 } = LS.get('rl', {}) || {};
+function waitText(ms) { return ms < 90000 ? Math.max(1, Math.ceil(ms / 1000)) + ' seconds' : 'at ' + new Date(Date.now() + ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+function slowErr(ms) { const e = new Error('Spotify is limiting this app (it’s shared with your Mac app and daily jobs). Trying again ' + (ms < 90000 ? 'in ' : '') + waitText(ms) + '.'); e.wait = ms; e.code = 'slow'; return e; }
 // Likes, dislikes and playlist changes made during that wait are held and sent as soon as it ends.
 const isWrite = (path, method) => method !== 'GET' && !path.startsWith('me/player');
 let heldN = 0;
 async function holdUntilFree() {
   heldN++;
-  const tick = () => { if (heldN) amsg('Spotify asked the app to wait. Your change is saved and will be sent in ' + Math.max(1, Math.ceil((spBlock - Date.now()) / 1000)) + ' s.'); };
+  const tick = () => { if (heldN) amsg('Spotify is limiting the app. Your change is saved and will be sent ' + ((spBlock - Date.now()) < 90000 ? 'in ' : '') + waitText(spBlock - Date.now()) + '.'); };
   tick(); const iv = setInterval(tick, 1000);
   while (Date.now() < spBlock) await new Promise(r => setTimeout(r, Math.min(1000, spBlock - Date.now() + 50)));
   clearInterval(iv); if (!--heldN) amsg('Sent your saved change to Spotify.');
@@ -452,8 +453,14 @@ async function sp(path, method = 'GET', body, retried) {
   let r; try { r = await fetch('https://api.spotify.com/v1/' + path, o); } catch (e) { throw new Error(e.name === 'AbortError' ? 'Spotify didn’t answer in time. Check your connection and try again.' : 'Couldn’t reach Spotify. Check your connection.'); } finally { clearTimeout(to); }
   if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
+  if (r.ok && hits429) { hits429 = 0; LS.set('rl', { hits429: 0, last429 }); }
   if (r.status === 204) return null;
-  if (r.status === 429) { const w = (+r.headers.get('Retry-After') || 30) * 1000; spBlock = Date.now() + w; if (isWrite(path, method) && retried !== 'held') { await holdUntilFree(); return sp(path, method, body, 'held'); } throw slowErr(w); }
+  if (r.status === 429) {
+    // Spotify's Retry-After is usually hidden from web pages, so each refusal in a row doubles the wait (30 s, 1, 2, 4… up to 30 min).
+    hits429 = Date.now() - last429 < 45 * 60000 ? hits429 + 1 : 1; last429 = Date.now(); LS.set('rl', { hits429, last429 });
+    const told = +r.headers.get('Retry-After') * 1000;
+    const w = told || Math.min(30 * 60000, 30000 * 2 ** (hits429 - 1));
+    spBlock = Date.now() + w; LS.set('spBlock', spBlock); if (isWrite(path, method) && retried !== 'held') { await holdUntilFree(); return sp(path, method, body, 'held'); } throw slowErr(w); }
   if (!r.ok) throw new Error('Spotify error ' + r.status);
   return r.json().catch(() => ({}));
 }
@@ -1377,7 +1384,7 @@ $('imp').onchange = async e => {
     $('impMsg').textContent = 'Added ' + n + ' songs. ' + Object.keys(cache).length + ' songs known on this phone.'; $('impMsg').className = 'ok';
   } catch { $('impMsg').textContent = 'That file isn’t the Mac app’s cache.json.'; $('impMsg').className = ''; }
 };
-$('reload').onclick = () => { if ($('app').hidden) return; cur = null; poll(); };
+$('reload').onclick = () => { if ($('app').hidden) return; spBlock = 0; LS.set('spBlock', 0); cur = null; poll(); }; // Refresh also tries Spotify again right away
 $('vidSel').onchange = e => {
   const id = e.target.value, k = cur && norm(cur.name) + '|' + norm(cur.artist);
   if (k && cache[k]) {
