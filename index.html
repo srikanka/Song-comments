@@ -131,6 +131,8 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 #ars li{border-bottom:1px solid var(--line)}
 #ars label{display:flex;align-items:center;gap:12px;padding:10px 4px;min-height:52px;cursor:pointer}
 #ars input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green);margin:0}
+#ars li{display:flex;align-items:center;gap:8px}#ars li.lhd{display:block;padding:14px 4px 6px;font-weight:700;color:var(--green);border-bottom:1px solid var(--line)}#ars label{flex:1;min-width:0}
+#ars .rdis{flex:none;min-height:40px;padding:6px 12px;font-size:14px}#ars .rdis[aria-pressed=true]{color:var(--red);border-color:var(--red)}
 #ars label div{flex:1;min-width:0;display:flex;flex-direction:column}
 #ars label b{font-weight:600;color:var(--ink)}
 #ars small{color:var(--mute)}
@@ -1279,6 +1281,26 @@ $('dTap').onclick = openSpotify;
 /* ---------- artist: their songs that aren't in any of Kaj's playlists, to queue ---------- */
 let arTok = 0, arCur = null;
 const normName = n => n.toLowerCase().replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Same song under another name: spellings are folded (Tamil/Hindi transliteration differences such as
+// aa/a, ee/i, th/t, doubled letters) and compared letter by letter; a close spelling plus the same length
+// (within 3 s), or an identical folded spelling, counts as a likely duplicate. No extra Spotify requests.
+const fold = n => n.replace(/[^\p{L}\p{N}]+/gu, '').replace(/([aeiou])h/g, '$1').replace(/([bcdgjkpst])h/g, '$1')
+  .replace(/ee|ii|y/g, 'i').replace(/oo|uu|ou/g, 'u').replace(/w/g, 'v').replace(/z/g, 'l').replace(/(.)\1+/g, '$1');
+function lev(a, b) {
+  if (a === b) return 0; let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const row = [i]; for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = row; }
+  return prev[b.length];
+}
+function likelyDup(t, owned) {
+  const f = fold(t.n); if (!f) return null;
+  let best = null, bs = 0;
+  for (const o of owned) {
+    const g = o.f, sim = 1 - lev(f, g) / Math.max(f.length, g.length), same = t.d && o.d && Math.abs(t.d - o.d) <= 3000;
+    const hit = f === g || (sim >= 0.75 && same) || (sim >= 0.9 && f.length >= 6);
+    if (hit && sim > bs) { bs = sim; best = o; }
+  }
+  return best;
+}
 // An artist's releases are kept for 7 days and each release's song list for good (they don't change), on this
 // device, so opening the same artist again, or another artist on the same albums, asks Spotify for nothing.
 const keepNewest = (o, n) => { const k = Object.keys(o).sort((a, b) => o[b].at - o[a].at); for (const x of k.slice(n)) delete o[x]; };
@@ -1295,20 +1317,20 @@ async function artistTracks(id) {
     rel.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (a.album_type === 'album' ? -1 : 1));
     ar[id] = { at: now, rel }; keepNewest(ar, 80); LS.set('arRel', ar);
   }
-  const alb = LS.get('albT', {}), t = [];
+  const alb = LS.get('albT2', {}), t = [];
   let changed = false;
   for (const a of rel) {
     let tr = alb[a.id]?.t;
     if (!tr) {
       try {
         const j = await sp('albums/' + a.id + '/tracks?limit=50');
-        tr = (j.items || []).map(x => ({ uri: x.uri, name: x.name, ar: (x.artists || []).map(r => r.id) }));
+        tr = (j.items || []).map(x => ({ uri: x.uri, name: x.name, d: x.duration_ms || 0, ar: (x.artists || []).map(r => r.id) }));
         alb[a.id] = { at: now, t: tr }; changed = true;
       } catch { continue; }
     }
-    for (const x of tr) if (x.ar.includes(id)) t.push({ uri: x.uri, name: x.name, n: normName(x.name), album: a.name, year: (a.release_date || '').slice(0, 4), single: a.album_type === 'single' });
+    for (const x of tr) if (x.ar.includes(id)) t.push({ uri: x.uri, name: x.name, d: x.d, n: normName(x.name), album: a.name, year: (a.release_date || '').slice(0, 4), single: a.album_type === 'single' });
   }
-  if (changed) { keepNewest(alb, 400); LS.set('albT', alb); }
+  if (changed) { keepNewest(alb, 400); LS.set('albT2', alb); }
   return t;
 }
 const dz = path => new Promise((res, rej) => { // Deezer's public API, by JSONP (it sends no CORS headers)
@@ -1354,13 +1376,22 @@ async function openArtist(i = 0) {
     const rankP = popRanks(s.anames?.[i] || s.artist).catch(() => null);
     const [tracks, list] = await Promise.all([artistTracks(id), playlists(1800000)]);
     const mine = new Set(); const pls = list.filter(p => !MIXES.test(p.name)), queue = pls.slice();
-    const worker = async () => { while (queue.length) { const p = queue.shift(); try { for (const u of await itemsOf(p)) mine.add(u); } catch {} } };
+    const plOf = new Map(); // song -> language of a playlist holding it (from the playlist's name)
+    const worker = async () => { while (queue.length) { const p = queue.shift(); try { const lg = langOf(p.name); for (const u of await itemsOf(p)) { mine.add(u); if (lg && !plOf.has(u)) plOf.set(u, lg); } } catch {} } };
     await Promise.all([worker(), worker(), worker()]);
     if (my !== arTok) return;
     const have = new Set(tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => t.n));
     if (s.name) have.add(normName(s.name));
     const seen = new Set(), out = [];
     for (const t of tracks) { if (have.has(t.n) || seen.has(t.n)) continue; seen.add(t.n); out.push(t); }
+    const owned = tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => ({ name: t.name, d: t.d, f: fold(t.n) }));
+    if (s.name && !owned.some(o => o.f === fold(normName(s.name)))) owned.push({ name: s.name, d: pos.dur || 0, f: fold(normName(s.name)) });
+    for (const t of out) t.dup = likelyDup(t, owned);
+    // language: named in the song or album title, or written in that script, or the album has a song you keep in a
+    // Tamil/Hindi/... playlist. Tamil first, then the other languages (most songs first), then "not sure".
+    const albLang = {};
+    for (const t of tracks) { const lg = plOf.get(t.uri); if (lg && !albLang[t.album]) albLang[t.album] = lg; }
+    for (const t of out) t.lang = langOf(t.name + ' ' + t.album) || albLang[t.album] || '';
     // most popular first (Deezer's ranking); songs it doesn't rank follow, newest first as before
     const ranks = await rankP;
     if (my !== arTok) return;
@@ -1370,15 +1401,49 @@ async function openArtist(i = 0) {
       out.forEach((t, k) => { t.pop = pos(t.n); t.k = k; });
       out.sort((a, b) => a.pop - b.pop || a.k - b.k);
     }
-    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (ranks && Object.keys(ranks).length ? ' Most popular first (' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + ').' : '') : 'You already have every song by this artist in your playlists.';
+    const langs = [...new Set(out.map(t => t.lang).filter(Boolean))];
+    const grouped = langs.length > 1 || (langs.length === 1 && out.some(t => !t.lang));
+    if (grouped) {
+      const cnt = l => out.filter(t => t.lang === l).length;
+      const rank = l => l === 'Tamil' ? -1e9 : l ? -cnt(l) : 1e9;
+      out.forEach((t, k) => { t.k2 = k; });
+      out.sort((a, b) => rank(a.lang) - rank(b.lang) || (a.lang || '').localeCompare(b.lang || '') || a.k2 - b.k2);
+    }
+    let lastLang = null;
+    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (ranks && Object.keys(ranks).length ? ' Most popular first (' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + ').' : '') : 'You already have every song by this artist in your playlists.';
     for (const t of out) {
+      if (grouped && t.lang !== lastLang) { lastLang = t.lang; const h = document.createElement('li'); h.className = 'lhd'; h.textContent = (t.lang || 'Language not sure') + ' · ' + out.filter(x => x.lang === t.lang).length; $('ars').append(h); }
       const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
-      cb.type = 'checkbox'; cb.dataset.uri = t.uri; b.textContent = t.name; sm.textContent = (t.pop < 1e9 ? 'Top song #' + (t.pop + 1) + ' · ' : '') + (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
-      d.append(b, sm); l.append(cb, d); li.append(l); $('ars').append(li);
+      cb.type = 'checkbox'; cb.dataset.uri = t.uri; b.textContent = t.name; sm.textContent = (t.dup ? 'Likely the same as “' + t.dup.name + '” you already have · ' : '') + (t.pop < 1e9 ? 'Top song #' + (t.pop + 1) + ' · ' : '') + (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
+      const xb = document.createElement('button'); xb.className = 'rdis'; xb.textContent = 'Dislike'; xb.setAttribute('aria-pressed', 'false');
+      xb.onclick = () => dislikeRow(t, cb, xb);
+      d.append(b, sm); l.append(cb, d); li.append(l, xb); $('ars').append(li);
       cb.onchange = arBtn;
     }
     $('arAll').hidden = !out.length; arBtn();
   } catch (e) { if (my === arTok) $('arMsg').textContent = 'Couldn\u2019t load this artist\u2019s songs: ' + e.message; }
+}
+// Dislike straight from the artist list: adds the song to Disliked (no skip, nothing is playing it) and takes it
+// out of Liked Songs if it's there, like the main Dislike. The row stays, marked, and can't be queued.
+async function dislikeRow(t, cb, xb) {
+  if (xb.disabled) return;
+  xb.disabled = true; xb.textContent = 'Adding…';
+  try {
+    const p = (await playlists(1800000)).find(x => x.name === 'Disliked');
+    if (!p) throw new Error('No playlist named Disliked found.');
+    if (!(await itemsOf(p)).includes(t.uri)) await addTo(p, t.uri);
+    xb.textContent = '✕ Disliked'; xb.setAttribute('aria-pressed', 'true');
+    cb.checked = false; cb.disabled = true; arBtn();
+    cleanOut(t.uri, t.name);
+  } catch (e) { xb.disabled = false; xb.textContent = 'Dislike'; $('arMsg').textContent = 'Couldn\u2019t dislike “' + t.name + '”: ' + e.message; }
+}
+// A language from a name: the language's name in it (Tamil, Telugu, Hindi...) or its script.
+const NAME_LANGS = [['Tamil', /\btamil\b/i, /[\u0B80-\u0BFF]/], ['Telugu', /\btelugu\b/i, /[\u0C00-\u0C7F]/], ['Malayalam', /\bmalayalam\b/i, /[\u0D00-\u0D7F]/],
+  ['Kannada', /\bkannada\b/i, /[\u0C80-\u0CFF]/], ['Hindi', /\b(hindi|bollywood)\b/i, /[\u0900-\u097F]/], ['Punjabi', /\bpunjabi\b/i, /[\u0A00-\u0A7F]/],
+  ['Sinhala', /\bsinhala\b/i, /[\u0D80-\u0DFF]/], ['Arabic', /\barabic\b/i, /[\u0600-\u06FF]/], ['Spanish', /\b(spanish|en español)\b/i, null]];
+function langOf(text) {
+  for (const [name, word, script] of NAME_LANGS) if (word.test(text || '') || (script && script.test(text || ''))) return name;
+  return '';
 }
 function arBtn() {
   const open = [...$('ars').querySelectorAll('input:not(:disabled)')], n = open.filter(c => c.checked).length;
