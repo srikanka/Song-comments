@@ -1127,6 +1127,7 @@ addEventListener('pagehide', () => { if (idxT) { clearTimeout(idxT); LS.set('idx
 let plMem = null;
 let plDiag = '';
 async function playlists(maxAge = 0) {
+  if (!plMem) { const saved = LS.get('plList', null), at = LS.get('plAt', 0); if (saved?.length && at) plMem = { at, list: saved }; } // survives closing the app
   if (plMem && Date.now() - plMem.at < maxAge && plMem.list.length) return plMem.list;
   try { return await fetchPlaylists(); }
   catch (e) { const saved = LS.get('plList', null); if (saved?.length) { plMem = plMem || { at: Date.now() - maxAge + 60000, list: saved }; return saved; } throw e; }
@@ -1155,13 +1156,18 @@ async function fetchPlaylists() {
   list = list.map(p => ({ id: p.id, name: p.name, snap: p.snapshot_id }));
   if (list.length) for (const k of Object.keys(idx)) if (!list.some(p => p.id === k)) delete idx[k];
   plMem = { at: Date.now(), list };
-  if (list.length) LS.set('plList', list);
+  if (list.length) { LS.set('plList', list); LS.set('plAt', plMem.at); }
   return list;
 }
 // Each playlist's songs are kept on the phone and only re-read when Spotify says the playlist changed.
+// The Genres Mix job reorders the GM playlists every morning and moves heard songs down every hour, which changes
+// their snapshot without changing which songs they hold. So a changed playlist is re-read at most once every
+// 12 hours (Re-check all reads changed ones right away). Changes made on this phone are applied to the copy at once.
+const STALE_OK = 12 * 3600e3;
+let plForce = false;
 async function itemsOf(p) {
   const c = idx[p.id];
-  if (c && c.snap === p.snap) return c.uris;
+  if (c && (c.snap === p.snap || (!plForce && c.at && Date.now() - c.at < STALE_OK))) return c.uris;
   const uris = [];
   try {
     for (let off = 0; off < 10000; off += 50) {
@@ -1170,18 +1176,18 @@ async function itemsOf(p) {
       if (!j.next) break;
     }
   } catch (e) { if (c && e.code === 'slow') return c.uris; throw e; } // while Spotify is limiting, use the last copy
-  idx[p.id] = { snap: p.snap, uris }; saveIdx();
+  idx[p.id] = { snap: p.snap, uris, at: Date.now() }; saveIdx();
   return uris;
 }
 async function addTo(p, uri) {
   const r = await sp('playlists/' + p.id + '/items', 'POST', { uris: [uri] });
   const c = idx[p.id];
-  if (c) { c.uris.push(uri); if (r?.snapshot_id) { c.snap = p.snap = r.snapshot_id; } saveIdx(); }
+  if (c) { const fresh = c.snap === p.snap; c.uris.push(uri); if (r?.snapshot_id) { p.snap = r.snapshot_id; if (fresh) c.snap = p.snap; } saveIdx(); }
 }
 async function removeFrom(p, uri) {
   const r = await sp('playlists/' + p.id + '/items', 'DELETE', { items: [{ uri }] });
   const c = idx[p.id];
-  if (c) { c.uris = c.uris.filter(u => u !== uri); if (r?.snapshot_id) { c.snap = p.snap = r.snapshot_id; } saveIdx(); }
+  if (c) { const fresh = c.snap === p.snap; c.uris = c.uris.filter(u => u !== uri); if (r?.snapshot_id) { p.snap = r.snapshot_id; if (fresh) c.snap = p.snap; } saveIdx(); }
 }
 let plTok = 0, rows = {};
 // A row's box shows the wanted state; `has` is what Spotify has. The difference is what Save will do.
@@ -1335,7 +1341,7 @@ $('arSp').onclick = () => { const id = arCur?.id; if (!id) return; location.href
 $('dIn').onclick = () => $('inList').click();
 $('inList').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 // Re-check asks Spotify which playlists changed and re-reads only those (re-reading all of them is what trips Spotify's limit).
-$('plRefresh').onclick = () => { plMem = null; renderPls(); };
+$('plRefresh').onclick = () => { plMem = null; plForce = true; renderPls().finally(() => { plForce = false; }); };
 let disBusy = false;
 // A disliked song is left only in Disliked: it comes out of every other playlist of Kaj's (the generated mixes are left alone) and out of Liked Songs.
 async function cleanOut(uri, name, was) {
