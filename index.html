@@ -1272,25 +1272,38 @@ $("art").onclick = openSpotify; $("dArt").onclick = openSpotify; $('song').oncli
 $('who').onclick = () => openArtist(); $('dWho').onclick = e => { e.stopPropagation(); openArtist(); };
 $('dTap').onclick = openSpotify;
 /* ---------- artist: their songs that aren't in any of Kaj's playlists, to queue ---------- */
-const arMem = {};
 let arTok = 0, arCur = null;
 const normName = n => n.toLowerCase().replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// An artist's releases are kept for 7 days and each release's song list for good (they don't change), on this
+// device, so opening the same artist again, or another artist on the same albums, asks Spotify for nothing.
+const keepNewest = (o, n) => { const k = Object.keys(o).sort((a, b) => o[b].at - o[a].at); for (const x of k.slice(n)) delete o[x]; };
 async function artistTracks(id) {
-  if (arMem[id] && Date.now() - arMem[id].at < 36e5) return arMem[id].t;
-  const rel = [];
-  for (let off = 0; off < 40; off += 10) {
-    const j = await sp('artists/' + id + '/albums?include_groups=album,single&limit=10&offset=' + off);
-    rel.push(...(j.items || [])); if (!j.next) break;
+  const now = Date.now(), ar = LS.get('arRel', {});
+  let rel = ar[id] && now - ar[id].at < 7 * 864e5 ? ar[id].rel : null;
+  if (!rel) {
+    rel = [];
+    for (let off = 0; off < 40; off += 10) {
+      const j = await sp('artists/' + id + '/albums?include_groups=album,single&limit=10&offset=' + off);
+      rel.push(...(j.items || []).map(a => ({ id: a.id, name: a.name, release_date: a.release_date, album_type: a.album_type })));
+      if (!j.next) break;
+    }
+    rel.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (a.album_type === 'album' ? -1 : 1));
+    ar[id] = { at: now, rel }; keepNewest(ar, 80); LS.set('arRel', ar);
   }
-  rel.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (a.album_type === 'album' ? -1 : 1));
-  const t = [];
+  const alb = LS.get('albT', {}), t = [];
+  let changed = false;
   for (const a of rel) {
-    try {
-      const j = await sp('albums/' + a.id + '/tracks?limit=50');
-      for (const x of j.items || []) if ((x.artists || []).some(r => r.id === id)) t.push({ uri: x.uri, name: x.name, n: normName(x.name), album: a.name, year: (a.release_date || '').slice(0, 4), single: a.album_type === 'single' });
-    } catch {}
+    let tr = alb[a.id]?.t;
+    if (!tr) {
+      try {
+        const j = await sp('albums/' + a.id + '/tracks?limit=50');
+        tr = (j.items || []).map(x => ({ uri: x.uri, name: x.name, ar: (x.artists || []).map(r => r.id) }));
+        alb[a.id] = { at: now, t: tr }; changed = true;
+      } catch { continue; }
+    }
+    for (const x of tr) if (x.ar.includes(id)) t.push({ uri: x.uri, name: x.name, n: normName(x.name), album: a.name, year: (a.release_date || '').slice(0, 4), single: a.album_type === 'single' });
   }
-  arMem[id] = { at: Date.now(), t };
+  if (changed) { keepNewest(alb, 400); LS.set('albT', alb); }
   return t;
 }
 async function openArtist(i = 0) {
