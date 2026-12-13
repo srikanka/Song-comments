@@ -345,8 +345,12 @@ function near1(a, b) {
   }
   return e + (a.length - i) + (b.length - j) <= 1;
 }
+// Small words like "in" or "the" don't count, so "5AM in Swiss" can't match a "5AM ... day in my life" vlog on "5am" and "in" alone.
+const STOPW = new Set(['in', 'the', 'a', 'an', 'of', 'to', 'on', 'at', 'for', 'and', 'or', 'is', 'my', 'me', 'you', 'your', 'i', 'it', 'be', 'we', 'with', 'from', 'by', 'la', 'le', 'el', 'de', 'en']);
 function titleScore(song, vt) {
-  const words = skel(coreTitle(song) || song).split(' ').filter(w => w.length >= 2);
+  let words = skel(coreTitle(song) || song).split(' ').filter(w => w.length >= 2);
+  const main = words.filter(w => !STOPW.has(w));
+  if (main.length) words = main;
   if (!words.length) return 1;
   const hay = ' ' + skel(vt) + ' ', hw = hay.trim().split(' ');
   return words.filter(w => hay.includes(' ' + w + ' ') || (w.length >= 6 && hay.includes(w)) || (w.length >= 5 && hw.some(x => near1(w, x)))).length / words.length;
@@ -875,17 +879,20 @@ async function loadSong() {
   if (c.stats) {
     if (!c.manual) {
       const ok = c.cands.filter(x => commentOK(x, cur.name) && (x.cm || 0) > 0);
-      const best = ok.filter(x => artistLinked(x, cur.artist)).sort((a, b) => b.cm - a.cm)[0] || ok[0];
+      // A video that doesn't name the artist only counts when every word of the song's title is in it.
+      const best = ok.filter(x => artistLinked(x, cur.artist)).sort((a, b) => b.cm - a.cm)[0] || ok.find(x => titleScore(cur.name, x.t) >= 1);
       if (best && c.pick !== best.id) { c.pick = best.id; saveCache(); }
+      else if (!best && c.pick && c.src !== 'odesli') { c.pick = null; saveCache(); }
     }
   }
   $('findMore').hidden = c.src !== 'odesli';
-  if (!c.manual && c.src !== 'odesli' && !c.cands.some(x => titleOK(x, cur.name))) {
+  const fits = c.cands.filter(x => x.id !== c.pick && commentOK(x, cur.name) && (artistLinked(x, cur.artist) || titleScore(cur.name, x.t) >= 1)).map(x => x.id);
+  if (!c.manual && c.src !== 'odesli' && !c.pick && !fits.length) {
     fillSelect(c, null);
     msg("YouTube didn't return a video of this song, so there are no comments to show. Pick a video above if one fits, or use the link to search YouTube.");
     return;
   }
-  const ids = c.pick ? [c.pick, ...c.cands.map(x => x.id).filter(i => i !== c.pick)] : c.cands.map(x => x.id);
+  const ids = c.pick ? [c.pick, ...fits] : fits;
   for (const id of ids.slice(0, 4)) {
     fillSelect(c, id);
     const r = await loadComments(id, true, t);
