@@ -1402,6 +1402,13 @@ async function openArtist(i = 0) {
       out.sort((a, b) => a.pop - b.pop || a.k - b.k);
     }
     const langs = [...new Set(out.map(t => t.lang).filter(Boolean))];
+    // Tamil/Hindi/Punjabi songs (and "not sure" ones of an artist who sings in those) are ranked by YouTube views
+    const indian = langs.some(l => YT_LANGS.includes(l)) || Object.values(albLang).some(l => YT_LANGS.includes(l));
+    const ytGroup = t => YT_LANGS.includes(t.lang) || (!t.lang && indian);
+    let vids = [];
+    if (indian && out.some(ytGroup)) { $('arMsg').textContent = 'Checking YouTube views…'; vids = await ytVideos(s.anames?.[i] || s.artist).catch(() => []); if (my !== arTok) return; }
+    out.forEach((t, k) => { t.y = ytGroup(t) ? ytViews(t, vids) : 0; t.k3 = k; });
+    if (vids.length) out.sort((a, b) => (ytGroup(a) && ytGroup(b) ? b.y - a.y : 0) || a.k3 - b.k3);
     const grouped = langs.length > 1 || (langs.length === 1 && out.some(t => !t.lang));
     if (grouped) {
       const cnt = l => out.filter(t => t.lang === l).length;
@@ -1410,11 +1417,11 @@ async function openArtist(i = 0) {
       out.sort((a, b) => rank(a.lang) - rank(b.lang) || (a.lang || '').localeCompare(b.lang || '') || a.k2 - b.k2);
     }
     let lastLang = null;
-    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (ranks && Object.keys(ranks).length ? ' Most popular first (' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + ').' : '') : 'You already have every song by this artist in your playlists.';
+    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') : 'You already have every song by this artist in your playlists.';
     for (const t of out) {
       if (grouped && t.lang !== lastLang) { lastLang = t.lang; const h = document.createElement('li'); h.className = 'lhd'; h.textContent = (t.lang || 'Language not sure') + ' · ' + out.filter(x => x.lang === t.lang).length; $('ars').append(h); }
       const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
-      cb.type = 'checkbox'; cb.dataset.uri = t.uri; b.textContent = t.name; sm.textContent = (t.dup ? 'Likely the same as “' + t.dup.name + '” you already have · ' : '') + (t.pop < 1e9 ? 'Top song #' + (t.pop + 1) + ' · ' : '') + (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
+      cb.type = 'checkbox'; cb.dataset.uri = t.uri; b.textContent = t.name; sm.textContent = (t.dup ? 'Likely the same as “' + t.dup.name + '” you already have · ' : '') + (t.y ? fmtViews(t.y) + ' views on YouTube · ' : t.pop < 1e9 ? 'Deezer top song #' + (t.pop + 1) + ' · ' : '') + (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
       const xb = document.createElement('button'); xb.className = 'rdis'; xb.textContent = 'Dislike'; xb.setAttribute('aria-pressed', 'false');
       xb.onclick = () => dislikeRow(t, cb, xb);
       d.append(b, sm); l.append(cb, d); li.append(l, xb); $('ars').append(li);
@@ -1437,6 +1444,53 @@ async function dislikeRow(t, cb, xb) {
     cleanOut(t.uri, t.name);
   } catch (e) { xb.disabled = false; xb.textContent = 'Dislike'; $('arMsg').textContent = 'Couldn\u2019t dislike “' + t.name + '”: ' + e.message; }
 }
+// YouTube views for Tamil, Hindi and Punjabi songs (Deezer isn't in India, so its ranking is thin there).
+// The artist's most-viewed videos come from the free backup servers (Invidious/Piped, no quota); only if they're
+// all down does it spend one YouTube search (100 of the day's 10,000 units) plus 1 unit for the view counts.
+// Kept 30 days per artist. A song matches a video whose title contains the song's title (spellings folded).
+const YT_LANGS = ['Tamil', 'Hindi', 'Punjabi'];
+const vnorm = t => ' ' + String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+async function ytVideos(name) {
+  const k = normName(name || ''); if (!k) return [];
+  const all = LS.get('ytRank', {}), c = all[k];
+  if (c && Date.now() - c.at < 30 * 864e5) return c.v;
+  let v = null;
+  try {
+    v = await altTry(async sv => {
+      const out = [];
+      if (sv.k === 'inv') {
+        for (let pg = 1; pg <= 3; pg++) {
+          const j = await tfetch(sv.u + '/api/v1/search?type=video&sort_by=view_count&page=' + pg + '&q=' + encodeURIComponent(name));
+          for (const x of j || []) if (x.videoId) out.push([vnorm(x.title), x.viewCount || 0]);
+          if (!j?.length) break;
+        }
+      } else {
+        const j = await tfetch(sv.u + '/search?filter=videos&q=' + encodeURIComponent(name));
+        for (const x of j.items || []) if (/v=/.test(x.url || '')) out.push([vnorm(x.title), x.views || 0]);
+      }
+      if (!out.length) throw 0;
+      return out;
+    });
+  } catch {}
+  if (!v && cfg.apiKey && !altMode()) {
+    try {
+      const sr = await yt('search', { part: 'snippet', q: name, type: 'video', order: 'viewCount', maxResults: 50 });
+      const ids = (sr.items || []).map(x => x.id?.videoId).filter(Boolean);
+      const st2 = ids.length ? await yt('videos', { part: 'statistics', id: ids.join(',') }) : { items: [] };
+      const views = Object.fromEntries((st2.items || []).map(x => [x.id, +x.statistics?.viewCount || 0]));
+      v = (sr.items || []).filter(x => x.id?.videoId).map(x => [vnorm(x.snippet?.title), views[x.id.videoId] || 0]);
+    } catch (e) { if (isQuota(e)) markQuota(); }
+  }
+  if (!v) return [];
+  all[k] = { at: Date.now(), v }; keepNewest(all, 60); LS.set('ytRank', all);
+  return v;
+}
+function ytViews(t, vids) {
+  const w = ' ' + t.n + ' ', f = fold(t.n); let best = 0;
+  for (const [title, views] of vids) if (title.includes(w) || (f.length >= 5 && fold(title).includes(f))) best = Math.max(best, views);
+  return best;
+}
+const fmtViews = n => n >= 1e9 ? (n / 1e9).toFixed(1) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n);
 // A language from a name: the language's name in it (Tamil, Telugu, Hindi...) or its script.
 const NAME_LANGS = [['Tamil', /\btamil\b/i, /[\u0B80-\u0BFF]/], ['Telugu', /\btelugu\b/i, /[\u0C00-\u0C7F]/], ['Malayalam', /\bmalayalam\b/i, /[\u0D00-\u0D7F]/],
   ['Kannada', /\bkannada\b/i, /[\u0C80-\u0CFF]/], ['Hindi', /\b(hindi|bollywood)\b/i, /[\u0900-\u097F]/], ['Punjabi', /\bpunjabi\b/i, /[\u0A00-\u0A7F]/],
