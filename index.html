@@ -263,6 +263,11 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
   <div class="row"><button class="primary" id="saveKey">Save key</button></div>
   <p id="keyMsg"></p>
+  <h3>Last.fm API key</h3>
+  <p>Used to rank an artist's songs by how many people play them, in the artist list. Without it, Deezer's shorter top-songs list is used.</p>
+  <input id="lfKey" type="password" autocomplete="off" spellcheck="false" placeholder="32 letters and numbers">
+  <div class="row"><button class="primary" id="saveLf">Save key</button></div>
+  <p id="lfMsg"></p>
   <h3>Lyrics translation</h3>
   <p>Lyrics in other languages are translated to English automatically with Google Translate's free web service (or a free Lingva mirror if Google doesn't answer). No key or billing needed.</p>
   <h3>Songs from the Mac app</h3>
@@ -1313,18 +1318,26 @@ const dz = path => new Promise((res, rej) => { // Deezer's public API, by JSONP 
   sc.src = 'https://api.deezer.com/' + path + (path.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
   document.head.append(sc);
 });
-// Popularity: Spotify stopped giving it out (Feb 2026), so the artist's top songs come from Deezer, with its rank
-// number (higher = more played). Kept 7 days per artist. Songs are matched to Spotify's by normalized title.
+// Popularity: Spotify stopped giving it out (Feb 2026). With a Last.fm key, the artist's songs are ranked by
+// Last.fm listeners (up to 500 songs, one request); otherwise by Deezer's top-songs list. Kept 7 days per artist.
+// Songs are matched to Spotify's by normalized title. Returns { normalized title: score } (higher = more popular).
+const lfm = async qs => { const r = await fetch('https://ws.audioscrobbler.com/2.0/?format=json&api_key=' + encodeURIComponent(cfg.lfKey) + '&' + qs); const j = await r.json(); if (j?.error) throw new Error('Last.fm: ' + j.message); return j; };
 async function popRanks(name) {
-  const k = normName(name || ''); if (!k) return {};
+  const n0 = normName(name || ''); if (!n0) return {};
+  const src = cfg.lfKey ? 'lf' : 'dz', k = src + ':' + n0;
   const all = LS.get('dzRank', {}), c = all[k];
   if (c && Date.now() - c.at < 7 * 864e5) return c.r;
-  const sr = await dz('search/artist?limit=5&q=' + encodeURIComponent(name));
-  const a = (sr?.data || []).find(x => normName(x.name || '') === k) || (sr?.data || [])[0];
   const r = {};
-  if (a?.id) {
-    const j = await dz('artist/' + a.id + '/top?limit=100');
-    for (const t of j?.data || []) { const n = normName(t.title_short || t.title || ''); if (n) r[n] = Math.max(r[n] || 0, t.rank || 0); }
+  if (src === 'lf') {
+    const j = await lfm('method=artist.gettoptracks&autocorrect=1&limit=500&artist=' + encodeURIComponent(name));
+    for (const t of j?.toptracks?.track || []) { const n = normName(t.name || ''); const v = +t.listeners || +t.playcount || 0; if (n) r[n] = Math.max(r[n] || 0, v); }
+  } else {
+    const sr = await dz('search/artist?limit=5&q=' + encodeURIComponent(name));
+    const a = (sr?.data || []).find(x => normName(x.name || '') === n0) || (sr?.data || [])[0];
+    if (a?.id) {
+      const j = await dz('artist/' + a.id + '/top?limit=100');
+      for (const t of j?.data || []) { const n = normName(t.title_short || t.title || ''); if (n) r[n] = Math.max(r[n] || 0, t.rank || 0); }
+    }
   }
   all[k] = { at: Date.now(), r }; keepNewest(all, 80); LS.set('dzRank', all);
   return r;
@@ -1357,7 +1370,7 @@ async function openArtist(i = 0) {
       out.forEach((t, k) => { t.pop = pos(t.n); t.k = k; });
       out.sort((a, b) => a.pop - b.pop || a.k - b.k);
     }
-    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (ranks && Object.keys(ranks).length ? ' Most popular first (Deezer\u2019s ranking).' : '') : 'You already have every song by this artist in your playlists.';
+    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (ranks && Object.keys(ranks).length ? ' Most popular first (' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + ').' : '') : 'You already have every song by this artist in your playlists.';
     for (const t of out) {
       const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
       cb.type = 'checkbox'; cb.dataset.uri = t.uri; b.textContent = t.name; sm.textContent = (t.pop < 1e9 ? 'Top song #' + (t.pop + 1) + ' · ' : '') + (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
@@ -1432,13 +1445,14 @@ $('dislike').onclick = async () => {
 /* ---------- settings ---------- */
 
 function openSettings() {
-  $('key').value = cfg.apiKey || ''; $('cid').value = cfg.cid || ''; $('keyMsg').textContent = ''; $('impMsg').textContent = '';
+  $('key').value = cfg.apiKey || ''; $('cid').value = cfg.cid || ''; $('keyMsg').textContent = ''; $('impMsg').textContent = ''; $('lfKey').value = cfg.lfKey || ''; $('lfMsg').textContent = '';
   $('spMsg').textContent = auth?.rt ? (canEdit() ? 'Connected, with liking and playlists.' : 'Connected for now playing only. Tap Connect again to allow liking and adding to playlists.') : 'Not connected.'; $('spMsg').className = auth?.rt ? 'ok' : '';
   $('where').textContent = REDIR; $('sqn').textContent = searchesToday() + ' (on this phone)';
   $('settings').hidden = false;
 }
 $('gear').onclick = openSettings;
 $('closeSet').onclick = () => { $('settings').hidden = true; if (cur && !$('app').hidden && cfg.apiKey && !st.shown) loadSong(); };
+$('saveLf').onclick = async () => { cfg.lfKey = $('lfKey').value.trim(); await saveCfg(); LS.set('dzRank', {}); $('lfMsg').textContent = 'Saved.'; $('lfMsg').className = 'ok'; };
 $('saveKey').onclick = () => { cfg.apiKey = $('key').value.trim(); saveCfg(); $('keyMsg').textContent = 'Saved.'; $('keyMsg').className = 'ok'; };
 $('reconnect').onclick = () => connect($('cid').value);
 $('signout').onclick = () => { auth = null; LS.set('auth', null); $('settings').hidden = true; showGate(''); };
