@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-12.19">
+<meta name="app-version" content="2026-12-13.1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -430,22 +430,37 @@ async function accessToken() {
   catch (e) { if (e.code === 'invalid_grant') { auth = null; LS.set('auth', null); e.code = 'signin'; } throw e; }
   return auth.at;
 }
-// After Spotify says "too many requests", nothing more is sent until its Retry-After time has passed.
-let spBlock = LS.get('spBlock', 0), { hits429 = 0, last429 = 0 } = LS.get('rl', {}) || {};
-function waitText(ms) { return ms < 90000 ? Math.max(1, Math.ceil(ms / 1000)) + ' seconds' : 'at ' + new Date(Date.now() + ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
-function slowErr(ms) { const e = new Error('Spotify is limiting this app (it’s shared with your Mac app and daily jobs). Trying again ' + (ms < 90000 ? 'in ' : '') + waitText(ms) + '.'); e.wait = ms; e.code = 'slow'; return e; }
-// Likes, dislikes and playlist changes made during that wait are held and sent as soon as it ends.
+// Spotify limits calls in groups ("buckets"). Playlist calls have their own daily-ish quota for the whole developer
+// account (shared with the Mac app and the GitHub jobs); when it runs out, only playlist calls stop, the rest keeps working.
+const bucketOf = (path, method = 'GET') => /^(me\/playlists|playlists\/)/.test(path) ? (method === 'GET' ? 'pl' : 'plw') : 'gen';
+let rlState = LS.get('rl2', null) || {};
+for (const k of ['pl', 'plw', 'gen']) rlState[k] = rlState[k] || { until: 0, hits: 0, last: 0, quota: false };
+const saveRl = () => LS.set('rl2', rlState);
+const blockedFor = (path, method) => Math.max(0, rlState[bucketOf(path, method)].until - Date.now());
+function waitText(ms) { return ms < 90000 ? 'in ' + Math.max(1, Math.ceil(ms / 1000)) + ' seconds' : 'at about ' + new Date(Date.now() + ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+function slowErr(path, method) {
+  const b = rlState[bucketOf(path, method)], ms = Math.max(0, b.until - Date.now());
+  const e = new Error(b.quota
+    ? (bucketOf(path, method) === 'plw' ? 'Spotify’s limit for changing playlists is used up for your account, so this change couldn’t be saved. Trying again ' : 'Spotify’s playlist limit for your account is used up (it’s shared with your Mac app and daily jobs). Playlist info comes from the phone’s saved copy; trying again ') + waitText(ms) + '.'
+    : 'Spotify is limiting this app for a moment. Trying again ' + waitText(ms) + '.');
+  e.wait = ms; e.code = 'slow'; return e;
+}
+// Likes, dislikes and playlist changes made during a short wait are held and sent as soon as it ends.
 const isWrite = (path, method) => method !== 'GET' && !path.startsWith('me/player');
 let heldN = 0;
-async function holdUntilFree() {
+async function holdUntilFree(path, method) {
   heldN++;
-  const tick = () => { if (heldN) amsg('Spotify is limiting the app. Your change is saved and will be sent ' + ((spBlock - Date.now()) < 90000 ? 'in ' : '') + waitText(spBlock - Date.now()) + '.'); };
+  const tick = () => { if (heldN) amsg('Spotify asked the app to wait. Your change is saved and will be sent ' + waitText(blockedFor(path, method)) + '.'); };
   tick(); const iv = setInterval(tick, 1000);
-  while (Date.now() < spBlock) await new Promise(r => setTimeout(r, Math.min(1000, spBlock - Date.now() + 50)));
+  while (blockedFor(path, method) > 0) await new Promise(r => setTimeout(r, Math.min(1000, blockedFor(path, method) + 50)));
   clearInterval(iv); if (!--heldN) amsg('Sent your saved change to Spotify.');
 }
 async function sp(path, method = 'GET', body, retried) {
-  if (Date.now() < spBlock) { if (!isWrite(path, method)) throw slowErr(spBlock - Date.now()); await holdUntilFree(); }
+  const bk = rlState[bucketOf(path, method)];
+  if (blockedFor(path, method) > 0) {
+    if (!isWrite(path, method) || bk.quota) throw slowErr(path, method);
+    if (blockedFor(path, method) < 120000) await holdUntilFree(path, method); else throw slowErr(path, method);
+  }
   const o = { method, headers: { Authorization: 'Bearer ' + await accessToken() } };
   if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
   else if (method !== 'GET') o.body = ''; // some browsers send no length on an empty PUT/POST, which Spotify can reject
@@ -453,14 +468,20 @@ async function sp(path, method = 'GET', body, retried) {
   let r; try { r = await fetch('https://api.spotify.com/v1/' + path, o); } catch (e) { throw new Error(e.name === 'AbortError' ? 'Spotify didn’t answer in time. Check your connection and try again.' : 'Couldn’t reach Spotify. Check your connection.'); } finally { clearTimeout(to); }
   if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
-  if (r.ok && hits429) { hits429 = 0; LS.set('rl', { hits429: 0, last429 }); }
+  if (r.ok && (bk.hits || bk.until)) { bk.hits = 0; bk.until = 0; bk.quota = false; saveRl(); }
   if (r.status === 204) return null;
   if (r.status === 429) {
-    // Spotify's Retry-After is usually hidden from web pages, so each refusal in a row doubles the wait (30 s, 1, 2, 4… up to 30 min).
-    hits429 = Date.now() - last429 < 45 * 60000 ? hits429 + 1 : 1; last429 = Date.now(); LS.set('rl', { hits429, last429 });
+    const j = await r.json().catch(() => ({}));
+    const quota = /QUOTA_EXCEEDED/.test(j.error?.reason || '');
+    bk.hits = Date.now() - bk.last < (quota ? 12 * 36e5 : 45 * 60000) ? bk.hits + 1 : 1; bk.last = Date.now(); bk.quota = quota;
+    // Spotify's Retry-After is hidden from web pages, so the wait doubles with each refusal in a row:
+    // a quota block waits 1 h, 2 h, 4 h (max 6 h); a short rate limit 30 s, 1, 2, 4 min (max 30 min).
     const told = +r.headers.get('Retry-After') * 1000;
-    const w = told || Math.min(30 * 60000, 30000 * 2 ** (hits429 - 1));
-    spBlock = Date.now() + w; LS.set('spBlock', spBlock); if (isWrite(path, method) && retried !== 'held') { await holdUntilFree(); return sp(path, method, body, 'held'); } throw slowErr(w); }
+    const w = told || (quota ? Math.min(6 * 36e5, 36e5 * 2 ** (bk.hits - 1)) : Math.min(30 * 60000, 30000 * 2 ** (bk.hits - 1)));
+    bk.until = Date.now() + w; saveRl();
+    if (isWrite(path, method) && !quota && retried !== 'held' && w < 120000) { await holdUntilFree(path, method); return sp(path, method, body, 'held'); }
+    throw slowErr(path, method);
+  }
   if (!r.ok) throw new Error('Spotify error ' + r.status);
   return r.json().catch(() => ({}));
 }
@@ -1026,7 +1047,7 @@ let inTok = 0;
 async function checkDis(uri) {
   const my = ++inTok;
   if (cur?.uri === uri) { $('inList').hidden = false; $('inList').textContent = 'Checking your playlists…'; }
-  const list = (await playlists(600000)).filter(p => p.name === 'Disliked' || !MIXES.test(p.name));
+  const list = (await playlists(1800000)).filter(p => p.name === 'Disliked' || !MIXES.test(p.name));
   const has = {}, queue = list.slice();
   const worker = async () => { while (queue.length) { const p = queue.shift(); try { has[p.id] = (await itemsOf(p)).includes(uri); } catch {} } };
   await Promise.all([worker(), worker(), worker()]);
@@ -1177,7 +1198,7 @@ async function renderPls() {
   ul.textContent = ''; rows = {}; addBtn();
   $('plIn').textContent = ''; $('plSong').textContent = 'Loading your playlists…';
   let list;
-  try { list = await playlists(600000); } catch (e) { if (my === plTok) $('plSong').textContent = e.message; return; }
+  try { list = await playlists(1800000); } catch (e) { if (my === plTok) $('plSong').textContent = e.message; return; }
   if (my !== plTok) return;
   $('plSong').textContent = song ? song.name + ' · ' + song.artist : '';
   const gm = list.filter(p => p.name.startsWith('GM · ')).sort((a, b) => a.name.localeCompare(b.name));
@@ -1275,7 +1296,7 @@ async function openArtist(i = 0) {
   s.aids.slice(0, 4).forEach((a, k) => { const b = document.createElement('button'); b.textContent = s.anames?.[k] || 'Artist ' + (k + 1); b.className = k === i ? 'on' : ''; b.onclick = () => openArtist(k); pk.append(b); });
   $('arMsg').textContent = 'Looking through their songs and your playlists…';
   try {
-    const [tracks, list] = await Promise.all([artistTracks(id), playlists(600000)]);
+    const [tracks, list] = await Promise.all([artistTracks(id), playlists(1800000)]);
     const mine = new Set(); const pls = list.filter(p => !MIXES.test(p.name)), queue = pls.slice();
     const worker = async () => { while (queue.length) { const p = queue.shift(); try { for (const u of await itemsOf(p)) mine.add(u); } catch {} } };
     await Promise.all([worker(), worker(), worker()]);
@@ -1320,7 +1341,7 @@ let disBusy = false;
 async function cleanOut(uri, name, was) {
   const out = [];
   try {
-    const list = (await playlists(600000)).filter(p => p.name !== 'Disliked' && !MIXES.test(p.name));
+    const list = (await playlists(1800000)).filter(p => p.name !== 'Disliked' && !MIXES.test(p.name));
     for (const p of list) { try { if ((await itemsOf(p)).includes(uri)) { await removeFrom(p, uri); out.push(p.name); } } catch {} }
     try { const j = await sp('me/library/contains?uris=' + encodeURIComponent(uri)); if (Array.isArray(j) && j[0]) { await sp('me/library?uris=' + encodeURIComponent(uri), 'DELETE'); out.push('Liked Songs'); if (cur?.uri === uri) setLike(false); } } catch {}
   } catch {}
@@ -1339,7 +1360,7 @@ $('dislike').onclick = async () => {
   if (disBusy && Date.now() - disSince < 20000) { amsg('Still adding the last song to Disliked…'); return; }
   disBusy = true; disSince = Date.now(); amsg('Adding to Disliked…');
   try {
-    const p = (await playlists(600000)).find(x => x.name === 'Disliked');
+    const p = (await playlists(1800000)).find(x => x.name === 'Disliked');
     if (!p) throw new Error('No playlist named Disliked found.');
     if (!(await itemsOf(p)).includes(uri)) {
       try { await addTo(p, uri); }
@@ -1384,7 +1405,7 @@ $('imp').onchange = async e => {
     $('impMsg').textContent = 'Added ' + n + ' songs. ' + Object.keys(cache).length + ' songs known on this phone.'; $('impMsg').className = 'ok';
   } catch { $('impMsg').textContent = 'That file isn’t the Mac app’s cache.json.'; $('impMsg').className = ''; }
 };
-$('reload').onclick = () => { if ($('app').hidden) return; spBlock = 0; LS.set('spBlock', 0); cur = null; poll(); }; // Refresh also tries Spotify again right away
+$('reload').onclick = () => { if ($('app').hidden) return; for (const b of Object.values(rlState)) b.until = 0; saveRl(); plMem = null; cur = null; poll(); }; // Refresh also tries Spotify again right away
 $('vidSel').onchange = e => {
   const id = e.target.value, k = cur && norm(cur.name) + '|' + norm(cur.artist);
   if (k && cache[k]) {
