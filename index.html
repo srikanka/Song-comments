@@ -112,6 +112,8 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .dock svg{width:28px;height:28px;fill:currentColor}
 #dLike[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
 #dDis[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+body.docked .now,body.docked .prog,body.docked .ptime,body.docked .lnow,body.docked #ctl,body.docked #acts,body.docked #inList{display:none!important}
+body.docked main{padding-top:8px}
 body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 336px)}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
 .views{scroll-margin-top:calc(env(safe-area-inset-top) + 8px);display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -1096,7 +1098,10 @@ function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; $('dppI').innerHTML
 for (const b of $('dock').querySelectorAll('button[data-p]')) b.onclick = () => $(b.dataset.p).click();
 // The pinned bar appears as soon as the song title or artist starts leaving the screen, so there's never a moment with neither showing.
 let topSeen = true;
-function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden && !topSeen; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
+// The bottom bar is always on screen while a song is playing, and the top block with the same details is hidden (Kaj, Dec 14).
+// With nothing playing the top block comes back to say so.
+function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
+for (const id of ['acts', 'app']) new MutationObserver(dockUpdate).observe($(id), { attributes: true, attributeFilter: ['hidden'] });
 const dockObs = new IntersectionObserver(es => { for (const e of es) topSeen = e.intersectionRatio >= 0.99; dockUpdate(); }, { threshold: [0, 0.99, 1] });
 dockObs.observe($('who'));
 async function control(what) {
