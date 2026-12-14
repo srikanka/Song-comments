@@ -75,6 +75,13 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 #like .h{font-size:22px;line-height:1}
 #dislike[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .amsg{margin:0 16px 10px;font-size:14px;color:var(--mute);min-height:0}
+.upn{margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;padding:4px 12px 6px}
+.upnh{display:flex;align-items:center;gap:8px;min-height:40px}.upnh b{font:800 15px Archivo,Inter,sans-serif}.upnh span{font-size:13px;color:var(--mute);flex:1}
+.upnh button,#upnMore{min-height:36px;font-size:13px;padding:0 12px}
+#upnList{list-style:none;margin:0;padding:0}#upnList li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+#upnList li i{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;width:1.6em;flex:none;text-align:right}#upnList li div{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#upnList li small{color:var(--mute)}#upnList li em{font-style:normal;color:var(--mute);font-size:12px;flex:none}
+#upnMore{margin:4px 0 2px;width:100%}
+.upn.shut #upnList,.upn.shut #upnMore{display:none}
 .amsg:empty{display:none}
 .lnow{margin:-2px 16px 14px;min-height:62px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
 .lnow b{font:800 21px/1.25 Archivo,Inter,sans-serif;color:var(--ink)}
@@ -219,6 +226,11 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   </div>
   <p class="inlist" id="inList" hidden></p>
   <p class="amsg" id="amsg"></p>
+  <section class="upn" id="upn" hidden>
+    <div class="upnh"><b>Up next</b><span id="upnN"></span><button id="upnTog" aria-expanded="true">Hide</button></div>
+    <ol id="upnList"></ol>
+    <button id="upnMore" hidden>Show more</button>
+  </section>
   <div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div>
   <div id="cview">
   <div class="vid" id="vidRow" hidden>
@@ -555,6 +567,7 @@ function newSong(s) {
   if (s.art) $('dArt').src = s.art; else $('dArt').removeAttribute('src');
   loadSong(); showActs(); showGenres(); lyr = null; $('lnow').hidden = true; $('dLyr').hidden = true; loadLyrics();
   aboutFor = null; if (view === 'about') loadAbout();
+  loadQueue();
 }
 
 /* ---------- genres: Spotify's artist tags, else MusicBrainz, else Apple's song genre ---------- */
@@ -1291,6 +1304,41 @@ $("art").onclick = openSpotify; $("dArt").onclick = openSpotify; $('song').oncli
 $('who').onclick = () => openArtist(); $('dWho').onclick = e => { e.stopPropagation(); openArtist(); };
 $('dTap').onclick = openSpotify;
 /* ---------- artist: their songs that aren't in any of Kaj's playlists, to queue ---------- */
+/* ---------- Up next: the songs in Spotify's queue (Kaj's ask), with a Hide button that's remembered ---------- */
+let qTok = 0, qMore = false, qAt = 0;
+function upnShow(open) {
+  $('upn').classList.toggle('shut', !open); $('upnTog').textContent = open ? 'Hide' : 'Show'; $('upnTog').setAttribute('aria-expanded', String(open));
+}
+$('upnTog').onclick = () => { const open = $('upn').classList.contains('shut'); LS.set('upnHide', !open); upnShow(open); if (open) loadQueue(); };
+$('upnMore').onclick = () => { qMore = !qMore; renderQueue(); };
+let qItems = [];
+function renderQueue() {
+  const ol = $('upnList'); ol.textContent = '';
+  const fmtD = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
+  qItems.slice(0, qMore ? 20 : 5).forEach((t, k) => {
+    const li = document.createElement('li'), n = document.createElement('i'), d = document.createElement('div'), b = document.createElement('span'), a = document.createElement('small'), du = document.createElement('em');
+    n.textContent = k + 1; b.textContent = t.name || 'Unknown'; a.textContent = ' · ' + ((t.artists || []).map(x => x.name).join(', ') || t.show?.name || ''); du.textContent = fmtD(t.duration_ms);
+    d.append(b, a); li.append(n, d, du); ol.append(li);
+  });
+  if (!qItems.length) { const li = document.createElement('li'); li.textContent = 'Nothing queued after this song.'; li.style.color = 'var(--mute)'; ol.append(li); }
+  $('upnMore').hidden = qItems.length <= 5; $('upnMore').textContent = qMore ? 'Show fewer' : 'Show all ' + Math.min(20, qItems.length);
+  $('upnN').textContent = qItems.length ? (qItems.length >= 20 ? '20+' : qItems.length) + (qItems.length === 1 ? ' song' : ' songs') : '';
+}
+async function loadQueue() {
+  if (!auth?.rt || !cur?.uri) { $('upn').hidden = true; return; }
+  $('upn').hidden = false; upnShow(!LS.get('upnHide', false));
+  if (LS.get('upnHide', false)) return; // hidden: don't ask Spotify at all
+  const my = ++qTok; qAt = Date.now();
+  try {
+    const j = await sp('me/player/queue');
+    if (my !== qTok) return;
+    qItems = (j?.queue || []).filter(Boolean);
+    renderQueue();
+  } catch (e) { if (my === qTok) { qItems = []; $('upnList').textContent = ''; const li = document.createElement('li'); li.textContent = 'Couldn’t read the queue: ' + e.message; li.style.color = 'var(--mute)'; $('upnList').append(li); $('upnMore').hidden = true; } }
+}
+// The queue can change in Spotify itself, so it's re-read every minute while the app is open and the list is showing.
+setInterval(() => { if (!document.hidden && cur && !$('upn').hidden && !LS.get('upnHide', false) && Date.now() - qAt > 55000) loadQueue(); }, 5000);
+
 let arTok = 0, arCur = null;
 const normName = n => n.toLowerCase().replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 // Same song under another name: spellings are folded (Tamil/Hindi transliteration differences such as
@@ -1539,6 +1587,7 @@ $('arAdd').onclick = async () => {
   const said = 'Added ' + ok + (ok === 1 ? ' song' : ' songs') + ' to your Spotify queue.';
   if (ok) $('arMsg').textContent = said;
   // All queued: go straight back to the song page (Kaj's ask). On an error the sheet stays open with the message.
+  if (ok) loadQueue();
   if (ok && ok === cbs.length) { $('arClose').click(); qToast(said); }
 };
 function qToast(t) {
