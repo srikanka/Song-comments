@@ -75,12 +75,24 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 #like .h{font-size:22px;line-height:1}
 #dislike[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .amsg{margin:0 16px 10px;font-size:14px;color:var(--mute);min-height:0}
+.upn{border-bottom:1px solid var(--line);margin:-2px 0 0;padding-bottom:6px}
+.dock #upnTog{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 2px;border:0;background:none;color:var(--ink);font-size:14px;font-weight:600;text-align:left;border-radius:8px}
+#upnTog b{font:800 14px Archivo,Inter,sans-serif;flex:none}#upnTog span{color:var(--mute);font-weight:500;flex:none}
+#upnTog em{font-style:normal;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:500}
+#upnTog i{font-style:normal;color:var(--mute);flex:none;transition:transform .2s}.upn.open #upnTog i{transform:rotate(180deg)}.upn.open #upnTog em{visibility:hidden}
+#upnBody{display:none;max-height:42vh;overflow:auto;overscroll-behavior:contain}.upn.open #upnBody{display:block}
+.dqt{margin:6px 2px 2px;font:700 12px Inter,sans-serif;color:var(--green)}
+#upnHist{list-style:none;margin:0;padding:0}#upnHist li{border-top:1px solid var(--line)}
+.dock #upnHist button{display:flex;gap:10px;align-items:baseline;width:100%;min-height:40px;padding:6px 0;border:0;border-radius:0;background:none;font-size:14px;font-weight:400;text-align:left;place-items:unset}
+#upnHist i{font-style:normal;color:var(--green);width:1.6em;flex:none;text-align:right}#upnHist div{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#upnHist small{color:var(--mute)}#upnHist em{font-style:normal;color:var(--mute);font-size:12px;flex:none}
+#upnList{list-style:none;margin:0;padding:0}#upnList li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+#upnList li i{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;width:1.6em;flex:none;text-align:right}#upnList li div{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#upnList li small{color:var(--mute)}#upnList li em{font-style:normal;color:var(--mute);font-size:12px;flex:none}
+.dock #upnMore{width:100%;min-height:38px;font-size:14px;margin:4px 0 0}
 .amsg:empty{display:none}
 .lnow{margin:-2px 16px 14px;min-height:62px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
 .lnow b{font:800 21px/1.25 Archivo,Inter,sans-serif;color:var(--ink)}
 .lnow span{font-size:14px;color:var(--mute);margin-top:3px}
 .lnow span.trl{color:var(--green);font-size:16px;font-weight:600}
-#lyr p small.tr{display:block;font:600 16px/1.35 Inter,sans-serif;color:var(--green);margin-top:3px}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);display:grid;gap:8px;box-shadow:0 -8px 24px rgb(0 0 0/.35)}
 .dctl,.dact{display:flex;gap:8px}
 .dprog{position:absolute;left:0;right:0;top:-1px;height:4px;background:var(--line);touch-action:none;cursor:pointer}
@@ -95,20 +107,36 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .dnow b{font:800 16px/1.2 Archivo,Inter,sans-serif}
 .dnow span{font-size:13px;color:var(--mute)}
 .dnow .dgen{font-size:12px;color:var(--green)}.dgen:empty{display:none}
-.dlyr{display:flex;flex-direction:column;min-height:26px}
-.dlyr b{font:800 18px/1.25 Archivo,Inter,sans-serif}
-.dlyr span{font-size:14px;color:var(--green);font-weight:600}.dlyr span:empty{display:none}
+@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
+@property --gx{syntax:'<percentage>';inherits:false;initial-value:20%}
+/* Live lyric card (Kaj reads it most): album-glow card, the sung line fills in white as it goes, translation glows, next line below. */
+.dlyr{position:relative;cursor:pointer;display:flex;flex-direction:column;justify-content:center;min-height:76px;padding:12px 16px 13px;border-radius:16px;overflow:hidden;isolation:isolate;
+ background:radial-gradient(130% 160% at 0% 0%,rgb(var(--lc,227 57 43)/.5),transparent 62%),radial-gradient(110% 160% at 100% 100%,rgb(var(--lc2,122 29 74)/.45),transparent 62%),#19161c;
+ border:1px solid rgb(255 255 255/.07);box-shadow:inset 0 1px 0 rgb(255 255 255/.06),0 6px 20px rgb(0 0 0/.35);transition:background .8s}
+.dlyr::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 90% at var(--gx,20%) 50%,rgb(255 255 255/.07),transparent 70%);transition:--gx .26s linear}
+#dCur{font:800 23px/1.22 Archivo,Inter,sans-serif;letter-spacing:-.012em;text-wrap:balance;color:transparent;
+ background:linear-gradient(90deg,#fff var(--p),rgb(255 255 255/.5) calc(var(--p) + 7%));-webkit-background-clip:text;background-clip:text;
+ filter:drop-shadow(0 0 16px rgb(var(--lc,227 57 43)/.65)) drop-shadow(0 1px 1px rgb(0 0 0/.5));transition:--p .26s linear}
+#dCur.in{animation:lyrIn .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes lyrIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.dlyr.gap #dCur{animation:lyrPulse 1.6s ease-in-out infinite;--p:100%}
+@keyframes lyrPulse{50%{opacity:.45}}
+#dTr{font:600 16px/1.3 Inter,sans-serif;color:#5ef09a;margin-top:5px;text-shadow:0 0 12px rgb(29 185 84/.45)}#dTr:empty{display:none}
+#dNext{font:500 13px/1.3 Inter,sans-serif;color:rgb(255 255 255/.5);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dNext:empty{display:none}
+#dNext::before{content:'Next  ';color:rgb(255 255 255/.32);font-weight:700;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){#dCur.in,.dlyr.gap #dCur{animation:none}}
 .dock button{flex:1 1 0;min-height:52px;padding:0 6px;border-radius:14px;font-size:16px;font-weight:700;display:grid;place-items:center}
 .dock .dpp{flex-grow:1.4;background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .dock svg{width:28px;height:28px;fill:currentColor}
 #dLike[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
 #dDis[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
+body.docked .now,body.docked .prog,body.docked .ptime,body.docked .lnow,body.docked #ctl,body.docked #acts,body.docked #inList{display:none!important}
+body.docked main{padding-top:8px}
+body.docked{padding-bottom:calc(var(--dockH,336px) + 12px)}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
 .views{scroll-margin-top:calc(env(safe-area-inset-top) + 8px);display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
 .views button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#lview{padding:4px 20px 40vh}
 #aview{padding:0 20px 30vh}
 .altnote{font-size:13px;color:var(--mute);padding:8px 0}
 #aview h3{font:800 18px/1.25 Archivo,Inter,sans-serif;margin:18px 0 6px;color:var(--ink)}
@@ -118,12 +146,19 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 #aview img{width:96px;height:96px;object-fit:cover;border-radius:10px;float:right;margin:0 0 8px 12px}
 #aview .src{font-size:12px;color:var(--mute);clear:both}#aview .src a{color:var(--mute)}
 #aview .note{color:var(--mute)}
-#lyr p{font:800 24px/1.3 Archivo,Inter,sans-serif;color:var(--mute);opacity:.55;margin:0 0 14px;cursor:pointer;transition:opacity .2s,color .2s}
-#lyr p.on{color:var(--ink);opacity:1}
-#lyr p.past{opacity:.35}
-#lyr.plain p{font:500 18px/1.5 Inter,sans-serif;opacity:1;color:var(--ink);cursor:auto}
+/* Lyrics: big bold lines on a glow taken from the album cover; the line being sung fills in white as it goes. */
+#lview{position:relative;padding:24px 20px 45vh;margin:0 0 0;background:radial-gradient(120% 60% at 0% 0%,rgb(var(--lc,227 57 43)/.38),transparent 70%),radial-gradient(90% 50% at 100% 30%,rgb(var(--lc2,122 29 74)/.32),transparent 70%),var(--bg);background-attachment:fixed;min-height:100vh;transition:background .8s}
+#lyr p{font:800 27px/1.22 Archivo,Inter,sans-serif;letter-spacing:-.01em;color:rgb(255 255 255/.3);margin:0 0 24px;cursor:pointer;transform-origin:left center;transition:color .45s,transform .45s cubic-bezier(.2,.8,.2,1),filter .45s,opacity .45s;filter:blur(.6px)}
+#lyr p:hover{color:rgb(255 255 255/.6);filter:none}
+#lyr p.past{color:rgb(255 255 255/.16)}
+#lyr p.soon{color:rgb(255 255 255/.5);filter:none}
+#lyr p.on{color:transparent;background:linear-gradient(90deg,#fff var(--p),rgb(255 255 255/.42) calc(var(--p) + 6%));-webkit-background-clip:text;background-clip:text;transform:scale(1.06);filter:drop-shadow(0 0 22px rgb(var(--lc,227 57 43)/.55));transition:--p .26s linear,transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
+#lyr p small.tr{display:block;font:600 17px/1.35 Inter,sans-serif;letter-spacing:0;color:rgb(29 185 84/.55);margin-top:6px;-webkit-text-fill-color:currentColor}
+#lyr p.on small.tr{color:var(--green)}
+#lyr.plain p{font:600 20px/1.5 Inter,sans-serif;color:var(--ink);cursor:auto;filter:none;margin:0 0 6px}
 #lyr .note{font:500 15px/1.5 Inter,sans-serif;opacity:1;cursor:auto}
-.lsrc{font-size:12px;color:var(--mute)}
+.lsrc{font-size:12px;color:rgb(255 255 255/.45);margin-top:30px}
+@media (prefers-reduced-motion:reduce){#lyr p.on{transform:none}}
 .inlist{margin:0 16px 10px;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:pointer}
 .din{margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;font-size:13px;gap:5px}.din::-webkit-scrollbar{display:none}.din span{flex:none}.din b{flex:none;padding:2px 9px!important}
 .inlist b{font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
@@ -131,7 +166,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 #ars li{border-bottom:1px solid var(--line)}
 #ars label{display:flex;align-items:center;gap:12px;padding:10px 4px;min-height:52px;cursor:pointer}
 #ars input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green);margin:0}
-#ars li{display:flex;align-items:center;gap:8px}#ars li.lhd{display:block;padding:14px 4px 6px;font-weight:700;color:var(--green);border-bottom:1px solid var(--line)}#ars label{flex:1;min-width:0}
+#ars li{display:flex;align-items:center;gap:8px}#ars li.lhd{display:block;padding:14px 4px 6px;font-weight:700;color:var(--green);border-bottom:1px solid var(--line)}#ars label{flex:1;min-width:0}#ars li.lvh{cursor:pointer;color:var(--mute)}#ars li[hidden]{display:none}
 #ars .rdis{flex:none;min-height:40px;padding:6px 12px;font-size:14px}#ars .rdis[aria-pressed=true]{color:var(--red);border-color:var(--red)}
 #ars label div{flex:1;min-width:0;display:flex;flex-direction:column}
 #ars label b{font-weight:600;color:var(--ink)}
@@ -176,9 +211,52 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 .ok{color:var(--green)!important}
 @media(min-width:700px){main,.gate{max-width:640px;margin:0 auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Album theme: --ac/--ac2 come from the cover (artGlow) and fade over 1.4 s; every surface is mixed from them. */
+@property --ac{syntax:'<color>';inherits:true;initial-value:rgb(227 57 43)}
+@property --ac2{syntax:'<color>';inherits:true;initial-value:rgb(122 29 74)}
+:root,:root[data-theme=light],:root[data-theme=dark]{transition:--ac 1.4s ease,--ac2 1.4s ease;
+ --bg:color-mix(in oklab,var(--ac) 11%,#0a090c);--card:color-mix(in oklab,var(--ac) 15%,#16141a);--line:color-mix(in oklab,var(--ac) 24%,#27242b);
+ --mute:color-mix(in oklab,var(--ac) 22%,#aaa2ac);--ink:color-mix(in oklab,var(--ac) 6%,#f4efe9);--glass:color-mix(in oklab,var(--bg) 70%,transparent);
+ --green:color-mix(in oklab,var(--ac) 72%,#fff);--red:color-mix(in oklab,var(--ac2) 70%,#fff)}
+/* Every button and coloured bit follows the album (Kaj, Dec 14). */
+.primary,#dislike[aria-pressed=true],#dDis[aria-pressed=true]{background:linear-gradient(135deg,var(--red),var(--ac2));border-color:transparent;color:#0a090c;box-shadow:0 6px 20px color-mix(in oklab,var(--ac2) 40%,transparent)}
+#like[aria-pressed=true],#dLike[aria-pressed=true],.tabs #auto[aria-pressed=true]{background:linear-gradient(135deg,var(--green),var(--ac));border-color:transparent;color:#0a090c;box-shadow:0 6px 20px color-mix(in oklab,var(--ac) 40%,transparent)}
+.dot.on{box-shadow:0 0 0 4px color-mix(in oklab,var(--ac) 25%,transparent)}
+#dTr{color:var(--green);text-shadow:0 0 12px color-mix(in oklab,var(--ac) 55%,transparent)}
+#lyr p small.tr{color:color-mix(in oklab,var(--green) 55%,transparent)}
+.art,.dnow img{background:linear-gradient(135deg,var(--ac),var(--ac2))}
+button:not(:disabled){transition:background-color .6s,border-color .6s,color .3s,box-shadow .6s}
+body{background:radial-gradient(85% 45% at 8% 0%,color-mix(in oklab,var(--ac) 34%,transparent),transparent 72%),radial-gradient(70% 45% at 100% 45%,color-mix(in oklab,var(--ac2) 26%,transparent),transparent 72%),radial-gradient(90% 40% at 30% 100%,color-mix(in oklab,var(--ac) 18%,transparent),transparent 70%),var(--bg);background-attachment:fixed;min-height:100vh}
+.bar,.tabs,.dock,.pladd{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+.sheet{background:linear-gradient(180deg,color-mix(in oklab,var(--ac) 16%,var(--bg)),var(--bg) 320px)}
+.dock{border-top-color:color-mix(in oklab,var(--ac) 40%,transparent);box-shadow:0 -10px 34px color-mix(in oklab,var(--ac) 22%,rgb(0 0 0/.5))}
+.bar b{background:linear-gradient(90deg,var(--ink),color-mix(in oklab,var(--ac) 70%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.prog i,.dprog i{background:linear-gradient(90deg,var(--ac2),var(--ac));box-shadow:0 0 12px color-mix(in oklab,var(--ac) 70%,transparent)}
+.prog i::after,.dprog i::after{background:#fff;box-shadow:0 0 10px var(--ac)}
+.tabs button[aria-pressed=true]:not(#auto),.views button[aria-pressed=true],#arPick button.on{background:linear-gradient(135deg,color-mix(in oklab,var(--ac) 85%,#fff),var(--ac));border-color:transparent;color:#0a090c;box-shadow:0 4px 16px color-mix(in oklab,var(--ac) 40%,transparent)}
+.ctl #pp,.dock .dpp,.ctl #pp:active{background:linear-gradient(135deg,color-mix(in oklab,var(--ac) 70%,#fff),var(--ac));border-color:transparent;color:#0a090c;box-shadow:0 6px 22px color-mix(in oklab,var(--ac) 45%,transparent)}
+.dnow img,.now img{box-shadow:0 4px 18px color-mix(in oklab,var(--ac) 55%,transparent)}
+button:hover:not(:disabled){border-color:color-mix(in oklab,var(--ac) 55%,var(--line))}
+.inlist b{border-color:color-mix(in oklab,var(--ac) 45%,transparent);background:color-mix(in oklab,var(--ac) 14%,var(--card))}
+#list li{border-bottom-color:color-mix(in oklab,var(--ac) 16%,transparent)}
+a{color:color-mix(in oklab,var(--ac) 75%,#fff)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline-color:var(--ac)}
+#upnTog b{color:var(--green)}
+.din b{color:var(--ink)}
+/* Big cover kept behind the page (Kaj, Dec 14): faded and masked so comments stay readable. */
+#bgArt{position:fixed;left:0;right:0;top:0;height:min(100vw,70vh);z-index:-1;pointer-events:none;background:center top/cover no-repeat;opacity:0;transition:opacity .9s ease;
+ -webkit-mask-image:linear-gradient(180deg,#000 0%,rgb(0 0 0/.6) 40%,transparent 100%);mask-image:linear-gradient(180deg,#000 0%,rgb(0 0 0/.6) 40%,transparent 100%)}
+#bgArt.on{opacity:.42}
+#bgArt::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgb(10 9 12/.25),color-mix(in oklab,var(--bg) 55%,transparent) 70%)}
+/* Video picker, Look for more videos and Load more follow the album too (Kaj, Dec 14). */
+#findMore,#more,.vid select{background:linear-gradient(135deg,color-mix(in oklab,var(--ac) 26%,transparent),color-mix(in oklab,var(--ac2) 20%,transparent));border-color:color-mix(in oklab,var(--ac) 50%,transparent);color:color-mix(in oklab,var(--ac) 22%,#fff);font-weight:600;box-shadow:0 4px 16px color-mix(in oklab,var(--ac) 18%,transparent)}
+#findMore:hover:not(:disabled),#more:hover:not(:disabled){background:linear-gradient(135deg,color-mix(in oklab,var(--ac) 38%,transparent),color-mix(in oklab,var(--ac2) 30%,transparent))}
+.vid select option{background:var(--bg)}
+#ytLink{color:color-mix(in oklab,var(--ac) 75%,#fff);font-weight:600}
 </style>
 </head>
 <body>
+<div id="bgArt" aria-hidden="true"></div>
 <header class="bar"><b>Song Comments</b><button id="reload">Refresh</button><button id="gear">Settings</button></header>
 
 <section class="gate" id="gate" hidden>
@@ -241,10 +319,14 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
 <div class="dock" id="dock" hidden>
+  <div class="upn" id="upn" hidden>
+    <button id="upnTog" aria-expanded="false"><b>Up next</b><span id="upnN"></span><em id="upnPeek"></em><i aria-hidden="true">▲</i></button>
+    <div id="upnBody"><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button id="upnMore" hidden>Show more</button></div>
+  </div>
   <div class="dprog"><i id="dBar"></i></div>
   <div class="dnow"><img id="dArt" class="tapsp" alt="" aria-label="Open in Spotify"><div class="tapsp" id="dTap"><b id="dSong"></b><span id="dWho"></span><span class="dgen" id="dGen"></span></div><span class="dtime" id="dTime"></span></div>
   <p class="inlist din" id="dIn" hidden></p>
-  <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span></div>
+  <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
   <div class="dctl">
     <button data-p="prev" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
     <button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
@@ -546,8 +628,37 @@ setInterval(() => {
   $('tNow').textContent = a; $('tDur').textContent = b; $('dTime').textContent = a + ' / ' + b;
 }, 500);
 
+// Two strong colours from the album cover theme the whole app (--ac/--ac2 fade over 1.4 s) and the lyric glow (--lc/--lc2).
+// Spotify's image server allows reading the pixels (crossOrigin); if a cover can't be read the last colours stay.
+function artGlow(u) {
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 16, 16);
+      const d = g.getImageData(0, 0, 16, 16).data, px = [];
+      for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); px.push({ r, g: gg, b, s: mx ? (mx - mn) / mx : 0, v: mx }); }
+      const vivid = px.filter(p => p.v > 60).sort((a, b) => b.s * b.v - a.s * a.v);
+      const pick = vivid[0] || px[0], far = vivid.find(p => Math.abs(p.r - pick.r) + Math.abs(p.g - pick.g) + Math.abs(p.b - pick.b) > 120) || vivid[Math.floor(vivid.length / 3)] || pick;
+      const sc = (p, top) => { const m = Math.max(p.r, p.g, p.b) || 1, k = Math.min(2.2, top / m); return [p.r, p.g, p.b].map(x => Math.round(Math.min(255, x * k))).join(' '); };
+      const st = document.documentElement.style;
+      st.setProperty('--lc', sc(pick, 230)); st.setProperty('--lc2', sc(far, 230)); st.setProperty('--ac', 'rgb(' + sc(pick, 210) + ')'); st.setProperty('--ac2', 'rgb(' + sc(far, 210) + ')');
+      const ac = sc(pick, 210).split(' ').map(Number), base = [10, 9, 12]; // phone status bar follows the album too (same mix as --bg)
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', 'rgb(' + ac.map((x, k) => Math.round(x * 0.11 + base[k] * 0.89)).join(',') + ')');
+    } catch {}
+  };
+  im.src = u;
+}
+// Big cover kept behind the top of the page (Kaj, Dec 14): fades out, then the new one fades in.
+let bgAt = null;
+function setBgArt(u) {
+  const b = $('bgArt'); if (!b) return;
+  b.classList.remove('on'); clearTimeout(setBgArt.t);
+  if (u) setBgArt.t = setTimeout(() => { b.style.backgroundImage = 'url("' + u + '")'; b.classList.add('on'); }, b.style.backgroundImage ? 500 : 0);
+}
 function newSong(s) {
+  if (cur?.uri && cur.uri !== s.uri) addHist(cur);
   cur = { ...s };
+  if (s.art) artGlow(s.art); if (!cur.art || cur.art !== bgAt) { bgAt = cur.art; setBgArt(s.art); }
   $('song').textContent = s.name || 'Unknown song';
   $('who').textContent = [s.artist, s.album].filter(Boolean).join(' · ');
   if (s.art) $('art').src = s.art; else $('art').removeAttribute('src');
@@ -555,6 +666,7 @@ function newSong(s) {
   if (s.art) $('dArt').src = s.art; else $('dArt').removeAttribute('src');
   loadSong(); showActs(); showGenres(); lyr = null; $('lnow').hidden = true; $('dLyr').hidden = true; loadLyrics();
   aboutFor = null; if (view === 'about') loadAbout();
+  loadQueue();
 }
 
 /* ---------- genres: Spotify's artist tags, else MusicBrainz, else Apple's song genre ---------- */
@@ -700,7 +812,7 @@ function setView(v) {
   if (v === 'lyrics') tickLyrics(true);
 }
 for (const b of $('views').children) b.onclick = () => setView(b.dataset.v);
-$('lnow').onclick = () => setView('lyrics');
+$('lnow').onclick = () => setView('lyrics'); $('dLyr').onclick = () => { setView('lyrics'); scrollTo({ top: 0 }); };
 function lnote(t) { const el = $('lyr'); el.className = ''; el.textContent = ''; const p = document.createElement('p'); p.className = 'note'; p.textContent = t; el.append(p); $('lsrc').textContent = ''; }
 async function lrc(path, q) { const r = await fetch('https://lrclib.net/api/' + path + '?' + new URLSearchParams(q)).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
 async function loadLyrics() {
@@ -796,16 +908,23 @@ function tickLyrics(force) {
   if (!lyr?.lines.length || document.hidden) return;
   const ms = pos.ms + (pos.playing ? Date.now() - pos.at : 0) + 250;
   let i = -1; for (let k = 0; k < lyr.lines.length && lyr.lines[k].t <= ms; k++) i = k;
+  const L = lyr.lines;
+  // karaoke fill of the sung line (bottom bar card, and the Lyrics tab); a new line starts from empty without sliding back
+  if (i >= 0) { const t0 = L[i].t, t1x = L[i + 1] ? L[i + 1].t : t0 + 4000, px = Math.min(100, Math.max(0, (ms - 250 - t0) / Math.max(400, Math.min(t1x - t0, 7000)) * 100)).toFixed(1) + '%'; const dc = $('dCur'); if (dc.dataset.li !== String(i)) { dc.dataset.li = String(i); dc.style.transition = 'none'; dc.style.setProperty('--p', px); void dc.offsetWidth; dc.style.transition = ''; } else dc.style.setProperty('--p', px); $('dLyr').style.setProperty('--gx', px); if (view === 'lyrics') L[i].p.style.setProperty('--p', px); }
   if (i === lyrOn && !force) return;
   lyrOn = i;
-  const L = lyr.lines;
   $('lnow').hidden = false;
   $('lcur').textContent = i >= 0 ? L[i].text : '♪';
   $('lnext').textContent = i >= 0 && L[i].tr ? L[i].tr : (L[i + 1]?.text || '');
   $('lnext').classList.toggle('trl', !!(i >= 0 && L[i].tr));
-  $('dLyr').hidden = false; $('dCur').textContent = $('lcur').textContent; $('dTr').textContent = i >= 0 && L[i].tr ? L[i].tr : '';
+  $('dLyr').hidden = false;
+  const dc = $('dCur'), txt = i >= 0 ? L[i].text : '♪';
+  if (dc.textContent !== txt) { dc.textContent = txt; dc.classList.remove('in'); void dc.offsetWidth; dc.classList.add('in'); }
+  $('dLyr').classList.toggle('gap', txt === '♪');
+  $('dTr').textContent = i >= 0 && L[i].tr ? L[i].tr : '';
+  $('dNext').textContent = L[i + 1] && L[i + 1].text !== '♪' ? L[i + 1].text : '';
   if (view !== 'lyrics') return;
-  lyr.lines.forEach((l, k) => { l.p.classList.toggle('on', k === i); l.p.classList.toggle('past', k < i); });
+  L.forEach((l, k) => { l.p.classList.toggle('on', k === i); l.p.classList.toggle('past', k < i); l.p.classList.toggle('soon', k === i + 1); if (k !== i) l.p.style.removeProperty('--p'); });
   if (i >= 0 && Date.now() - userScroll > 4000) lyr.lines[i].p.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 setInterval(() => tickLyrics(false), 250);
@@ -1079,10 +1198,14 @@ const refreshIn = () => { if (cur?.uri && canEdit()) checkDis(cur.uri).catch(() 
 const PLAY = '<path d="M7 4v16l13-8z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
 function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; $('dppI').innerHTML = on ? PAUSE : PLAY; }
 // The pinned bar at the bottom appears once the main buttons scroll off screen, and just presses them.
-for (const b of $('dock').querySelectorAll('button')) b.onclick = () => $(b.dataset.p).click();
+for (const b of $('dock').querySelectorAll('button[data-p]')) b.onclick = () => $(b.dataset.p).click();
 // The pinned bar appears as soon as the song title or artist starts leaving the screen, so there's never a moment with neither showing.
 let topSeen = true;
-function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden && !topSeen; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
+// The bottom bar is always on screen while a song is playing, and the top block with the same details is hidden (Kaj, Dec 14).
+// With nothing playing the top block comes back to say so.
+function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
+new ResizeObserver(() => { document.body.style.setProperty('--dockH', $('dock').offsetHeight + 'px'); }).observe($('dock'));
+for (const id of ['acts', 'app']) new MutationObserver(dockUpdate).observe($(id), { attributes: true, attributeFilter: ['hidden'] });
 const dockObs = new IntersectionObserver(es => { for (const e of es) topSeen = e.intersectionRatio >= 0.99; dockUpdate(); }, { threshold: [0, 0.99, 1] });
 dockObs.observe($('who'));
 async function control(what) {
@@ -1270,6 +1393,11 @@ $('plAdd').onclick = async () => {
   const parts = []; if (na) parts.push('added to ' + na); if (nr) parts.push('removed from ' + nr);
   if (parts.length) $('plIn').textContent = 'Done: ' + parts.join(', ') + '.';
   refreshIn();
+  // Everything saved: go straight back to the song page (Kaj's ask). On an error the sheet stays open with the message.
+  if (na + nr && na + nr === add.length + rem.length) {
+    const nm = rs => rs.map(r => r.p.name).join(', ');
+    $('plClose').click(); qToast([add.length ? 'Added to ' + nm(add) : '', rem.length ? 'Removed from ' + nm(rem) : ''].filter(Boolean).join(' · '));
+  }
 };
 $('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; refreshIn(); };
@@ -1286,6 +1414,69 @@ $("art").onclick = openSpotify; $("dArt").onclick = openSpotify; $('song').oncli
 $('who').onclick = () => openArtist(); $('dWho').onclick = e => { e.stopPropagation(); openArtist(); };
 $('dTap').onclick = openSpotify;
 /* ---------- artist: their songs that aren't in any of Kaj's playlists, to queue ---------- */
+/* ---------- Up next: the songs in Spotify's queue (Kaj's ask), with a Hide button that's remembered ---------- */
+let qTok = 0, qMore = false, qAt = 0;
+// Up next sits in the bottom bar: closed it shows the next song on one line; tap to open the list upward.
+// Open or closed is remembered.
+function upnShow(open) {
+  $('upn').classList.toggle('open', open); $('upnTog').setAttribute('aria-expanded', String(open));
+}
+$('upnTog').onclick = () => { const open = !$('upn').classList.contains('open'); LS.set('upnOpen', open); upnShow(open); if (open && Date.now() - qAt > 15000) loadQueue(); };
+$('upnMore').onclick = () => { qMore = !qMore; renderQueue(); };
+let qItems = [];
+// Played before (Kaj's ask): Spotify drops a queued song once it has played, so Back can't reach it. The app keeps its own
+// list of the songs it saw playing, and tapping one plays it right away (queued, then skipped to, so the rest of the queue stays).
+function addHist(s) {
+  const h = LS.get('hist', []).filter(x => x.uri !== s.uri);
+  h.unshift({ uri: s.uri, name: s.name, artist: s.artist, at: Date.now() });
+  LS.set('hist', h.slice(0, 30));
+  if ($('upn').classList.contains('open')) renderHist();
+}
+function renderHist() {
+  const h = LS.get('hist', []).filter(x => x.uri !== cur?.uri).slice(0, 8), ol = $('upnHist');
+  ol.textContent = ''; $('upnHistW').hidden = !h.length;
+  const ago2 = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  for (const x of h) {
+    const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('i'), d = document.createElement('div'), t = document.createElement('span'), a = document.createElement('small'), w = document.createElement('em');
+    n.textContent = '▶'; t.textContent = x.name; a.textContent = ' · ' + x.artist; w.textContent = ago2(x.at);
+    b.onclick = async () => {
+      if (!canPlay()) { amsg('Tap Settings › Connect again once so this app can play songs.'); return; }
+      b.disabled = true;
+      try { await sp('me/player/queue?uri=' + encodeURIComponent(x.uri), 'POST'); await sp('me/player/next', 'POST'); qToast('Playing ' + x.name); }
+      catch (e) { amsg('Couldn’t play it: ' + e.message); }
+      b.disabled = false;
+    };
+    d.append(t, a); b.append(n, d, w); li.append(b); ol.append(li);
+  }
+}
+function renderQueue() {
+  renderHist();
+  const ol = $('upnList'); ol.textContent = '';
+  const fmtD = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
+  qItems.slice(0, qMore ? 20 : 5).forEach((t, k) => {
+    const li = document.createElement('li'), n = document.createElement('i'), d = document.createElement('div'), b = document.createElement('span'), a = document.createElement('small'), du = document.createElement('em');
+    n.textContent = k + 1; b.textContent = t.name || 'Unknown'; a.textContent = ' · ' + ((t.artists || []).map(x => x.name).join(', ') || t.show?.name || ''); du.textContent = fmtD(t.duration_ms);
+    d.append(b, a); li.append(n, d, du); ol.append(li);
+  });
+  if (!qItems.length) { const li = document.createElement('li'); li.textContent = 'Nothing queued after this song.'; li.style.color = 'var(--mute)'; ol.append(li); }
+  $('upnMore').hidden = qItems.length <= 5; $('upnMore').textContent = qMore ? 'Show fewer' : 'Show all ' + Math.min(20, qItems.length);
+  const nx = qItems[0]; $('upnPeek').textContent = nx ? (nx.name || '') + ' · ' + ((nx.artists || []).map(x => x.name).join(', ') || nx.show?.name || '') : 'Nothing queued';
+  $('upnN').textContent = qItems.length ? (qItems.length >= 20 ? '20+' : qItems.length) + (qItems.length === 1 ? ' song' : ' songs') : '';
+}
+async function loadQueue() {
+  if (!auth?.rt || !cur?.uri) { $('upn').hidden = true; return; }
+  $('upn').hidden = false; upnShow(!!LS.get('upnOpen', false));
+  const my = ++qTok; qAt = Date.now();
+  try {
+    const j = await sp('me/player/queue');
+    if (my !== qTok) return;
+    qItems = (j?.queue || []).filter(Boolean);
+    renderQueue();
+  } catch (e) { if (my === qTok) { qItems = []; $('upnList').textContent = ''; const li = document.createElement('li'); li.textContent = 'Couldn’t read the queue: ' + e.message; li.style.color = 'var(--mute)'; $('upnList').append(li); $('upnMore').hidden = true; } }
+}
+// The queue can change in Spotify itself, so it's re-read every minute while the app is open and the list is showing.
+setInterval(() => { if (!document.hidden && cur && !$('upn').hidden && !$('dock').hidden && Date.now() - qAt > 55000) loadQueue(); }, 5000);
+
 let arTok = 0, arCur = null;
 const normName = n => n.toLowerCase().replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 // Same song under another name: spellings are folded (Tamil/Hindi transliteration differences such as
@@ -1371,6 +1562,7 @@ async function popRanks(name) {
   all[k] = { at: Date.now(), r }; keepNewest(all, 80); LS.set('dzRank', all);
   return r;
 }
+const LIVE_RE = /\blive\b|unplugged|in concert|concert version|en vivo|ao vivo/i;
 async function openArtist(i = 0) {
   const s = cur; if (!s?.aids?.length) return;
   if (!canEdit()) { need(); return; }
@@ -1390,7 +1582,9 @@ async function openArtist(i = 0) {
     const have = new Set(tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => t.n));
     if (s.name) have.add(normName(s.name));
     const seen = new Set(), out = [];
-    for (const t of tracks) { if (have.has(t.n) || seen.has(t.n)) continue; seen.add(t.n); out.push(t); }
+    // Live recordings go last, so a studio version takes the song's place and the live ones are listed apart (Kaj rarely queues them).
+    const isLive = t => LIVE_RE.test(t.name) || LIVE_RE.test(t.album);
+    for (const t of [...tracks.filter(t => !isLive(t)), ...tracks.filter(isLive)]) { if (have.has(t.n) || seen.has(t.n)) continue; seen.add(t.n); t.live = isLive(t); out.push(t); }
     const owned = tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => ({ name: t.name, d: t.d, f: fold(t.n) }));
     if (s.name && !owned.some(o => o.f === fold(normName(s.name)))) owned.push({ name: s.name, d: pos.dur || 0, f: fold(normName(s.name)) });
     for (const t of out) t.dup = likelyDup(t, owned);
@@ -1423,18 +1617,27 @@ async function openArtist(i = 0) {
       out.forEach((t, k) => { t.k2 = k; });
       out.sort((a, b) => rank(a.lang) - rank(b.lang) || (a.lang || '').localeCompare(b.lang || '') || a.k2 - b.k2);
     }
-    let lastLang = null;
-    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') : 'You already have every song by this artist in your playlists.';
+    out.splice(0, out.length, ...out.filter(t => !t.live), ...out.filter(t => t.live));
+    const nLive = out.filter(t => t.live).length;
+    let lastLang = null, liveHd = null;
+    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') + (nLive ? ' ' + (nLive === 1 ? 'One live recording is' : nLive + ' live recordings are') + ' kept apart at the bottom.' : '') : 'You already have every song by this artist in your playlists.';
     for (const t of out) {
-      if (grouped && t.lang !== lastLang) { lastLang = t.lang; const h = document.createElement('li'); h.className = 'lhd'; h.textContent = (t.lang || 'Language not sure') + ' · ' + out.filter(x => x.lang === t.lang).length; $('ars').append(h); }
+      if (t.live && !liveHd) {
+        liveHd = document.createElement('li'); liveHd.className = 'lhd lvh'; liveHd.tabIndex = 0; liveHd.setAttribute('role', 'button');
+        const lab = on => { liveHd.textContent = 'Live recordings · ' + nLive + (on ? ' · Hide' : ' · Show'); };
+        lab(false); liveHd.onclick = () => { const on = !liveHd.classList.toggle('shut'); for (const r of $('ars').querySelectorAll('li.lvr')) r.hidden = !on; lab(on); };
+        liveHd.classList.add('shut'); $('ars').append(liveHd);
+      }
+      if (grouped && !t.live && t.lang !== lastLang) { lastLang = t.lang; const h = document.createElement('li'); h.className = 'lhd'; h.textContent = (t.lang || 'Language not sure') + ' · ' + out.filter(x => x.lang === t.lang).length; $('ars').append(h); }
       const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
       cb.type = 'checkbox'; cb.dataset.uri = t.uri; b.textContent = t.name; sm.textContent = (t.dup ? 'Likely the same as “' + t.dup.name + '” you already have · ' : '') + (t.y ? fmtViews(t.y) + ' views on YouTube · ' : t.pop < 1e9 ? 'Deezer top song #' + (t.pop + 1) + ' · ' : '') + (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
       const xb = document.createElement('button'); xb.className = 'rdis'; xb.textContent = 'Dislike'; xb.setAttribute('aria-pressed', 'false');
       xb.onclick = () => dislikeRow(t, cb, xb);
+      if (t.live) { li.className = 'lvr'; li.hidden = true; cb.classList.add('lv'); }
       d.append(b, sm); l.append(cb, d); li.append(l, xb); $('ars').append(li);
       cb.onchange = arBtn;
     }
-    $('arAll').hidden = !out.length; arBtn();
+    arBtn();
   } catch (e) { if (my === arTok) $('arMsg').textContent = 'Couldn\u2019t load this artist\u2019s songs: ' + e.message; }
 }
 // Dislike straight from the artist list: adds the song to Disliked (no skip, nothing is playing it) and takes it
@@ -1507,8 +1710,9 @@ function langOf(text) {
   return '';
 }
 function arBtn() {
-  const open = [...$('ars').querySelectorAll('input:not(:disabled)')], n = open.filter(c => c.checked).length;
-  $('arAll').textContent = open.length && n === open.length ? 'Clear all' : 'Select all'; $('arAll').hidden = !open.length; $('arBar').hidden = !n; $('arAdd').textContent = 'Add ' + n + (n === 1 ? ' song' : ' songs') + ' to the queue'; }
+  // Select all leaves the live recordings alone.
+  const open = [...$('ars').querySelectorAll('input:not(:disabled):not(.lv)')], n = $('ars').querySelectorAll('input:checked').length, m = open.filter(c => c.checked).length;
+  $('arAll').textContent = open.length && m === open.length ? 'Clear all' : 'Select all'; $('arAll').hidden = !open.length; $('arBar').hidden = !n; $('arAdd').textContent = 'Add ' + n + (n === 1 ? ' song' : ' songs') + ' to the queue'; }
 $('arAdd').onclick = async () => {
   if (!canPlay()) { $('arMsg').textContent = 'Tap Settings › Connect again once so this app can add to your queue.'; return; }
   const cbs = [...$('ars').querySelectorAll('input:checked')]; let ok = 0;
@@ -1521,15 +1725,16 @@ $('arAdd').onclick = async () => {
   const said = 'Added ' + ok + (ok === 1 ? ' song' : ' songs') + ' to your Spotify queue.';
   if (ok) $('arMsg').textContent = said;
   // All queued: go straight back to the song page (Kaj's ask). On an error the sheet stays open with the message.
+  if (ok) loadQueue();
   if (ok && ok === cbs.length) { $('arClose').click(); qToast(said); }
 };
 function qToast(t) {
   let el = $('qToast');
-  if (!el) { el = document.createElement('div'); el.id = 'qToast'; el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:9999;background:#1db954;color:#000;font-weight:600;padding:10px 16px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:90vw;text-align:center;transition:opacity .4s'; document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'qToast'; el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:9999;background:linear-gradient(135deg,var(--green),var(--ac));color:#0a090c;font-weight:600;padding:10px 16px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:90vw;text-align:center;transition:opacity .4s'; document.body.appendChild(el); }
   el.textContent = t; el.style.opacity = '1'; el.hidden = false;
   clearTimeout(qToast.t); qToast.t = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.hidden = true; }, 400); }, 2500);
 }
-$('arAll').onclick = () => { const open = [...$('ars').querySelectorAll('input:not(:disabled)')], all = open.every(c => c.checked); for (const c of open) c.checked = !all; arBtn(); };
+$('arAll').onclick = () => { const open = [...$('ars').querySelectorAll('input:not(:disabled):not(.lv)')], all = open.every(c => c.checked); for (const c of open) c.checked = !all; arBtn(); };
 $('arClose').onclick = () => { arTok++; $('arSheet').hidden = true; };
 $('arSp').onclick = () => { const id = arCur?.id; if (!id) return; location.href = 'spotify:artist:' + id; setTimeout(() => { if (!document.hidden) location.href = 'https://open.spotify.com/artist/' + id; }, 1500); };
 $('dIn').onclick = () => $('inList').click();
@@ -1606,7 +1811,7 @@ $('imp').onchange = async e => {
     $('impMsg').textContent = 'Added ' + n + ' songs. ' + Object.keys(cache).length + ' songs known on this phone.'; $('impMsg').className = 'ok';
   } catch { $('impMsg').textContent = 'That file isn’t the Mac app’s cache.json.'; $('impMsg').className = ''; }
 };
-$('reload').onclick = () => { if ($('app').hidden) return; for (const b of Object.values(rlState)) b.until = 0; saveRl(); plMem = null; cur = null; poll(); }; // Refresh also tries Spotify again right away
+$('reload').onclick = () => { if ($('app').hidden) return; for (const b of Object.values(rlState)) b.until = 0; saveRl(); plMem = null; if (cur?.uri) addHist(cur); cur = null; poll(); }; // Refresh also tries Spotify again right away
 $('vidSel').onchange = e => {
   const id = e.target.value, k = cur && norm(cur.name) + '|' + norm(cur.artist);
   if (k && cache[k]) {
