@@ -6,7 +6,7 @@
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
 <meta name="theme-color" content="#141216">
-<meta name="app-version" content="2026-12-14.1">
+<meta name="app-version" content="2026-12-14.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -115,6 +115,9 @@ body.docked main .now{display:none!important}
 .ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13px;color:var(--mute);margin-bottom:2px}
 .ch b{color:var(--ink2);font-weight:600;font-size:13.5px}
 .ct{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:15.5px;line-height:1.55;color:var(--ink)}
+.ctr{margin:6px 0 0;padding:7px 11px 8px;border-left:2px solid color-mix(in oklab,var(--hi) 70%,transparent);border-radius:0 10px 10px 0;background:color-mix(in oklab,var(--ac) 10%,rgb(255 255 255/.03));font-size:14.5px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+#list li>:not(.av){grid-column:2}
+.ctr span{display:block;font:700 11px/1.4 var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--hi);margin-bottom:2px}
 .cf{display:flex;align-items:center;gap:16px;margin-top:7px;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
 .cf span{display:inline-flex;align-items:center;gap:5px}
 .cf svg{width:14px;height:14px;fill:color-mix(in oklab,var(--hi) 75%,transparent)}
@@ -360,12 +363,17 @@ body.docked{padding-bottom:calc(var(--dockH,320px) + 8px)}
 .vbtns a{min-height:40px}
 .dctl .dn{width:54px;height:54px}.dctl .dpp{width:64px;height:64px}.dctl .dl{width:48px;height:48px}
 @media (hover:none){button:hover:not(:disabled){background:var(--card);border-color:var(--line)}.views button:hover:not(:disabled),.seg button:hover:not(:disabled),.dqh:hover:not(:disabled),.dctl button:hover:not(:disabled),.dock #upnHist button:hover{background:none}.dqh:hover:not(:disabled){background:rgb(255 255 255/.07)}.primary:hover:not(:disabled){background:var(--grad)}}
+/* Comments / Lyrics / About switch lives in the bottom bar on the phone (Kaj removed the top tabs) */
+body.docked .brand{display:block}
+.dock .views{display:flex;width:100%;max-width:760px;margin-inline:auto;padding:3px;background:rgb(0 0 0/.3)}
+.dock .views button{flex:1;min-height:34px;padding:0 6px;font-size:13.5px}
+body:not(.docked) .bar .views{display:none}
 @media(min-width:700px){.gate{max-width:640px;margin:0 auto}}
 </style>
 </head>
 <body>
 <div id="bgArt" aria-hidden="true"></div>
-<header class="bar"><b class="brand">Song Comments</b><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><span class="sp"></span><button id="reload" class="ico" aria-label="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button id="gear" class="ico" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
+<header class="bar"><b class="brand">Song Comments</b><span class="sp"></span><button id="reload" class="ico" aria-label="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button id="gear" class="ico" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 
 <section class="gate" id="gate" hidden>
   <h1>Comments for whatever Spotify is playing</h1>
@@ -440,6 +448,7 @@ body.docked{padding-bottom:calc(var(--dockH,320px) + 8px)}
     <button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button>
     <button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button>
   </div>
+  <div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div>
 </div>
 
 <section class="sheet" id="settings" hidden>
@@ -997,6 +1006,39 @@ async function lingva(text) {
   throw new Error('no translator answered');
 }
 async function tr1(text) { try { return await gtx(text); } catch { return await lingva(text); } }
+// Comments in other languages get an English line underneath (Kaj, Dec 14). Free translator (Google's web endpoint, then
+// Lingva). Comments that already read as English are skipped without asking; results are kept on this device.
+const EN_W = new Set('the and is this that you i it to of a in my me so for love song songs best all with was are be not but just one like when what who how have has will can its im dont never ever time from on at by your our we he she they his her them still every always'.split(' '));
+const looksEnglish = t => { const w = (t.toLowerCase().match(/[a-z']+/g) || []); if (/[^\x00-\x7F‘-‟… -ÿ]/.test(t.replace(/\p{Extended_Pictographic}|\p{Emoji_Component}/gu, ''))) return false; if (w.length < 3) return true; return w.filter(x => EN_W.has(x.replace(/'/g, ''))).length / w.length >= 0.18; };
+let ctrMem = LS.get('ctr', {}); const ctrQ = []; let ctrBusy = 0;
+const langName = c => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(c.split('-')[0]) || c; } catch { return c; } };
+const simple = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+function trComment(li, p, text) {
+  text = String(text || '').trim();
+  if (!text || text.length > 1500 || looksEnglish(text)) return;
+  const k = text.slice(0, 200) + '|' + text.length, hit = ctrMem[k];
+  if (hit) { showCtr(p, hit, text); return; }
+  ctrQ.push({ li, p, text, k }); pumpCtr();
+}
+function showCtr(p, r, text) {
+  if (!r || !r.t || r.lang === 'en' || !r.lang || simple(r.t) === simple(text) || p.nextSibling?.classList?.contains('ctr')) return;
+  const d = document.createElement('p'); d.className = 'ctr';
+  const tag = document.createElement('span'); tag.textContent = 'From ' + langName(r.lang);
+  d.append(tag, document.createTextNode(r.t)); p.after(d);
+}
+async function pumpCtr() {
+  if (ctrBusy >= 3) return; ctrBusy++;
+  try {
+    while (ctrQ.length) {
+      const it = ctrQ.shift(); if (!it.li.isConnected) continue;
+      let r; try { r = await gtx(it.text); } catch { try { r = await lingva(it.text); } catch { continue; } }
+      r = { t: String(r.t ?? r.out ?? '').trim(), lang: r.lang || '' };
+      ctrMem[it.k] = r; const ks = Object.keys(ctrMem); if (ks.length > 1500) for (const x of ks.slice(0, ks.length - 1500)) delete ctrMem[x];
+      clearTimeout(pumpCtr.save); pumpCtr.save = setTimeout(() => LS.set('ctr', ctrMem), 1500);
+      if (it.li.isConnected) showCtr(it.p, r, it.text);
+    }
+  } finally { ctrBusy--; }
+}
 async function translateLyrics(s, lines) {
   let c = trs[s.id];
   if (!c) {
@@ -1283,6 +1325,7 @@ function addComment(author, when, text, likes, replies) {
   av.textContent = (name.replace(/^@/, '').match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
   let hh = 0; for (const ch of name) hh = (hh * 31 + ch.codePointAt(0)) % 360; av.style.setProperty('--h', hh);
   li.append(av, h, p, f); $('list').append(li); st.shown++;
+  trComment(li, p, text);
 }
 async function loadComments(id, fresh, t = tok) {
   if (altMode()) return altComments(id, fresh, t);
