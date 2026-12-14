@@ -1270,6 +1270,11 @@ $('plAdd').onclick = async () => {
   const parts = []; if (na) parts.push('added to ' + na); if (nr) parts.push('removed from ' + nr);
   if (parts.length) $('plIn').textContent = 'Done: ' + parts.join(', ') + '.';
   refreshIn();
+  // Everything saved: go straight back to the song page (Kaj's ask). On an error the sheet stays open with the message.
+  if (na + nr && na + nr === add.length + rem.length) {
+    const nm = rs => rs.map(r => r.p.name).join(', ');
+    $('plClose').click(); qToast([add.length ? 'Added to ' + nm(add) : '', rem.length ? 'Removed from ' + nm(rem) : ''].filter(Boolean).join(' · '));
+  }
 };
 $('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; refreshIn(); };
