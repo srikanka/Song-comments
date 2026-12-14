@@ -131,7 +131,7 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
 #ars li{border-bottom:1px solid var(--line)}
 #ars label{display:flex;align-items:center;gap:12px;padding:10px 4px;min-height:52px;cursor:pointer}
 #ars input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--green);margin:0}
-#ars li{display:flex;align-items:center;gap:8px}#ars li.lhd{display:block;padding:14px 4px 6px;font-weight:700;color:var(--green);border-bottom:1px solid var(--line)}#ars label{flex:1;min-width:0}
+#ars li{display:flex;align-items:center;gap:8px}#ars li.lhd{display:block;padding:14px 4px 6px;font-weight:700;color:var(--green);border-bottom:1px solid var(--line)}#ars label{flex:1;min-width:0}#ars li.lvh{cursor:pointer;color:var(--mute)}#ars li[hidden]{display:none}
 #ars .rdis{flex:none;min-height:40px;padding:6px 12px;font-size:14px}#ars .rdis[aria-pressed=true]{color:var(--red);border-color:var(--red)}
 #ars label div{flex:1;min-width:0;display:flex;flex-direction:column}
 #ars label b{font-weight:600;color:var(--ink)}
@@ -1376,6 +1376,7 @@ async function popRanks(name) {
   all[k] = { at: Date.now(), r }; keepNewest(all, 80); LS.set('dzRank', all);
   return r;
 }
+const LIVE_RE = /\blive\b|unplugged|in concert|concert version|en vivo|ao vivo/i;
 async function openArtist(i = 0) {
   const s = cur; if (!s?.aids?.length) return;
   if (!canEdit()) { need(); return; }
@@ -1395,7 +1396,9 @@ async function openArtist(i = 0) {
     const have = new Set(tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => t.n));
     if (s.name) have.add(normName(s.name));
     const seen = new Set(), out = [];
-    for (const t of tracks) { if (have.has(t.n) || seen.has(t.n)) continue; seen.add(t.n); out.push(t); }
+    // Live recordings go last, so a studio version takes the song's place and the live ones are listed apart (Kaj rarely queues them).
+    const isLive = t => LIVE_RE.test(t.name) || LIVE_RE.test(t.album);
+    for (const t of [...tracks.filter(t => !isLive(t)), ...tracks.filter(isLive)]) { if (have.has(t.n) || seen.has(t.n)) continue; seen.add(t.n); t.live = isLive(t); out.push(t); }
     const owned = tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => ({ name: t.name, d: t.d, f: fold(t.n) }));
     if (s.name && !owned.some(o => o.f === fold(normName(s.name)))) owned.push({ name: s.name, d: pos.dur || 0, f: fold(normName(s.name)) });
     for (const t of out) t.dup = likelyDup(t, owned);
@@ -1428,18 +1431,27 @@ async function openArtist(i = 0) {
       out.forEach((t, k) => { t.k2 = k; });
       out.sort((a, b) => rank(a.lang) - rank(b.lang) || (a.lang || '').localeCompare(b.lang || '') || a.k2 - b.k2);
     }
-    let lastLang = null;
-    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') : 'You already have every song by this artist in your playlists.';
+    out.splice(0, out.length, ...out.filter(t => !t.live), ...out.filter(t => t.live));
+    const nLive = out.filter(t => t.live).length;
+    let lastLang = null, liveHd = null;
+    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') + (nLive ? ' ' + (nLive === 1 ? 'One live recording is' : nLive + ' live recordings are') + ' kept apart at the bottom.' : '') : 'You already have every song by this artist in your playlists.';
     for (const t of out) {
-      if (grouped && t.lang !== lastLang) { lastLang = t.lang; const h = document.createElement('li'); h.className = 'lhd'; h.textContent = (t.lang || 'Language not sure') + ' · ' + out.filter(x => x.lang === t.lang).length; $('ars').append(h); }
+      if (t.live && !liveHd) {
+        liveHd = document.createElement('li'); liveHd.className = 'lhd lvh'; liveHd.tabIndex = 0; liveHd.setAttribute('role', 'button');
+        const lab = on => { liveHd.textContent = 'Live recordings · ' + nLive + (on ? ' · Hide' : ' · Show'); };
+        lab(false); liveHd.onclick = () => { const on = !liveHd.classList.toggle('shut'); for (const r of $('ars').querySelectorAll('li.lvr')) r.hidden = !on; lab(on); };
+        liveHd.classList.add('shut'); $('ars').append(liveHd);
+      }
+      if (grouped && !t.live && t.lang !== lastLang) { lastLang = t.lang; const h = document.createElement('li'); h.className = 'lhd'; h.textContent = (t.lang || 'Language not sure') + ' · ' + out.filter(x => x.lang === t.lang).length; $('ars').append(h); }
       const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
       cb.type = 'checkbox'; cb.dataset.uri = t.uri; b.textContent = t.name; sm.textContent = (t.dup ? 'Likely the same as “' + t.dup.name + '” you already have · ' : '') + (t.y ? fmtViews(t.y) + ' views on YouTube · ' : t.pop < 1e9 ? 'Deezer top song #' + (t.pop + 1) + ' · ' : '') + (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
       const xb = document.createElement('button'); xb.className = 'rdis'; xb.textContent = 'Dislike'; xb.setAttribute('aria-pressed', 'false');
       xb.onclick = () => dislikeRow(t, cb, xb);
+      if (t.live) { li.className = 'lvr'; li.hidden = true; cb.classList.add('lv'); }
       d.append(b, sm); l.append(cb, d); li.append(l, xb); $('ars').append(li);
       cb.onchange = arBtn;
     }
-    $('arAll').hidden = !out.length; arBtn();
+    arBtn();
   } catch (e) { if (my === arTok) $('arMsg').textContent = 'Couldn\u2019t load this artist\u2019s songs: ' + e.message; }
 }
 // Dislike straight from the artist list: adds the song to Disliked (no skip, nothing is playing it) and takes it
@@ -1512,8 +1524,9 @@ function langOf(text) {
   return '';
 }
 function arBtn() {
-  const open = [...$('ars').querySelectorAll('input:not(:disabled)')], n = open.filter(c => c.checked).length;
-  $('arAll').textContent = open.length && n === open.length ? 'Clear all' : 'Select all'; $('arAll').hidden = !open.length; $('arBar').hidden = !n; $('arAdd').textContent = 'Add ' + n + (n === 1 ? ' song' : ' songs') + ' to the queue'; }
+  // Select all leaves the live recordings alone.
+  const open = [...$('ars').querySelectorAll('input:not(:disabled):not(.lv)')], n = $('ars').querySelectorAll('input:checked').length, m = open.filter(c => c.checked).length;
+  $('arAll').textContent = open.length && m === open.length ? 'Clear all' : 'Select all'; $('arAll').hidden = !open.length; $('arBar').hidden = !n; $('arAdd').textContent = 'Add ' + n + (n === 1 ? ' song' : ' songs') + ' to the queue'; }
 $('arAdd').onclick = async () => {
   if (!canPlay()) { $('arMsg').textContent = 'Tap Settings › Connect again once so this app can add to your queue.'; return; }
   const cbs = [...$('ars').querySelectorAll('input:checked')]; let ok = 0;
@@ -1534,7 +1547,7 @@ function qToast(t) {
   el.textContent = t; el.style.opacity = '1'; el.hidden = false;
   clearTimeout(qToast.t); qToast.t = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.hidden = true; }, 400); }, 2500);
 }
-$('arAll').onclick = () => { const open = [...$('ars').querySelectorAll('input:not(:disabled)')], all = open.every(c => c.checked); for (const c of open) c.checked = !all; arBtn(); };
+$('arAll').onclick = () => { const open = [...$('ars').querySelectorAll('input:not(:disabled):not(.lv)')], all = open.every(c => c.checked); for (const c of open) c.checked = !all; arBtn(); };
 $('arClose').onclick = () => { arTok++; $('arSheet').hidden = true; };
 $('arSp').onclick = () => { const id = arCur?.id; if (!id) return; location.href = 'spotify:artist:' + id; setTimeout(() => { if (!document.hidden) location.href = 'https://open.spotify.com/artist/' + id; }, 1500); };
 $('dIn').onclick = () => $('inList').click();
