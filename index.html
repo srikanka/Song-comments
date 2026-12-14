@@ -75,13 +75,15 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 #like .h{font-size:22px;line-height:1}
 #dislike[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .amsg{margin:0 16px 10px;font-size:14px;color:var(--mute);min-height:0}
-.upn{margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;padding:4px 12px 6px}
-.upnh{display:flex;align-items:center;gap:8px;min-height:40px}.upnh b{font:800 15px Archivo,Inter,sans-serif}.upnh span{font-size:13px;color:var(--mute);flex:1}
-.upnh button,#upnMore{min-height:36px;font-size:13px;padding:0 12px}
-#upnList{list-style:none;margin:0;padding:0}#upnList li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.upn{border-bottom:1px solid var(--line);margin:-2px 0 0;padding-bottom:6px}
+.dock #upnTog{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 2px;border:0;background:none;color:var(--ink);font-size:14px;font-weight:600;text-align:left;border-radius:8px}
+#upnTog b{font:800 14px Archivo,Inter,sans-serif;flex:none}#upnTog span{color:var(--mute);font-weight:500;flex:none}
+#upnTog em{font-style:normal;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);font-weight:500}
+#upnTog i{font-style:normal;color:var(--mute);flex:none;transition:transform .2s}.upn.open #upnTog i{transform:rotate(180deg)}.upn.open #upnTog em{visibility:hidden}
+#upnBody{display:none;max-height:42vh;overflow:auto;overscroll-behavior:contain}.upn.open #upnBody{display:block}
+#upnList{list-style:none;margin:0;padding:0}#upnList li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
 #upnList li i{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;width:1.6em;flex:none;text-align:right}#upnList li div{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#upnList li small{color:var(--mute)}#upnList li em{font-style:normal;color:var(--mute);font-size:12px;flex:none}
-#upnMore{margin:4px 0 2px;width:100%}
-.upn.shut #upnList,.upn.shut #upnMore{display:none}
+.dock #upnMore{width:100%;min-height:38px;font-size:14px;margin:4px 0 0}
 .amsg:empty{display:none}
 .lnow{margin:-2px 16px 14px;min-height:62px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
 .lnow b{font:800 21px/1.25 Archivo,Inter,sans-serif;color:var(--ink)}
@@ -110,7 +112,7 @@ textarea{padding:10px 12px;min-height:70px;resize:vertical}
 .dock svg{width:28px;height:28px;fill:currentColor}
 #dLike[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#04140d}
 #dDis[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
+body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 336px)}
 .gen{font-size:13px;color:var(--green);margin-top:3px;overflow-wrap:anywhere}.gen:empty{display:none}
 .views{scroll-margin-top:calc(env(safe-area-inset-top) + 8px);display:flex;margin:0 16px 12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .views button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--mute)}
@@ -226,11 +228,6 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   </div>
   <p class="inlist" id="inList" hidden></p>
   <p class="amsg" id="amsg"></p>
-  <section class="upn" id="upn" hidden>
-    <div class="upnh"><b>Up next</b><span id="upnN"></span><button id="upnTog" aria-expanded="true">Hide</button></div>
-    <ol id="upnList"></ol>
-    <button id="upnMore" hidden>Show more</button>
-  </section>
   <div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div>
   <div id="cview">
   <div class="vid" id="vidRow" hidden>
@@ -253,6 +250,10 @@ body.docked{padding-bottom:calc(env(safe-area-inset-bottom) + 290px)}
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
 <div class="dock" id="dock" hidden>
+  <div class="upn" id="upn" hidden>
+    <button id="upnTog" aria-expanded="false"><b>Up next</b><span id="upnN"></span><em id="upnPeek"></em><i aria-hidden="true">▲</i></button>
+    <div id="upnBody"><ol id="upnList"></ol><button id="upnMore" hidden>Show more</button></div>
+  </div>
   <div class="dprog"><i id="dBar"></i></div>
   <div class="dnow"><img id="dArt" class="tapsp" alt="" aria-label="Open in Spotify"><div class="tapsp" id="dTap"><b id="dSong"></b><span id="dWho"></span><span class="dgen" id="dGen"></span></div><span class="dtime" id="dTime"></span></div>
   <p class="inlist din" id="dIn" hidden></p>
@@ -1092,7 +1093,7 @@ const refreshIn = () => { if (cur?.uri && canEdit()) checkDis(cur.uri).catch(() 
 const PLAY = '<path d="M7 4v16l13-8z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
 function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; $('dppI').innerHTML = on ? PAUSE : PLAY; }
 // The pinned bar at the bottom appears once the main buttons scroll off screen, and just presses them.
-for (const b of $('dock').querySelectorAll('button')) b.onclick = () => $(b.dataset.p).click();
+for (const b of $('dock').querySelectorAll('button[data-p]')) b.onclick = () => $(b.dataset.p).click();
 // The pinned bar appears as soon as the song title or artist starts leaving the screen, so there's never a moment with neither showing.
 let topSeen = true;
 function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden && !topSeen; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
@@ -1306,10 +1307,12 @@ $('dTap').onclick = openSpotify;
 /* ---------- artist: their songs that aren't in any of Kaj's playlists, to queue ---------- */
 /* ---------- Up next: the songs in Spotify's queue (Kaj's ask), with a Hide button that's remembered ---------- */
 let qTok = 0, qMore = false, qAt = 0;
+// Up next sits in the bottom bar: closed it shows the next song on one line; tap to open the list upward.
+// Open or closed is remembered.
 function upnShow(open) {
-  $('upn').classList.toggle('shut', !open); $('upnTog').textContent = open ? 'Hide' : 'Show'; $('upnTog').setAttribute('aria-expanded', String(open));
+  $('upn').classList.toggle('open', open); $('upnTog').setAttribute('aria-expanded', String(open));
 }
-$('upnTog').onclick = () => { const open = $('upn').classList.contains('shut'); LS.set('upnHide', !open); upnShow(open); if (open) loadQueue(); };
+$('upnTog').onclick = () => { const open = !$('upn').classList.contains('open'); LS.set('upnOpen', open); upnShow(open); if (open && Date.now() - qAt > 15000) loadQueue(); };
 $('upnMore').onclick = () => { qMore = !qMore; renderQueue(); };
 let qItems = [];
 function renderQueue() {
@@ -1322,12 +1325,12 @@ function renderQueue() {
   });
   if (!qItems.length) { const li = document.createElement('li'); li.textContent = 'Nothing queued after this song.'; li.style.color = 'var(--mute)'; ol.append(li); }
   $('upnMore').hidden = qItems.length <= 5; $('upnMore').textContent = qMore ? 'Show fewer' : 'Show all ' + Math.min(20, qItems.length);
+  const nx = qItems[0]; $('upnPeek').textContent = nx ? (nx.name || '') + ' · ' + ((nx.artists || []).map(x => x.name).join(', ') || nx.show?.name || '') : 'Nothing queued';
   $('upnN').textContent = qItems.length ? (qItems.length >= 20 ? '20+' : qItems.length) + (qItems.length === 1 ? ' song' : ' songs') : '';
 }
 async function loadQueue() {
   if (!auth?.rt || !cur?.uri) { $('upn').hidden = true; return; }
-  $('upn').hidden = false; upnShow(!LS.get('upnHide', false));
-  if (LS.get('upnHide', false)) return; // hidden: don't ask Spotify at all
+  $('upn').hidden = false; upnShow(!!LS.get('upnOpen', false));
   const my = ++qTok; qAt = Date.now();
   try {
     const j = await sp('me/player/queue');
@@ -1337,7 +1340,7 @@ async function loadQueue() {
   } catch (e) { if (my === qTok) { qItems = []; $('upnList').textContent = ''; const li = document.createElement('li'); li.textContent = 'Couldn’t read the queue: ' + e.message; li.style.color = 'var(--mute)'; $('upnList').append(li); $('upnMore').hidden = true; } }
 }
 // The queue can change in Spotify itself, so it's re-read every minute while the app is open and the list is showing.
-setInterval(() => { if (!document.hidden && cur && !$('upn').hidden && !LS.get('upnHide', false) && Date.now() - qAt > 55000) loadQueue(); }, 5000);
+setInterval(() => { if (!document.hidden && cur && !$('upn').hidden && !$('dock').hidden && Date.now() - qAt > 55000) loadQueue(); }, 5000);
 
 let arTok = 0, arCur = null;
 const normName = n => n.toLowerCase().replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
