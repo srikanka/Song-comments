@@ -1518,8 +1518,17 @@ $('arAdd').onclick = async () => {
     catch (e) { $('arMsg').textContent = e.message; break; }
   }
   $('arAdd').disabled = false; arBtn();
-  if (ok) $('arMsg').textContent = 'Added ' + ok + (ok === 1 ? ' song' : ' songs') + ' to your Spotify queue.';
+  const said = 'Added ' + ok + (ok === 1 ? ' song' : ' songs') + ' to your Spotify queue.';
+  if (ok) $('arMsg').textContent = said;
+  // All queued: go straight back to the song page (Kaj's ask). On an error the sheet stays open with the message.
+  if (ok && ok === cbs.length) { $('arClose').click(); qToast(said); }
 };
+function qToast(t) {
+  let el = $('qToast');
+  if (!el) { el = document.createElement('div'); el.id = 'qToast'; el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:9999;background:#1db954;color:#000;font-weight:600;padding:10px 16px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:90vw;text-align:center;transition:opacity .4s'; document.body.appendChild(el); }
+  el.textContent = t; el.style.opacity = '1'; el.hidden = false;
+  clearTimeout(qToast.t); qToast.t = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.hidden = true; }, 400); }, 2500);
+}
 $('arAll').onclick = () => { const open = [...$('ars').querySelectorAll('input:not(:disabled)')], all = open.every(c => c.checked); for (const c of open) c.checked = !all; arBtn(); };
 $('arClose').onclick = () => { arTok++; $('arSheet').hidden = true; };
 $('arSp').onclick = () => { const id = arCur?.id; if (!id) return; location.href = 'spotify:artist:' + id; setTimeout(() => { if (!document.hidden) location.href = 'https://open.spotify.com/artist/' + id; }, 1500); };
