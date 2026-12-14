@@ -32,12 +32,12 @@
  --onac:#0b0a0d;--onac2:#fff;--disp:'Plus Jakarta Sans',Inter,system-ui,sans-serif;--ui:Inter,system-ui,-apple-system,sans-serif}
 *{box-sizing:border-box;min-width:0;scrollbar-width:thin;scrollbar-color:rgb(255 255 255/.18) transparent}
 html{scroll-padding-top:124px}
-body{margin:0;min-height:100vh;color:var(--ink);font:15.5px/1.55 var(--ui);overflow-x:clip;-webkit-font-smoothing:antialiased;
+body{margin:0;min-height:100vh;color:var(--ink);font:17.5px/1.55 var(--ui);overflow-x:clip;-webkit-font-smoothing:antialiased;
  background:radial-gradient(80% 50% at 8% -4%,color-mix(in oklab,var(--ac) 32%,transparent),transparent 72%),radial-gradient(70% 50% at 106% 42%,color-mix(in oklab,var(--ac2) 24%,transparent),transparent 72%),var(--bg);background-attachment:fixed}
 ::selection{background:color-mix(in oklab,var(--ac) 55%,transparent);color:#fff}
 h1,h2,h3{font-family:var(--disp);font-weight:800;line-height:1.1;letter-spacing:-.018em;margin:0;text-wrap:balance}
 button,select,input{font:inherit;color:inherit}
-button{cursor:pointer;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;
+button{cursor:pointer;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:15.5px;font-weight:600;
  transition:background-color .25s,border-color .25s,color .25s,box-shadow .5s,transform .12s,filter .25s}
 button:hover:not(:disabled){background:var(--card2);border-color:var(--line2)}
 button:active:not(:disabled){transform:scale(.96)}
@@ -54,15 +54,15 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .bar{position:sticky;top:0;z-index:6;height:68px;display:flex;align-items:flex-end;gap:8px;padding:0 14px 10px 16px;border-bottom:1px solid var(--line);
  background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6)}
 .bar button{-webkit-app-region:no-drag;app-region:no-drag}
-.brand{font:800 16px/34px var(--disp);letter-spacing:-.015em;background:linear-gradient(90deg,var(--ink),var(--hi));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand{font:800 18px/34px var(--disp);letter-spacing:-.015em;background:linear-gradient(90deg,var(--ink),var(--hi));-webkit-background-clip:text;background-clip:text;color:transparent}
 body.docked .brand,body:not(.docked) .views{display:none}
 .sp{flex:1}
 .views{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgb(0 0 0/.28);border:1px solid var(--line)}
-.views button{min-height:30px;padding:0 14px;border:0;background:none;color:var(--ink2);font-size:13.5px}
+.views button{min-height:30px;padding:0 14px;border:0;background:none;color:var(--ink2);font-size:15px}
 .views button:hover:not(:disabled){background:rgb(255 255 255/.07);color:var(--ink)}
 .views button[aria-pressed=true],.views button[aria-pressed=true]:hover{background:var(--grad);color:var(--onac);box-shadow:0 3px 12px color-mix(in oklab,var(--ac) 40%,transparent)}
 .ico{width:36px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;background:rgb(0 0 0/.22)}
-@media (max-width:420px){.views button{padding:0 10px;font-size:13px}.bar{padding-left:12px;padding-right:10px}}
+@media (max-width:420px){.views button{padding:0 10px;font-size:14.5px}.bar{padding-left:12px;padding-right:10px}}
 
 /* first-run page outside the Mac app */
 .gate{padding:clamp(32px,7vw,60px) max(6vw,20px);max-width:640px}
@@ -83,79 +83,79 @@ body.docked main .now{display:none!important}
 .vid{display:grid;gap:8px;margin:0 16px 14px;padding:12px;border-radius:18px;background:rgb(0 0 0/.22);border:1px solid var(--line)}
 .vsel{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 4px 0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .vsel svg{width:22px;height:22px;flex:none;fill:var(--hi)}
-.vsel select{flex:1;min-width:0;min-height:40px;border:0;background:none;font-size:14.5px;font-weight:500;color:var(--ink);text-overflow:ellipsis;cursor:pointer;outline-offset:-2px}
+.vsel select{flex:1;min-width:0;min-height:40px;border:0;background:none;font-size:16px;font-weight:500;color:var(--ink);text-overflow:ellipsis;cursor:pointer;outline-offset:-2px}
 .vsel select option{background:var(--solid);color:var(--ink)}
 .vbtns{display:flex;gap:8px;align-items:center}
-#watch{flex:1;min-height:44px;font-size:15px;font-weight:700}
+#watch{flex:1;min-height:44px;font-size:17px;font-weight:700}
 #watch:disabled{background:var(--card);border-color:var(--line);color:var(--mute);box-shadow:none;opacity:1}
-.vbtns a{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.vbtns a{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
 .vbtns a:hover{color:var(--ink);border-color:var(--line2)}
-#findMore{min-height:32px;padding:0 4px;border:0;background:none;color:var(--hi);font-size:13px;font-weight:600;text-align:left;justify-self:start;line-height:1.3}
+#findMore{min-height:32px;padding:0 4px;border:0;background:none;color:var(--hi);font-size:14.5px;font-weight:600;text-align:left;justify-self:start;line-height:1.3}
 #findMore:hover:not(:disabled){background:none;text-decoration:underline}
-#watchNote{font-size:13px;color:var(--ink2);padding:0 4px}#watchNote:empty{display:none}
+#watchNote{font-size:14.5px;color:var(--ink2);padding:0 4px}#watchNote:empty{display:none}
 
 /* comment sorting and auto-scroll, pinned under the header */
 .tabs{position:sticky;top:68px;z-index:2;display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);
  background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6)}
 .seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgb(0 0 0/.26);border:1px solid var(--line)}
-.seg button{min-height:28px;padding:0 13px;border:0;background:none;color:var(--ink2);font-size:13px}
+.seg button{min-height:28px;padding:0 13px;border:0;background:none;color:var(--ink2);font-size:14.5px}
 .seg button[aria-pressed=true],.seg button[aria-pressed=true]:hover{background:rgb(255 255 255/.14);color:var(--ink)}
-.tabs #count{margin-left:auto;font-size:12.5px;color:var(--mute);white-space:nowrap}
-#auto{min-height:34px;padding:0 14px;font-size:13px}
+.tabs #count{margin-left:auto;font-size:14px;color:var(--mute);white-space:nowrap}
+#auto{min-height:34px;padding:0 14px;font-size:14.5px}
 #auto[aria-pressed=true]{background:var(--grad);border-color:transparent;color:var(--onac);box-shadow:0 4px 14px color-mix(in oklab,var(--ac) 35%,transparent)}
 
 /* comments */
 #list{list-style:none;margin:0;padding:6px 16px 8px}
 #list li{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px;padding:14px 0}
 #list li+li::before{content:'';position:absolute;left:46px;right:0;top:0;border-top:1px solid var(--line)}
-#list li.altnote{display:block;padding:10px 12px;margin:4px 0 6px;border-radius:12px;background:var(--card);font-size:13px;color:var(--ink2)}
+#list li.altnote{display:block;padding:10px 12px;margin:4px 0 6px;border-radius:12px;background:var(--card);font-size:14.5px;color:var(--ink2)}
 #list li.altnote::before{display:none}
-.av{grid-row:span 3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 var(--disp);color:#fff;
+.av{grid-row:span 3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 15.5px/1 var(--disp);color:#fff;
  background:linear-gradient(140deg,color-mix(in oklab,hsl(var(--h,200) 60% 60%) 42%,var(--ac)),color-mix(in oklab,hsl(var(--h,200) 55% 30%) 45%,var(--ac2)));box-shadow:inset 0 0 0 1px rgb(255 255 255/.12)}
-.ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13px;color:var(--mute);margin-bottom:2px}
-.ch b{color:var(--ink2);font-weight:600;font-size:13.5px}
-.ct{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:15.5px;line-height:1.55;color:var(--ink)}
-.ctr{margin:6px 0 0;padding:7px 11px 8px;border-left:2px solid color-mix(in oklab,var(--hi) 70%,transparent);border-radius:0 10px 10px 0;background:color-mix(in oklab,var(--ac) 10%,rgb(255 255 255/.03));font-size:14.5px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.ch{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:14.5px;color:var(--mute);margin-bottom:2px}
+.ch b{color:var(--ink2);font-weight:600;font-size:15px}
+.ct{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:17.5px;line-height:1.55;color:var(--ink)}
+.ctr{margin:6px 0 0;padding:7px 11px 8px;border-left:2px solid color-mix(in oklab,var(--hi) 70%,transparent);border-radius:0 10px 10px 0;background:color-mix(in oklab,var(--ac) 10%,rgb(255 255 255/.03));font-size:16px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 #list li>:not(.av){grid-column:2}
-.ctr span{display:block;font:700 11px/1.4 var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--hi);margin-bottom:2px}
-.cf{display:flex;align-items:center;gap:16px;margin-top:7px;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ctr span{display:block;font:700 12.5px/1.4 var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--hi);margin-bottom:2px}
+.cf{display:flex;align-items:center;gap:16px;margin-top:7px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .cf span{display:inline-flex;align-items:center;gap:5px}
 .cf svg{width:14px;height:14px;fill:color-mix(in oklab,var(--hi) 75%,transparent)}
-#msg{padding:16px 18px;color:var(--ink2);margin:0;font-size:14.5px}
+#msg{padding:16px 18px;color:var(--ink2);margin:0;font-size:16px}
 #msg:empty{display:none}
 #msg button{margin-top:12px}
 #more{display:block;margin:8px 16px 30px;width:calc(100% - 32px)}
 
 /* lyrics: big bold lines over the blurred cover; the line being sung fills in white as it goes */
 #lview{position:relative;padding:30px 22px 45vh;min-height:100vh}
-#lyr p{font:800 29px/1.24 var(--disp);letter-spacing:-.02em;color:rgb(255 255 255/.3);margin:0 0 24px;cursor:pointer;transform-origin:left center;transition:color .45s,transform .45s cubic-bezier(.2,.8,.2,1),filter .45s,opacity .45s;filter:blur(.6px)}
+#lyr p{font:800 30.5px/1.24 var(--disp);letter-spacing:-.02em;color:rgb(255 255 255/.3);margin:0 0 24px;cursor:pointer;transform-origin:left center;transition:color .45s,transform .45s cubic-bezier(.2,.8,.2,1),filter .45s,opacity .45s;filter:blur(.6px)}
 #lyr p:hover{color:rgb(255 255 255/.62);filter:none}
 #lyr p.past{color:rgb(255 255 255/.17)}
 #lyr p.soon{color:rgb(255 255 255/.52);filter:none}
 #lyr p.on{color:transparent;background:linear-gradient(90deg,#fff var(--p),rgb(255 255 255/.42) calc(var(--p) + 6%));-webkit-background-clip:text;background-clip:text;transform:scale(1.06);
  filter:drop-shadow(0 0 22px color-mix(in oklab,var(--ac) 60%,transparent));transition:--p .26s linear,transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
-#lyr p small.tr{display:block;font:600 17px/1.35 var(--ui);letter-spacing:0;color:color-mix(in oklab,var(--hi) 55%,transparent);margin-top:6px;-webkit-text-fill-color:currentColor}
+#lyr p small.tr{display:block;font:600 19px/1.35 var(--ui);letter-spacing:0;color:color-mix(in oklab,var(--hi) 55%,transparent);margin-top:6px;-webkit-text-fill-color:currentColor}
 #lyr p.on small.tr{color:var(--hi)}
-#lyr.plain p{font:600 20px/1.5 var(--ui);color:var(--ink);cursor:auto;filter:none;margin:0 0 6px}
-#lyr .note{font:500 15px/1.5 var(--ui);color:var(--ink2);opacity:1;cursor:auto;filter:none}
-.lsrc{font-size:12px;color:rgb(255 255 255/.45);margin-top:30px}
+#lyr.plain p{font:600 21px/1.5 var(--ui);color:var(--ink);cursor:auto;filter:none;margin:0 0 6px}
+#lyr .note{font:500 17px/1.5 var(--ui);color:var(--ink2);opacity:1;cursor:auto;filter:none}
+.lsrc{font-size:13.5px;color:rgb(255 255 255/.45);margin-top:30px}
 @media (prefers-reduced-motion:reduce){#lyr p.on{transform:none}}
 
 /* About */
 #aview{padding:6px 16px 30vh}
 .abh{display:flex;gap:16px;align-items:center;margin:6px 0 16px}
 .abh img{width:104px;height:104px;border-radius:14px;object-fit:cover;flex:none;box-shadow:0 12px 30px rgb(0 0 0/.45),0 0 0 1px rgb(255 255 255/.08);background:linear-gradient(135deg,var(--ac),var(--ac2))}
-.abh h2{font-size:25px}
-.abh p{margin:6px 0 0;color:var(--ink2);font-size:14.5px}
-#aview .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px;margin:0 0 18px;padding:16px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:14.5px}
+.abh h2{font-size:26.5px}
+.abh p{margin:6px 0 0;color:var(--ink2);font-size:16px}
+#aview .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 18px;margin:0 0 18px;padding:16px 18px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:16px}
 #aview .facts dt{color:var(--mute)}#aview .facts dd{margin:0;color:var(--ink);font-weight:500}
-#aview h3{font-size:19px;margin:26px 0 10px}
-#aview p{font-size:15.5px;line-height:1.6;margin:0 0 10px;color:var(--ink)}
+#aview h3{font-size:20px;margin:26px 0 10px}
+#aview p{font-size:17.5px;line-height:1.6;margin:0 0 10px;color:var(--ink)}
 .abart{display:flex;gap:14px;align-items:center;margin:26px 0 12px}
 .abart img{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px color-mix(in oklab,var(--hi) 60%,transparent),0 8px 20px rgb(0 0 0/.4)}
 .abart h3{margin:0!important}
-.abart p{margin:3px 0 0!important;color:var(--ink2)!important;font-size:14px!important}
-#aview .src{font-size:13px;margin:4px 0 0}
+.abart p{margin:3px 0 0!important;color:var(--ink2)!important;font-size:15.5px!important}
+#aview .src{font-size:14.5px;margin:4px 0 0}
 #aview .src a{color:var(--hi);font-weight:600;text-decoration:none}#aview .src a:hover{text-decoration:underline}
 #aview .note{color:var(--ink2)}
 
@@ -182,54 +182,54 @@ body[data-v=lyrics] #bgArt.on{opacity:.55}
 .dprog:hover i::after,.dprog.seeking i::after{opacity:1}
 
 .dq{display:block}
-.dqh{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:0 12px;border:0;border-radius:10px;background:rgb(255 255 255/.07);font-size:13px;font-weight:500;text-align:left}
+.dqh{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:0 12px;border:0;border-radius:10px;background:rgb(255 255 255/.07);font-size:14.5px;font-weight:500;text-align:left}
 .dqh:hover:not(:disabled){background:rgb(255 255 255/.11)}
-.dqh b{font:700 12.5px/1 var(--disp);color:var(--hi);flex:none}
+.dqh b{font:700 14px/1 var(--disp);color:var(--hi);flex:none}
 .dqh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
-.dqh small,.dqh i{font-style:normal;font-size:12px;color:var(--mute);flex:none}
+.dqh small,.dqh i{font-style:normal;font-size:13.5px;color:var(--mute);flex:none}
 .dqb{max-height:var(--qmax,40vh);overflow:auto;margin-top:6px;padding:2px 2px 4px;border-radius:12px;background:rgb(0 0 0/.18)}
 .dq.shut .dqb{display:none}
-.dqt{margin:8px 8px 2px;font:700 12px/1.4 var(--disp);color:var(--hi)}
+.dqt{margin:8px 8px 2px;font:700 13.5px/1.4 var(--disp);color:var(--hi)}
 #upnHist,#upnList{list-style:none;margin:0;padding:0}
-.dock #upnHist button{display:flex;gap:10px;align-items:baseline;width:100%;min-height:0;padding:7px 8px;border:0;border-radius:9px;background:none;font-size:13.5px;font-weight:400;text-align:left}
+.dock #upnHist button{display:flex;gap:10px;align-items:baseline;width:100%;min-height:0;padding:7px 8px;border:0;border-radius:9px;background:none;font-size:15px;font-weight:400;text-align:left}
 .dock #upnHist button:hover{background:rgb(255 255 255/.08)}
-#upnHist i{font-style:normal;color:var(--hi);width:1.4em;flex:none;text-align:right;font-size:11px}
+#upnHist i{font-style:normal;color:var(--hi);width:1.4em;flex:none;text-align:right;font-size:12.5px}
 #upnHist div,#upnList li div{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #upnHist small,#upnList li small{color:var(--mute)}
-#upnHist em,#upnList li em{font-style:normal;color:var(--mute);font-size:12px;flex:none;font-variant-numeric:tabular-nums}
-#upnList li{display:flex;gap:10px;align-items:baseline;padding:7px 8px;border-radius:9px;font-size:13.5px}
-#upnList li i{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;width:1.4em;flex:none;text-align:right;font-size:12px}
-.dock .dqm{display:block;width:calc(100% - 8px);min-height:32px;margin:6px 4px 2px;font-size:13px}
+#upnHist em,#upnList li em{font-style:normal;color:var(--mute);font-size:13.5px;flex:none;font-variant-numeric:tabular-nums}
+#upnList li{display:flex;gap:10px;align-items:baseline;padding:7px 8px;border-radius:9px;font-size:15px}
+#upnList li i{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums;width:1.4em;flex:none;text-align:right;font-size:13.5px}
+.dock .dqm{display:block;width:calc(100% - 8px);min-height:32px;margin:6px 4px 2px;font-size:14.5px}
 
 .dnow{display:flex;gap:13px;align-items:center}
 #dArt{width:58px;height:58px;border-radius:10px;object-fit:cover;flex:none;background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 10px 26px rgb(0 0 0/.5),0 0 0 1px rgb(255 255 255/.1)}
 .dmeta{display:flex;flex-direction:column;min-width:0;flex:1}
-#dSong{font:800 18.5px/1.22 var(--disp);letter-spacing:-.018em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;text-shadow:0 1px 12px rgb(0 0 0/.35)}
+#dSong{font:800 19.5px/1.22 var(--disp);letter-spacing:-.018em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;text-shadow:0 1px 12px rgb(0 0 0/.35)}
 #dSong .t2{font-weight:600;font-size:.78em;letter-spacing:-.005em;color:rgb(255 255 255/.62);margin-left:.45em}
-#dWho{font:500 14px/1.35 var(--ui);color:rgb(255 255 255/.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+#dWho{font:500 15.5px/1.35 var(--ui);color:rgb(255 255 255/.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 #dWho a{color:inherit;text-decoration:none;cursor:pointer}
 #dWho a:hover{color:#fff;text-decoration:underline;text-decoration-color:rgb(255 255 255/.4)}
 #dWho .sep{color:rgb(255 255 255/.4);margin:0 .4em}
-.dgen{font:600 12px/1.4 var(--ui);color:var(--hi);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dgen:empty{display:none}
-.dst{font-size:12px;color:var(--hi2);margin-top:2px}.dst:empty{display:none}
-.dtime{align-self:flex-start;margin-top:3px;flex:none;font:500 12px/1.4 var(--ui);color:rgb(255 255 255/.55);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dgen{font:600 13.5px/1.4 var(--ui);color:var(--hi);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dgen:empty{display:none}
+.dst{font-size:13.5px;color:var(--hi2);margin-top:2px}.dst:empty{display:none}
+.dtime{align-self:flex-start;margin-top:3px;flex:none;font:500 13.5px/1.4 var(--ui);color:rgb(255 255 255/.55);font-variant-numeric:tabular-nums;white-space:nowrap}
 
 .dinrow{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}.dinrow::-webkit-scrollbar{display:none}
-.din{display:flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:rgb(255 255 255/.55);white-space:nowrap;cursor:pointer}
+.din{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:rgb(255 255 255/.55);white-space:nowrap;cursor:pointer}
 .din span{flex:none}
 .din b{flex:none;font-weight:600;color:#fff;background:rgb(255 255 255/.1);border:1px solid rgb(255 255 255/.12);border-radius:999px;padding:3px 10px}
 .din b:hover{background:rgb(255 255 255/.16)}
-.chip{flex:none;min-height:26px;padding:0 11px;font-size:12.5px;font-weight:600}
+.chip{flex:none;min-height:26px;padding:0 11px;font-size:14px;font-weight:600}
 .chip.add{background:none;border:1px dashed rgb(255 255 255/.28);color:rgb(255 255 255/.8)}
 .chip.add:hover:not(:disabled){border-style:solid;color:#fff}
-.amsg{margin:0;font-size:13px;color:rgb(255 255 255/.75)}.amsg:empty{display:none}
+.amsg{margin:0;font-size:14.5px;color:rgb(255 255 255/.75)}.amsg:empty{display:none}
 
 /* the live lyric line (Kaj reads it the most) */
 .dlyr{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:66px;padding:11px 15px 12px;border-radius:16px;overflow:hidden;isolation:isolate;cursor:pointer;
  background:radial-gradient(130% 160% at 0% 0%,color-mix(in oklab,var(--ac) 46%,transparent),transparent 62%),radial-gradient(110% 160% at 100% 100%,color-mix(in oklab,var(--ac2) 42%,transparent),transparent 62%),rgb(10 8 12/.42);
  border:1px solid rgb(255 255 255/.09);box-shadow:inset 0 1px 0 rgb(255 255 255/.07),0 8px 24px rgb(0 0 0/.3)}
 .dlyr::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 90% at var(--gx,20%) 50%,rgb(255 255 255/.08),transparent 70%);transition:--gx .26s linear}
-#dCur{font:800 22.5px/1.24 var(--disp);letter-spacing:-.02em;text-wrap:balance;color:transparent;
+#dCur{font:800 24px/1.24 var(--disp);letter-spacing:-.02em;text-wrap:balance;color:transparent;
  background:linear-gradient(90deg,#fff var(--p),rgb(255 255 255/.5) calc(var(--p) + 7%));-webkit-background-clip:text;background-clip:text;
  filter:drop-shadow(0 0 16px color-mix(in oklab,var(--ac) 65%,transparent)) drop-shadow(0 1px 1px rgb(0 0 0/.5));transition:--p .26s linear}
 #dCur.in{animation:lyrIn .5s cubic-bezier(.2,.8,.2,1)}
@@ -238,8 +238,8 @@ body[data-v=lyrics] #bgArt.on{opacity:.55}
 @keyframes lyrIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 .dlyr.gap #dCur{animation:lyrPulse 1.6s ease-in-out infinite;--p:100%}
 @keyframes lyrPulse{50%{opacity:.45}}
-#dTr{font:600 15.5px/1.3 var(--ui);color:var(--hi);margin-top:5px;text-shadow:0 0 12px color-mix(in oklab,var(--ac) 55%,transparent)}#dTr:empty{display:none}
-#dNext{font:500 13px/1.3 var(--ui);color:rgb(255 255 255/.5);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dNext:empty{display:none}
+#dTr{font:600 17.5px/1.3 var(--ui);color:var(--hi);margin-top:5px;text-shadow:0 0 12px color-mix(in oklab,var(--ac) 55%,transparent)}#dTr:empty{display:none}
+#dNext{font:500 14.5px/1.3 var(--ui);color:rgb(255 255 255/.5);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dNext:empty{display:none}
 #dNext::before{content:'Next  ';color:rgb(255 255 255/.34);font-weight:700}
 #dTr:not(:empty)~#dNext{display:none}
 body[data-v=lyrics] .dlyr{display:none!important}
@@ -255,7 +255,7 @@ body[data-v=lyrics] .dlyr{display:none!important}
 .dctl .dpp svg{width:30px;height:30px}
 .dctl .dl{width:46px;height:46px;color:rgb(255 255 255/.82);gap:6px}
 .dctl .dl svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.dctl .dl .lbl{display:none;font-size:13.5px;font-weight:700}
+.dctl .dl .lbl{display:none;font-size:15px;font-weight:700}
 #dLike[aria-pressed=true]{background:var(--grad);color:var(--onac);box-shadow:0 6px 20px color-mix(in oklab,var(--ac) 40%,transparent)}
 #dLike[aria-pressed=true] svg{fill:currentColor}
 #dDis[aria-pressed=true]{display:flex;width:auto;padding:0 16px 0 13px;background:var(--grad2);color:var(--onac2);box-shadow:0 6px 20px color-mix(in oklab,var(--ac2) 40%,transparent)}
@@ -268,28 +268,28 @@ body.docked{padding-bottom:var(--dockH,320px)}
  background:radial-gradient(90% 40% at 0% 0%,color-mix(in oklab,var(--ac) 22%,transparent),transparent 70%),var(--bg)}
 .shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -16px 6px;padding:14px 16px 12px;
  background:color-mix(in oklab,var(--bg) 30%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
-.shead h2{font-size:25px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shead h2{font-size:26.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shead button{flex:none}
-.sheet h3{font:700 16.5px/1.3 var(--disp);letter-spacing:-.01em;margin:0 0 6px}
-.sheet p,.sheet li{color:var(--ink2);font-size:14.5px}
+.sheet h3{font:700 18.5px/1.3 var(--disp);letter-spacing:-.01em;margin:0 0 6px}
+.sheet p,.sheet li{color:var(--ink2);font-size:16px}
 .sheet p{margin:0 0 10px}
 .sheet ol{padding-left:20px;margin:6px 0 10px}
 .card{margin:0 0 14px;padding:16px 16px 6px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .irow{display:flex;gap:8px;align-items:center;margin:4px 0 10px}
 .irow input{flex:1}
-.sheet input:not([type=checkbox]){width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line2);background:rgb(0 0 0/.28);padding:0 14px;font-size:16px;color:var(--ink)}
+.sheet input:not([type=checkbox]){width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line2);background:rgb(0 0 0/.28);padding:0 14px;font-size:18px;color:var(--ink)}
 .sheet input:not([type=checkbox]):focus{outline:2px solid var(--hi);outline-offset:1px}
 .sheet input::placeholder{color:rgb(255 255 255/.32)}
-.sheet label{display:block;font-size:14px;color:var(--ink2);margin-top:4px}
+.sheet label{display:block;font-size:15.5px;color:var(--ink2);margin-top:4px}
 .sheet label b{color:var(--ink)}
-.sheet code{background:rgb(0 0 0/.3);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;color:var(--ink);font-size:13px}
+.sheet code{background:rgb(0 0 0/.3);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;color:var(--ink);font-size:14.5px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ok{color:var(--hi)!important}
-.sub{color:var(--ink2);font-size:14px;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:15.5px;margin:0 0 4px}
 
 #pls,#ars{list-style:none;margin:6px 0 0;padding:0 0 24px}
 #pls li,#ars li{border-radius:12px}
-#pls label,#ars label{display:flex;align-items:center;gap:13px;padding:9px 10px;min-height:52px;cursor:pointer;border-radius:12px;margin:0;font-size:15px;color:var(--ink)}
+#pls label,#ars label{display:flex;align-items:center;gap:13px;padding:9px 10px;min-height:52px;cursor:pointer;border-radius:12px;margin:0;font-size:17px;color:var(--ink)}
 #pls label:hover,#ars label:hover{background:rgb(255 255 255/.05)}
 #pls input,#ars input{-webkit-appearance:none;appearance:none;width:22px;height:22px;flex:none;margin:0;border-radius:7px;border:1.5px solid rgb(255 255 255/.34);background:rgb(255 255 255/.04);display:grid;place-items:center;cursor:pointer;transition:background .2s,border-color .2s}
 #pls input:checked,#ars input:checked{background:var(--grad);border-color:transparent}
@@ -297,7 +297,7 @@ body.docked{padding-bottom:var(--dockH,320px)}
 #pls input:disabled,#ars input:disabled{opacity:.35;cursor:default}
 #pls label b{flex:1;font-weight:500}
 #pls .gm label b{font-weight:600}
-#pls small{color:var(--mute);flex:none;font-size:12.5px}
+#pls small{color:var(--mute);flex:none;font-size:14px}
 #pls .in small{color:var(--hi);font-weight:600}
 #pls .chg small{color:var(--hi2);font-weight:700}
 #pls .chg.add small{color:var(--hi)}
@@ -307,22 +307,190 @@ body.docked{padding-bottom:var(--dockH,320px)}
 #ars label{flex:1;min-width:0}
 #ars label div{flex:1;min-width:0;display:flex;flex-direction:column}
 #ars label b{font-weight:600;color:var(--ink)}
-#ars small{color:var(--mute);font-size:12.5px}
+#ars small{color:var(--mute);font-size:14px}
 #ars .q small{color:var(--hi)}
-#ars li.lhd{display:block;margin:16px 0 4px;padding:0 10px;font:700 13px/1.4 var(--disp);color:var(--hi)}
+#ars li.lhd{display:block;margin:16px 0 4px;padding:0 10px;font:700 14.5px/1.4 var(--disp);color:var(--hi)}
 #ars li.lvh{cursor:pointer;color:var(--ink2);padding:10px;border-top:1px solid var(--line);border-radius:0}
 #ars li.lvh:hover{color:var(--ink)}
-#ars .rdis{flex:none;min-height:32px;padding:0 12px;font-size:12.5px;color:var(--ink2)}
+#ars .rdis{flex:none;min-height:32px;padding:0 12px;font-size:14px;color:var(--ink2)}
 #ars .rdis[aria-pressed=true]{color:var(--hi2);border-color:color-mix(in oklab,var(--hi2) 50%,transparent)}
 #arPick{margin:0 0 10px}
-#arPick button{min-height:34px;font-size:13.5px}
+#arPick button{min-height:34px;font-size:15px}
 #arPick button.on{background:var(--grad);border-color:transparent;color:var(--onac)}
-#arAll{min-height:34px;font-size:13px;margin:0 0 4px}
+#arAll{min-height:34px;font-size:14.5px;margin:0 0 4px}
 .pladd{position:sticky;bottom:-30px;padding:14px 0 24px;background:linear-gradient(180deg,transparent,var(--bg) 35%)}
-.pladd button{width:100%;min-height:48px;font-size:15.5px;font-weight:700}
+.pladd button{width:100%;min-height:48px;font-size:17.5px;font-weight:700}
 .pladd .rm{background:#fff;border-color:#fff;color:#0b0a0d}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* ---------- comments one at a time (the spotlight), replies, Did you know, More from this artist ---------- */
+.cmode button{display:inline-flex;align-items:center;gap:6px;padding:0 11px}
+.cmode svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#auto{white-space:nowrap}
+@media(max-width:560px){body[data-cm=list] .cmode span,body[data-cm=list] .tabs #count{display:none}body[data-cm=list] .cmode button{padding:0 10px}}
+@media(max-width:400px){.cmode span{display:none}.cmode button{padding:0 10px}}
+/* one by one: the row of switches scrolls away with the page, leaving room for the facts under the comment */
+body[data-cm=spot] .tabs{position:static}
+body[data-cm=spot] .cmode{margin-left:auto}
+body[data-cm=spot] #list,body[data-cm=spot] #more,body[data-cm=spot] #auto,body[data-cm=spot] .tabs #count,body[data-cm=list] #spot{display:none!important}
+body[data-cm=spot] #msg:not(:empty){margin:6px 16px 14px;padding:26px 22px;border-radius:24px;background:rgb(10 8 12/.3);border:1px solid rgb(255 255 255/.09);text-align:center;text-wrap:balance}
+.cmain{min-width:0}
+.side{display:grid;gap:14px;margin:0 16px 18px}
+body[data-cm=list] .side{display:none}
+@media(min-width:900px){
+ main{max-width:1160px}
+ #lview,#aview{max-width:780px;margin-inline:auto}
+ #cview{display:grid;grid-template-columns:minmax(0,1fr) min(400px,36vw);align-items:start}
+ #cview>.vid{grid-column:1/-1}
+ .side,body[data-cm=list] .side{display:grid;position:sticky;top:84px;margin:0 16px 18px 0}
+}
+
+.spot{position:relative;margin:6px 16px 14px;border-radius:24px;overflow:hidden;isolation:isolate;
+ background:radial-gradient(120% 120% at 0% 0%,color-mix(in oklab,var(--ac) 30%,transparent),transparent 60%),radial-gradient(100% 120% at 100% 100%,color-mix(in oklab,var(--ac2) 26%,transparent),transparent 62%),rgb(10 8 12/.38);
+ border:1px solid rgb(255 255 255/.09);box-shadow:inset 0 1px 0 rgb(255 255 255/.07),0 14px 40px rgb(0 0 0/.28)}
+.spot::before{content:'\201D';position:absolute;bottom:-122px;right:14px;z-index:-1;font:800 180px/1 var(--disp);color:transparent;background:var(--grad);-webkit-background-clip:text;background-clip:text;opacity:.15;pointer-events:none}
+.spw{position:relative;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.spc{padding:16px 18px 2px}
+.spc.in,.fc.in{animation:spIn .75s cubic-bezier(.2,.8,.2,1) both}
+.spc.in.back,.fc.in.back{animation-name:spInBack}
+.spc.out,.fc.out{position:absolute;inset:0 0 auto;animation:spOut .45s cubic-bezier(.4,0,.6,1) both;pointer-events:none}
+.spc.out.back,.fc.out.back{animation-name:spOutBack}
+@keyframes spIn{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes spInBack{from{opacity:0;transform:translateY(-18px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes spOut{to{opacity:0;transform:translateY(-14px) scale(.99);filter:blur(5px)}}
+@keyframes spOutBack{to{opacity:0;transform:translateY(14px) scale(.99);filter:blur(5px)}}
+.sph{display:flex;align-items:center;gap:11px;margin-bottom:10px;padding-right:126px}
+.sph .av{grid-row:auto;width:38px;height:38px;font-size:17px;flex:none}
+.sph>div{min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.sph b{font-size:15.5px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sph small{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.sph small span{display:inline-flex;align-items:center;gap:4px}
+.sph small .rr{color:var(--hi)}
+.sph svg{width:13px;height:13px;fill:color-mix(in oklab,var(--hi) 80%,transparent)}
+.sps,.spr{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+#spot,.side{overflow-anchor:none}
+.sps,.spr{--ft:0px;--fb:0px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--ft),#000 calc(100% - var(--fb)),transparent);mask-image:linear-gradient(to bottom,transparent,#000 var(--ft),#000 calc(100% - var(--fb)),transparent)}
+.sps::-webkit-scrollbar,.spr::-webkit-scrollbar{display:none}
+.sps{max-height:var(--spmax,320px);padding:2px 0 8px;transition:max-height .7s cubic-bezier(.2,.8,.2,1)}
+/* while the replies play, the comment shrinks to its first lines at the top and the replies scroll below it */
+.spc.thr .sps{max-height:var(--cth,88px);overflow:hidden}
+.spc.thr.cut .sps{-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.spr{max-height:calc(var(--spmax2,320px) - var(--cth,88px));padding-bottom:6px}
+.spt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:600 22px/1.45 var(--disp);letter-spacing:-.008em;color:var(--ink);text-wrap:pretty}
+.spt.xl{font-size:26px;line-height:1.34;letter-spacing:-.015em}
+.spt.long{font:500 19.5px/1.55 var(--ui)}
+.spctl{position:absolute;top:14px;right:12px;z-index:2;display:flex;align-items:center;gap:5px}
+.spft{display:flex;align-items:center;gap:10px;padding:0 14px 12px 18px;min-height:38px}
+.spb{width:36px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;flex:none;border-color:transparent;background:rgb(255 255 255/.08);color:var(--ink)}
+.spb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.spp,.spp:hover:not(:disabled){width:40px;height:40px;background:var(--grad);color:var(--onac);box-shadow:0 6px 18px color-mix(in oklab,var(--ac) 38%,transparent)}
+.spp:hover:not(:disabled){filter:brightness(1.08)}
+.spp svg{width:20px;height:20px;fill:currentColor;stroke:none}
+#spPos{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spPos.hold{color:var(--hi)}
+#spPace{flex:none;min-height:26px;margin-left:auto;padding:0 11px;font-size:13.5px;color:var(--ink2)}
+.spbar,.fbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgb(255 255 255/.06)}
+.spbar i,.fbar i{display:block;height:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--grad);box-shadow:0 0 12px color-mix(in oklab,var(--ac) 60%,transparent);transition:opacity .3s}
+.fbar i{background:var(--grad2);box-shadow:0 0 12px color-mix(in oklab,var(--ac2) 60%,transparent)}
+.spot.hold .spbar i,.fact.hold .fbar i{opacity:.4}
+.spsrc{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px;color:var(--mute)}
+.spsrc::before{content:'·';margin-right:8px}
+
+/* replies: under a comment in the list, and played one by one under the comment in the spotlight */
+.rbtn{min-height:26px;padding:0 10px 0 9px;border-color:transparent;background:color-mix(in oklab,var(--ac) 16%,rgb(255 255 255/.04));color:var(--hi);font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.rbtn::before{content:'';width:0;height:0;border:4px solid transparent;border-left:5.5px solid currentColor;margin-right:-3px;transition:transform .25s;transform-origin:25% 50%}
+.rbtn[aria-expanded=true]::before{transform:rotate(90deg)}
+.reps{grid-column:2;display:grid;gap:12px;margin:12px 0 2px;padding:2px 0 2px 14px;border-left:2px solid color-mix(in oklab,var(--hi) 42%,transparent);transition:border-color .4s}
+.spc .reps{display:block;margin:0 0 2px 2px;padding:0 0 0 14px}
+.spc .reps:not(:has(.rpw.on)){border-left-color:transparent}
+.spc .rpw{transition:grid-template-rows .6s cubic-bezier(.2,.8,.2,1),opacity .5s ease,margin-top .6s cubic-bezier(.2,.8,.2,1)}
+.spc .rpw.on{margin-top:12px}
+.rp{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:10px}
+.rp .av{width:26px;height:26px;font-size:13px}
+.rp .ch{font-size:14px}.rp .ch b{font-size:14.5px}
+.rp .ct{font-size:16px;line-height:1.5;color:var(--ink2)}
+.spc .rp .ct{font-size:18.5px;color:var(--ink)}
+.spr:not(:has(.rpw)){display:none}
+.rp .cf{margin-top:4px}
+.rp>:not(.av){grid-column:2}
+.rp .ctr{font-size:15px}
+.spc .sps>.ctr{margin-top:10px;font-size:17.5px}
+.mn{color:var(--hi);font-weight:600}
+.rpw{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .6s cubic-bezier(.2,.8,.2,1),opacity .5s ease}
+.rpw>.rp{overflow:hidden;min-height:0;transform:translateY(10px);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.rpw.on{grid-template-rows:1fr;opacity:1}
+.rpw.on>.rp{transform:none}
+.rmore{justify-self:start;min-height:28px;padding:0 2px;border:0;background:none;color:var(--hi);font-size:14.5px;font-weight:600}
+.rmore:hover:not(:disabled){background:none;text-decoration:underline;text-underline-offset:3px}
+.rnote{margin:0;font-size:14.5px;color:var(--mute)}
+
+/* Did you know */
+.fact,.top3{position:relative;border-radius:22px;overflow:hidden;isolation:isolate;background:linear-gradient(160deg,rgb(255 255 255/.075),rgb(255 255 255/.025));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgb(255 255 255/.06)}
+.fact::after{content:'';position:absolute;top:-90px;right:-70px;width:240px;height:240px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--ac2) 45%,transparent),transparent);pointer-events:none}
+.fhd{display:flex;align-items:center;gap:8px;padding:12px 10px 0 16px}
+.fic{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--grad2);color:var(--onac2);font-size:13.5px;box-shadow:0 4px 14px color-mix(in oklab,var(--ac2) 45%,transparent)}
+.fhd b{font:800 13.5px/1 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--hi2)}
+.fhd .spb{width:28px;height:28px;min-height:28px}.fhd .spb svg{width:15px;height:15px}
+#fPos{font-size:13.5px;color:var(--mute);font-variant-numeric:tabular-nums;min-width:3.4em;text-align:center}
+.fw{position:relative;transition:height .6s cubic-bezier(.2,.8,.2,1)}
+.fc{padding:8px 18px 16px}
+.fc p{margin:0;font:600 17.5px/1.5 var(--disp);letter-spacing:-.005em;color:var(--ink);text-wrap:pretty}
+.fc small{display:block;margin-top:8px;font-size:13.5px;color:var(--mute)}
+.fc small a{color:var(--mute);text-decoration:none}.fc small a:hover{color:var(--hi2);text-decoration:underline}
+.fc.fload p{font:500 16px/1.5 var(--ui);color:var(--mute)}
+.fc.fload.busy p{animation:skp 1.6s ease-in-out infinite}
+@keyframes skp{50%{opacity:.45}}
+
+/* More from this artist */
+.top3::after{content:'';position:absolute;bottom:-110px;left:-80px;width:260px;height:260px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in oklab,var(--ac) 34%,transparent),transparent);pointer-events:none}
+.thd{display:flex;align-items:center;gap:10px;padding:16px 14px 4px 18px}
+.thd>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.thd b{font:800 18.5px/1.2 var(--disp);letter-spacing:-.012em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thd small{font-size:14px;color:var(--mute)}.thd small:empty{display:none}
+#t3All{flex:none;min-height:34px;padding:0 14px;font-size:14.5px}
+.t3pick{display:flex;flex-wrap:wrap;gap:6px;padding:8px 18px 0}
+.t3pick button{min-height:28px;padding:0 11px;font-size:14px}
+.t3pick button.on{background:var(--grad);border-color:transparent;color:var(--onac)}
+#t3List{list-style:none;margin:0;padding:6px 8px 8px}
+#t3List li{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;transition:background .25s}
+#t3List li:hover{background:rgb(255 255 255/.05)}
+#t3List li.in{animation:spIn .65s cubic-bezier(.2,.8,.2,1) both}
+.t3n{flex:none;position:relative;width:46px;height:46px;border-radius:11px;overflow:hidden;display:grid;place-items:center;background:var(--grad2);color:var(--onac2);font:800 19px/1 var(--disp);box-shadow:0 6px 16px rgb(0 0 0/.25)}
+.t3n img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:fadeIn .5s ease both}
+@keyframes fadeIn{from{opacity:0}}
+.t3m{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.t3m b{font-weight:600;font-size:16px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t3m small{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t3q{flex:none;width:38px;height:38px;min-height:38px;padding:0;display:grid;place-items:center;border-color:transparent;background:color-mix(in oklab,var(--ac) 22%,rgb(255 255 255/.06));color:var(--hi)}
+.t3q svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.t3q:hover:not(:disabled){background:var(--grad);border-color:transparent;color:var(--onac)}
+.t3q.done,.t3q.done:disabled{background:var(--grad);color:var(--onac);opacity:1}
+#t3List li.sk{animation:skp 1.6s ease-in-out infinite}
+#t3List li.sk .t3n{background:rgb(255 255 255/.07);box-shadow:none}
+#t3List li.sk b,#t3List li.sk small{display:block;height:11px;border-radius:6px;background:rgb(255 255 255/.08)}
+#t3List li.sk b{width:58%;margin-bottom:8px}#t3List li.sk small{width:36%}
+.t3msg{margin:0;padding:2px 18px 16px;font-size:15px;color:var(--ink2)}.t3msg:empty{display:none}
+.t3msg button{margin-top:10px}
+.t3more{display:block;margin:-4px auto 12px;min-height:30px;padding:0 14px;border:0;background:none;color:var(--hi);font-size:14px}
+.t3more:hover:not(:disabled){background:rgb(255 255 255/.06)}
+/* The cover behind the page, stronger (Kaj, Dec 14): it fills the window and stays clear at the top. Text sits on
+   darker frosted cards, and comments, About and lyrics get a soft shadow, so everything stays readable. */
+#bgArt{height:100vh;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgb(0 0 0/.9) 45%,rgb(0 0 0/.5) 100%);mask-image:linear-gradient(180deg,#000 0%,rgb(0 0 0/.9) 45%,rgb(0 0 0/.5) 100%)}
+#bgArt.on{opacity:.92}
+/* bright covers get a little more shade (--shade and --shadeP come from the cover's brightness in artGlow) */
+#bgArt::before{content:'';position:absolute;inset:0;background:rgb(10 9 12);opacity:var(--shade,0);transition:opacity .9s}
+#bgArt::after{background:linear-gradient(180deg,rgb(10 9 12/.04) 0%,rgb(10 9 12/.22) 38%,color-mix(in oklab,var(--bg) 50%,transparent) 100%)}
+body[data-v=lyrics] #bgArt.on{opacity:.72}
+.spot{background:radial-gradient(120% 120% at 0% 0%,color-mix(in oklab,var(--ac) 30%,transparent),transparent 60%),radial-gradient(100% 120% at 100% 100%,color-mix(in oklab,var(--ac2) 26%,transparent),transparent 62%),color-mix(in srgb,rgb(10 8 12) calc(42% + var(--shadeP,0%)),transparent)}
+.fact,.top3{background:linear-gradient(160deg,rgb(255 255 255/.075),rgb(255 255 255/.025)),color-mix(in srgb,rgb(10 8 12) calc(40% + var(--shadeP,0%)),transparent)}
+.spot,.fact,.top3,.vid,#aview .facts{-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4)}
+.vid{background:color-mix(in srgb,rgb(10 8 12) calc(40% + var(--shadeP,0%)),transparent)}
+#aview .facts{background:color-mix(in srgb,rgb(10 8 12) calc(40% + var(--shadeP,0%)),transparent)}
+body[data-cm=list] #list{margin:4px 12px 12px;padding:0 14px;border-radius:22px;background:color-mix(in srgb,rgb(10 8 12) calc(50% + var(--shadeP,0%)),transparent);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);border:1px solid var(--line)}
+body[data-cm=list] #list li+li::before{left:46px;right:0}
+#list .ch,#list .ct,#list .cf,#aview h2,#aview h3,#aview p,#msg,.amsg{text-shadow:0 1px 3px rgb(0 0 0/.55)}
+#lyr p{text-shadow:0 2px 14px rgb(0 0 0/.35)}
+#lyr p.on{text-shadow:none;filter:drop-shadow(0 0 22px color-mix(in oklab,var(--ac) 60%,transparent)) drop-shadow(0 2px 8px rgb(0 0 0/.5))}
 /* ---------- phone adaptations ---------- */
 html{-webkit-text-size-adjust:100%;overflow-x:clip;scroll-padding-top:64px}
 body{padding-bottom:env(safe-area-inset-bottom)}
@@ -338,7 +506,7 @@ img{max-width:100%}
 /* a glass strip under the phone's status bar once the header has scrolled away */
 body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:7;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6)}
 .sheet{z-index:9}
-.vsel .yt{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 12px;border-left:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.vsel .yt{flex:none;align-self:stretch;display:flex;align-items:center;padding:0 12px;border-left:1px solid var(--line);font-size:14.5px;font-weight:600;color:var(--ink2);text-decoration:none;white-space:nowrap}
 .sheet{inset:0;padding-top:env(safe-area-inset-top);padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
 .pladd{bottom:calc(-30px - env(safe-area-inset-bottom));padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 .dock{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
@@ -346,18 +514,18 @@ body.docked{padding-bottom:calc(var(--dockH,320px) + 8px)}
 /* the block shown when nothing is loaded yet */
 .now{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center;padding:18px 16px}
 .art{width:88px;height:88px;border-radius:14px;object-fit:cover;background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 10px 26px rgb(0 0 0/.45)}
-.now h2{font-size:23px}
-.who{color:var(--ink2);margin-top:4px;font-size:15px}
-.gen{font-size:13px;color:var(--hi);margin-top:3px}.gen:empty{display:none}
-.st{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute);margin-top:8px}
+.now h2{font-size:24.5px}
+.who{color:var(--ink2);margin-top:4px;font-size:17px}
+.gen{font-size:14.5px;color:var(--hi);margin-top:3px}.gen:empty{display:none}
+.st{display:flex;align-items:center;gap:7px;font-size:14.5px;color:var(--mute);margin-top:8px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
 .dot.on{background:var(--hi);box-shadow:0 0 0 4px color-mix(in oklab,var(--ac) 25%,transparent)}
 /* sign-in page and the sign-in key hand-off */
 .gate{padding:calc(env(safe-area-inset-top) + 28px) 20px 40px}
 .gate h1{font-size:clamp(30px,8vw,40px);line-height:1.06;margin-bottom:14px}
-.gate code{background:rgb(0 0 0/.3);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;color:var(--ink);font-size:13px}
+.gate code{background:rgb(0 0 0/.3);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;color:var(--ink);font-size:14.5px}
 .field{display:block;margin:14px 0 6px;font-weight:600;color:var(--ink)}
-.gate input,.sheet textarea{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line2);background:rgb(0 0 0/.28);padding:0 14px;font-size:16px;color:var(--ink)}
+.gate input,.sheet textarea{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line2);background:rgb(0 0 0/.28);padding:0 14px;font-size:18px;color:var(--ink)}
 .sheet textarea{padding:10px 14px;min-height:110px;resize:vertical}
 .sheet input[type=file]{padding:10px 12px}
 .vbtns a{min-height:40px}
@@ -366,8 +534,18 @@ body.docked{padding-bottom:calc(var(--dockH,320px) + 8px)}
 /* Comments / Lyrics / About switch lives in the bottom bar on the phone (Kaj removed the top tabs) */
 body.docked .brand{display:block}
 .dock .views{display:flex;width:100%;max-width:760px;margin-inline:auto;padding:3px;background:rgb(0 0 0/.3)}
-.dock .views button{flex:1;min-height:34px;padding:0 6px;font-size:13.5px}
+.dock .views button{flex:1;min-height:34px;padding:0 6px;font-size:15px}
 body:not(.docked) .bar .views{display:none}
+/* phone: the one-by-one card and its side cards (touch sizes; touching the card holds it like the auto-scroll) */
+.spctl{top:12px;right:10px;gap:6px}
+.spb{width:40px;height:40px;min-height:40px}.spp{width:44px;height:44px;min-height:44px}
+.sph{padding-right:146px}
+#spPace{min-height:32px}
+.fhd .spb{width:36px;height:36px;min-height:36px}
+.t3q{width:42px;height:42px}
+.spt{font-size:21px}.spt.xl{font-size:24.5px}.spt.long{font-size:18.5px}
+.side{margin:0 12px 18px}
+.spot{margin-inline:12px}
 @media(min-width:700px){.gate{max-width:640px;margin:0 auto}}
 </style>
 </head>
@@ -418,14 +596,41 @@ body:not(.docked) .bar .views{display:none}
     <div class="vsel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><select id="vidSel"></select><a id="ytLink" href="https://www.youtube.com" class="yt" aria-label="Open this video on YouTube">YouTube ↗</a></div>
     <button id="findMore" hidden>Look for more videos of this song (uses 1 of today's searches)</button>
   </div>
+  <div class="cmain">
   <div class="tabs" id="tabs" hidden>
     <div class="seg"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div>
     <span id="count"></span>
     <button id="auto" aria-pressed="false">Auto-scroll</button>
+    <div class="seg cmode" id="cmode" role="group" aria-label="How comments are shown"><button data-m="spot" aria-pressed="true" title="One comment at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M8 10h8M8 14h5"/></svg><span>One by one</span></button><button data-m="list" aria-pressed="false" title="All the comments in a list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h11"/></svg><span>All</span></button></div>
   </div>
+  <section class="spot" id="spot" hidden aria-label="Comments, one at a time">
+      <div class="spctl">
+        <button id="spPrev" class="spb" aria-label="Previous comment" title="Previous comment (←)"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+        <button id="spPlay" class="spb spp" aria-label="Pause" title="Pause"></button>
+        <button id="spNext" class="spb" aria-label="Next comment" title="Next comment (→)"><svg viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
+      </div>
+      <div class="spw" id="spw"></div>
+      <div class="spft"><span id="spPos"></span><span class="spsrc" id="spSrc" hidden></span><button id="spPace" title="How long each comment stays up">Pace: Normal</button></div>
+      <div class="spbar" aria-hidden="true"><i id="spBar"></i></div>
+    </section>
   <ol id="list"></ol>
   <p id="msg"></p>
   <button id="more" hidden>Load more comments</button>
+  </div>
+  <aside class="side" id="side">
+    <section class="fact" id="facts" hidden aria-label="Did you know">
+      <div class="fhd"><span class="fic" aria-hidden="true">✦</span><b>Did you know</b><span class="sp"></span><button id="fPrev" class="spb" aria-label="Previous fact" title="Previous fact" disabled><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><small id="fPos"></small><button id="fNext" class="spb" aria-label="Next fact" title="Next fact" disabled><svg viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button></div>
+      <div class="fw" id="fw"></div>
+      <div class="fbar" aria-hidden="true"><i id="fBar"></i></div>
+    </section>
+    <section class="top3" id="top3" hidden aria-label="More from this artist">
+      <div class="thd"><div><b id="t3Title">More from this artist</b><small id="t3Sub"></small></div><button id="t3All" class="primary" hidden>Queue all 3</button></div>
+      <div class="t3pick" id="t3Pick" hidden></div>
+      <ol id="t3List"></ol>
+      <p class="t3msg" id="t3Msg"></p>
+      <button id="t3More" class="t3more" hidden>Show the next 3</button>
+    </section>
+   </aside>
   </div>
   <div id="aview" hidden></div>
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
@@ -529,6 +734,9 @@ const canEdit = () => /user-library-modify/.test(auth?.sc || '') && /playlist-mo
 
 /* ---------- song matching (same rules as the Mac app) ---------- */
 const dec = s => new DOMParser().parseFromString(s || '', 'text/html').documentElement.textContent;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sheetOpen = () => !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden;
+const getJSON = (url, sec = 10) => tfetch(url, sec * 1000);
 const norm = s => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ऀ-෿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const BAD = /lyric|lyrical|\baudio only\b|visuali[sz]er|slowed|reverb|\b8d\b|lo-?fi|sped up|speed ?up|karaoke|\bcover\b|1 hour|nightcore|bass boosted|mashup|fan ?made|\bamv\b|whatsapp|status/i;
 const VER = /acoustic|unplugged|\blive\b|session|remix|teaser|trailer|reaction|dance cover|shorts/i;
@@ -592,7 +800,7 @@ let cfg = LS.get('cfg', { apiKey: '', cid: '' });
 let auth = LS.get('auth', null);
 let cache = LS.get('cache', {});
 let cur = null, tok = 0, pos = { ms: 0, at: 0, playing: false, dur: 0 };
-const st = { vid: null, order: 'relevance', next: null, shown: 0 };
+const st = { vid: null, order: 'relevance', next: null, shown: 0, items: [] };
 const saveCfg = () => LS.set('cfg', cfg);
 let cacheT = null;
 const saveCache = () => { clearTimeout(cacheT); cacheT = setTimeout(() => LS.set('cache', cache), 500); };
@@ -763,6 +971,9 @@ function artGlow(u) {
       const lum = c => c.reduce((t, x, i) => { x /= 255; return t + [.2126, .7152, .0722][i] * (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); }, 0);
       st.setProperty('--onac', lum(sc(pick, 210).split(' ').map(Number)) > .19 ? '#0b0a0d' : '#fff'); st.setProperty('--onac2', lum(sc(far, 210).split(' ').map(Number)) > .19 ? '#0b0a0d' : '#fff');
       st.setProperty('--lc', sc(pick, 230)); st.setProperty('--lc2', sc(far, 230)); st.setProperty('--ac', 'rgb(' + sc(pick, 210) + ')'); st.setProperty('--ac2', 'rgb(' + sc(far, 210) + ')');
+      // how bright the cover is overall: brighter covers get more shade behind the text
+      const avg = px.reduce((t2, p) => t2 + lum([p.r, p.g, p.b]), 0) / px.length, sh = Math.max(0, Math.min(.38, (avg - .15) * .6));
+      st.setProperty('--shade', sh.toFixed(3)); st.setProperty('--shadeP', Math.round(sh * 60) + '%');
       const ac = sc(pick, 210).split(' ').map(Number), base = [10, 9, 12]; // phone status bar follows the album too (same mix as --bg)
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', 'rgb(' + ac.map((x, k) => Math.round(x * 0.11 + base[k] * 0.89)).join(',') + ')');
     } catch {}
@@ -798,14 +1009,15 @@ function setBgArt(u) {
 }
 function newSong(s) {
   if (cur?.uri && cur.uri !== s.uri) addHist(cur);
-  cur = { ...s };
+  cur = { ...s }; countPlay(cur); factsReset(cur); t3Reset(cur);
   if (s.art) artGlow(s.art); if (!cur.art || cur.art !== bgAt) { bgAt = cur.art; setBgArt(s.art); }
   $('song').textContent = s.name || 'Unknown song';
   $('who').textContent = [s.artist, s.album].filter(Boolean).join(' · ');
   if (s.art) $('art').src = s.art; else $('art').removeAttribute('src');
   setDSong(s.name || ''); showWho(s);
   if (s.art) $('dArt').src = s.art; else $('dArt').removeAttribute('src');
-  loadSong(); showActs(); showGenres(); lyr = null; $('lnow').hidden = true; $('dLyr').hidden = true; loadLyrics();
+  loadSong(); showActs(); showGenres(); lyr = null; lyrIx = null; $('lnow').hidden = true; $('dLyr').hidden = true;
+  { const s1 = cur; loadLyrics().catch(() => {}).finally(() => { if (cur === s1) lyricFactsDone(s1); }); setTimeout(() => { if (cur === s1) loadFacts(s1).catch(() => {}); }, 1500); }
   aboutFor = null; if (view === 'about') loadAbout();
   loadQueue();
 }
@@ -904,17 +1116,25 @@ async function mbCredits(name, artist) {
   return out;
 }
 const LANGS = { eng: 'English', tam: 'Tamil', hin: 'Hindi', kor: 'Korean', jpn: 'Japanese', spa: 'Spanish', fra: 'French', msa: 'Malay', tel: 'Telugu', mal: 'Malayalam', por: 'Portuguese', zho: 'Chinese', ara: 'Arabic', pan: 'Punjabi', urd: 'Urdu' };
+// Wikipedia and MusicBrainz about the playing song, kept 30 days; the About page and Did you know share it.
+const aboutP = {};
+function aboutData(s) {
+  const a = about[s.id];
+  if (a && Date.now() - a.at < 30 * 864e5) return Promise.resolve(a);
+  if (aboutP[s.id]) return aboutP[s.id];
+  const artist = s.anames?.[0] || s.artist;
+  return (aboutP[s.id] = (async () => {
+    const [song, art, cred] = await Promise.all([wpSong(s.name, artist).catch(() => null), wpArtist(artist).catch(() => null), mbCredits(s.name, artist).catch(() => null)]);
+    const pick = j => j && { t: j.title, x: j.extract, d: j.description || '', img: j.thumbnail?.source || '', url: j.content_urls?.mobile?.page || j.content_urls?.desktop?.page || '' };
+    const a = { at: Date.now(), song: pick(song), art: pick(art), cred };
+    about[s.id] = a; const ks = Object.keys(about); if (ks.length > 150) for (const k of ks.slice(0, ks.length - 150)) delete about[k]; LS.set('about', about);
+    return a;
+  })().finally(() => { delete aboutP[s.id]; }));
+}
 async function loadAbout() {
   const s = cur; if (!s) return; aboutFor = s.id;
   const el = $('aview'); el.innerHTML = '<p class="note">Looking up the song and artist…</p>';
-  let a = about[s.id];
-  if (!a || Date.now() - a.at > 30 * 864e5) {
-    const artist = s.anames?.[0] || s.artist;
-    const [song, art, cred] = await Promise.all([wpSong(s.name, artist).catch(() => null), wpArtist(artist).catch(() => null), mbCredits(s.name, artist).catch(() => null)]);
-    const pick = j => j && { t: j.title, x: j.extract, d: j.description || '', img: j.thumbnail?.source || '', url: j.content_urls?.mobile?.page || j.content_urls?.desktop?.page || '' };
-    a = { at: Date.now(), song: pick(song), art: pick(art), cred };
-    about[s.id] = a; const ks = Object.keys(about); if (ks.length > 150) for (const k of ks.slice(0, ks.length - 150)) delete about[k]; LS.set('about', about);
-  }
+  const a = await aboutData(s);
   if (cur !== s) return;
   renderAbout(s, a);
 }
@@ -947,7 +1167,7 @@ function renderAbout(s, a) {
 }
 
 /* ---------- synced lyrics (LRCLIB) ---------- */
-let view = LS.get('view', 'comments'), lyr = null, lyrOn = -1, userScroll = 0;
+let view = LS.get('view', 'comments'), lyr = null, lyrIx = null, lyrOn = -1, userScroll = 0;
 function setView(v) {
   view = v; LS.set('view', v); document.body.dataset.v = v;
   for (const b of $('views').children) b.setAttribute('aria-pressed', String(b.dataset.v === v));
@@ -972,6 +1192,7 @@ async function loadLyrics() {
   if (cur !== s) return;
   if (!j) return lnote('No lyrics found for this song.');
   if (j.instrumental) return lnote('Instrumental');
+  lyrIx = lyrIndex(j.syncedLyrics ? j.syncedLyrics.replace(/\[[\d:.]+\]/g, ' ') : j.plainLyrics || ''); lyricSweep();
   const el = $('lyr'); el.textContent = ''; $('lsrc').textContent = 'Lyrics from LRCLIB';
   if (j.syncedLyrics) {
     for (const ln of j.syncedLyrics.split('\n')) {
@@ -980,13 +1201,13 @@ async function loadLyrics() {
       const text = m[3] || '♪'; p.textContent = text; p.onclick = () => seek(t); el.append(p); lyr.lines.push({ t, p, text });
     }
     el.className = ''; tickLyrics(true);
-    translateLyrics(s, lyr.lines);
+    await translateLyrics(s, lyr.lines).catch(() => {});
   } else {
     el.className = 'plain';
     const pl = [];
     for (const ln of j.plainLyrics.split('\n')) { const p = document.createElement('p'); p.textContent = ln || ' '; el.append(p); pl.push({ p, text: ln }); }
     $('lsrc').textContent = 'Lyrics from LRCLIB (not synced for this song)';
-    translateLyrics(s, pl);
+    await translateLyrics(s, pl).catch(() => {});
   }
 }
 /* ---------- English translation (free, no key) ---------- */
@@ -1025,6 +1246,7 @@ function showCtr(p, r, text) {
   const d = document.createElement('p'); d.className = 'ctr';
   const tag = document.createElement('span'); tag.textContent = 'From ' + langName(r.lang);
   d.append(tag, document.createTextNode(r.t)); p.after(d);
+  spotCtr(p, r.t);
 }
 async function pumpCtr() {
   if (ctrBusy >= 3) return; ctrBusy++;
@@ -1128,7 +1350,7 @@ function msg(text, btn) {
   const m = $('msg'); m.textContent = text || '';
   if (btn) { const b = document.createElement('button'); b.className = 'primary'; b.textContent = btn.label; b.onclick = btn.fn; m.append(document.createElement('br'), b); }
 }
-function clearList() { $('list').textContent = ''; $('more').hidden = true; $('count').textContent = ''; st.shown = 0; }
+function clearList() { $('list').textContent = ''; $('more').hidden = true; $('count').textContent = ''; st.shown = 0; st.items = []; st.lyrN = 0; spotEmpty(); }
 function fillSelect(c, pick) {
   const sel = $('vidSel'); sel.textContent = '';
   if (!pick) { const o = document.createElement('option'); o.value = ''; o.textContent = 'Choose a video…'; o.disabled = true; sel.append(o); }
@@ -1193,7 +1415,7 @@ async function loadSong() {
   for (const id of ids.slice(0, 4)) {
     fillSelect(c, id);
     const r = await loadComments(id, true, t);
-    if (r === 'ok') { if (c.pick !== id) { c.pick = id; saveCache(); } toComments(t); return; }
+    if (r === 'ok') { if (c.pick !== id) { c.pick = id; saveCache(); } toComments(t); factsAdd(videoFacts(cur), cur); return; }
     if (r !== 'off') return;
   }
   msg('Comments are turned off on the top videos for this song. Pick another video above.');
@@ -1228,7 +1450,7 @@ showAuto();
 function autoTick(now) {
   requestAnimationFrame(autoTick);
   const dt = Math.min(0.1, (now - autoLast) / 1000); autoLast = now;
-  if (!autoSp || document.hidden || view !== 'comments' || $('app').hidden || !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden || !st.shown) { autoY = null; return; }
+  if (!autoSp || cmode !== 'list' || document.hidden || view !== 'comments' || $('app').hidden || sheetOpen() || !st.shown) { autoY = null; return; }
   if (Date.now() - userScroll < 4000) { autoY = null; return; }
   const max = document.documentElement.scrollHeight - innerHeight;
   if (scrollY >= max - 2) {
@@ -1246,7 +1468,9 @@ function toComments(t) {
   if (t !== tok || !cur || scrolledFor === cur.id || view !== 'comments' || !$('plSheet').hidden || !$('settings').hidden) return;
   scrolledFor = cur.id;
   if (Date.now() - userScroll < 3000) return;
-  const y = $('list').getBoundingClientRect().top + scrollY - $('tabs').offsetHeight - 2;
+  // wide screen: the switches row, so both columns start at the top; one by one: the comment card; the list: under the pinned switches
+  const wide = innerWidth >= 900, el = wide ? $('tabs') : $(cmode === 'spot' ? 'spot' : 'list');
+  const y = el.getBoundingClientRect().top + scrollY - (wide || cmode === 'spot' ? 10 + satH() : $('tabs').offsetHeight + 2);
   scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 /* ---------- backup comments when YouTube's daily quota is used up ----------
@@ -1279,10 +1503,10 @@ const altSearch = q => altTry(async sv => {
 });
 function altPage(sv, id, next) {
   if (sv.k === 'inv') return tfetch(sv.u + '/api/v1/comments/' + id + '?sort_by=' + (st.order === 'time' ? 'new' : 'top') + (next ? '&continuation=' + encodeURIComponent(next) : '')).then(j => ({
-    next: j.continuation || null, items: (j.comments || []).map(c => ({ a: c.author, w: c.publishedText || '', t: c.content || '', l: c.likeCount || 0, r: c.replies?.replyCount || 0 })) }));
+    next: j.continuation || null, items: (j.comments || []).map(c => ({ a: c.author, w: c.publishedText || '', t: c.content || '', l: c.likeCount || 0, r: c.replies?.replyCount || 0, src: 'inv', rtok: c.replies?.continuation || null })) }));
   return tfetch(sv.u + (next ? '/nextpage/comments/' + id + '?nextpage=' + encodeURIComponent(next) : '/comments/' + id)).then(j => {
     const tmp = document.createElement('div');
-    return { next: j.nextpage || null, items: (j.comments || []).map(c => { tmp.innerHTML = (c.commentText || '').replace(/<br\s*\/?>/g, '\n'); return { a: (c.author || '').replace(/^@?/, '@'), w: c.commentedTime || '', t: tmp.textContent, l: c.likeCount || 0, r: c.replyCount || 0 }; }) };
+    return { next: j.nextpage || null, items: (j.comments || []).map(c => { tmp.innerHTML = (c.commentText || '').replace(/<br\s*\/?>/g, '\n'); return { a: (c.author || '').replace(/^@?/, '@'), w: c.commentedTime || '', t: tmp.textContent, l: c.likeCount || 0, r: c.replyCount || 0, src: 'piped', rtok: c.repliesPage || null }; }) };
   });
 }
 async function altComments(id, fresh, t) {
@@ -1294,10 +1518,12 @@ async function altComments(id, fresh, t) {
     else pg = await altTry(async sv => { const r = await altPage(sv, id, null); if (!r.items.length) throw 0; st.altSv = sv; return r; });
   } catch { if (t === tok) msg('YouTube’s daily limit is used up, and the backup comment servers aren’t answering right now. Try again later, or after midnight Pacific time.'); return 'err'; }
   if (t !== tok || id !== st.vid) return 'stale';
-  if (fresh) { const n = document.createElement('li'); n.className = 'altnote'; n.textContent = 'From a backup server while YouTube’s daily limit is used up (' + new URL(st.altSv.u).host + ').'; $('list').append(n); }
-  for (const c of pg.items) addComment(c.a, c.w, c.t, c.l, c.r);
-  st.next = pg.next; $('more').hidden = !st.next; $('tabs').hidden = false; $('count').textContent = st.shown + ' shown';
-  msg(st.shown ? '' : 'No comments on this video yet.');
+  if (fresh) { const n = document.createElement('li'); n.className = 'altnote'; n.textContent = 'From a backup server while YouTube’s daily limit is used up (' + new URL(st.altSv.u).host + ').'; $('list').append(n); $('spSrc').textContent = 'via a backup server'; $('spSrc').title = n.textContent; $('spSrc').hidden = false; }
+  const from = st.items.length;
+  for (const c of pg.items) { c.sv = st.altSv; c.vid = id; addComment(c); }
+  st.next = pg.next; $('more').hidden = !st.next; $('tabs').hidden = false; showCount();
+  msg(st.shown ? '' : noCmMsg());
+  spotLoaded(from);
   return 'ok';
 }
 async function altLoadSong(t, od) {
@@ -1310,22 +1536,151 @@ async function altLoadSong(t, od) {
   $('ytLink').href = 'https://www.youtube.com/watch?v=' + id;
   if (await altComments(id, true, t) === 'ok') toComments(t);
 }
-function addComment(author, when, text, likes, replies) {
-  const li = document.createElement('li');
-  const h = document.createElement('div'); h.className = 'ch';
-  const b = document.createElement('b'); b.textContent = author || 'Someone';
-  const w = document.createElement('span'); w.textContent = when;
-  h.append(b, w);
-  const p = document.createElement('p'); p.className = 'ct'; p.textContent = text || '';
-  const f = document.createElement('div'); f.className = 'cf';
-  const l = document.createElement('span'); l.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2l-1.4-1.3C5.4 15.3 2 12.2 2 8.4 2 5.3 4.4 3 7.4 3c1.7 0 3.4.8 4.6 2.1C13.2 3.8 14.9 3 16.6 3 19.6 3 22 5.3 22 8.4c0 3.8-3.4 6.9-8.6 11.5z"/></svg>'; l.append(fmt(likes || 0)); f.append(l);
-  if (replies) { const r = document.createElement('span'); r.textContent = replies + (replies === 1 ? ' reply' : ' replies'); f.append(r); }
-  // a round initial in album-matched colours stands in for the commenter's picture (no extra downloads)
+// A comment is { a: author, w: when, t: text, l: likes, r: number of replies, src: 'yt' | 'inv' | 'piped' } plus where its
+// replies come from (tid: YouTube thread id; rtok: a backup server's replies page) and reps: the replies loaded so far.
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2l-1.4-1.3C5.4 15.3 2 12.2 2 8.4 2 5.3 4.4 3 7.4 3c1.7 0 3.4.8 4.6 2.1C13.2 3.8 14.9 3 16.6 3 19.6 3 22 5.3 22 8.4c0 3.8-3.4 6.9-8.6 11.5z"/></svg>';
+// a round initial in album-matched colours stands in for the commenter's picture (no extra downloads)
+function avatar(author) {
   const name = String(author || 'Someone'), av = document.createElement('span'); av.className = 'av'; av.setAttribute('aria-hidden', 'true');
   av.textContent = (name.replace(/^@/, '').match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
   let hh = 0; for (const ch of name) hh = (hh * 31 + ch.codePointAt(0)) % 360; av.style.setProperty('--h', hh);
-  li.append(av, h, p, f); $('list').append(li); st.shown++;
-  trComment(li, p, text);
+  return av;
+}
+// the text, with a reply's leading @name picked out
+function ctext(t, cls) {
+  const p = document.createElement('p'); p.className = cls;
+  const m = /^(@[^\s@]{2,40})(\s[\s\S]*)$/u.exec(t || '');
+  if (m) { const b = document.createElement('span'); b.className = 'mn'; b.textContent = m[1]; p.append(b, m[2]); } else p.textContent = t || '';
+  return p;
+}
+function cnode(c, reply) {
+  const el = document.createElement(reply ? 'div' : 'li'); if (reply) el.className = 'rp';
+  const h = document.createElement('div'); h.className = 'ch';
+  const b = document.createElement('b'); b.textContent = c.a || 'Someone';
+  const w = document.createElement('span'); w.textContent = c.w || '';
+  h.append(b, w);
+  const f = document.createElement('div'); f.className = 'cf';
+  const l = document.createElement('span'); l.innerHTML = HEART; l.append(fmt(c.l || 0)); l.title = 'Likes'; f.append(l);
+  const p = ctext(c.t, 'ct');
+  el.append(avatar(c.a), h, p, f);
+  return { el, f, p };
+}
+/* ---------- comments that are only the song's lyrics are skipped (Kaj, Dec 14) ---------- */
+// With the song's lyrics: a comment counts as lyrics when at least 60% of its word pairs are word pairs of the lyrics
+// (spellings folded, a letter off allowed in longer words). Without lyrics, or for a comment in another script, its shape
+// decides: 6+ short lines that aren't sentences, plus a "lyrics" heading, a repeated line, the song's title or 12+ lines.
+// Comments are checked as they arrive and again once the lyrics load.
+const LYR_MARK = /\blyrics?\b|வரிகள்|बोल|ਬੋਲ|సాహిత్యం|വരികൾ|ಸಾಹಿತ್ಯ/i;
+const CREDIT_RE = /^\s*(lyrics?|lyricist|song|singers?|sung by|music|composer|movie|film|album|starring|cast|director|label|written by)\b[^:\n]{0,24}[:\-–—]/i;
+const lyrTok = t => String(t || '').toLowerCase().normalize('NFC').replace(/['’`]/g, '').split(/[^\p{L}\p{M}\p{N}]+/u).filter(w => w && !/^\d+$/.test(w)).map(w => /^[a-z]+$/.test(w) ? fold(w) || w : w);
+const latinish = t => { const l = String(t || '').match(/\p{L}/gu) || []; return !l.length || l.filter(ch => /[a-z]/i.test(ch)).length / l.length > 0.6; };
+function lyrIndex(text) {
+  const w = lyrTok(text), voc = new Set(w), bi = new Set(), first = new Map();
+  for (let k = 1; k < w.length; k++) bi.add(w[k - 1] + ' ' + w[k]);
+  for (const v of voc) { if (!first.has(v[0])) first.set(v[0], []); first.get(v[0]).push(v); }
+  return { voc, bi, first, latin: latinish(text), n: w.length };
+}
+function lyrSame(ix, w) {
+  if (ix.voc.has(w)) return [w];
+  if (w.length < 5) return [];
+  return (ix.first.get(w[0]) || []).filter(v => Math.abs(v.length - w.length) <= 1 && lev(v, w) <= (w.length >= 8 ? 2 : 1));
+}
+function lyricShare(ix, t) {
+  const w = lyrTok(t); if (w.length < 3) return 0;
+  const m = w.map(x => lyrSame(ix, x)); let hit = 0;
+  for (let k = 1; k < w.length; k++) if (m[k - 1].some(a => m[k].some(b => ix.bi.has(a + ' ' + b)))) hit++;
+  return hit / (w.length - 1);
+}
+function lyricShape(t, title) {
+  const lines = String(t || '').split(/\n+/).map(x => x.trim()).filter(x => /\p{L}/u.test(x) && !CREDIT_RE.test(x));
+  if (lines.length < 6) return false;
+  const short = lines.filter(x => words(x) <= 8).length, sent = lines.filter(x => /[.?!]["”')]*$/.test(x)).length;
+  if (short < lines.length * 0.75 || sent > lines.length * 0.3) return false;
+  const norm = lines.map(x => lyrTok(x).join(' ')), rep = norm.length - new Set(norm).size, tw = lyrTok(coreTitle(title) || title).join(' ');
+  return LYR_MARK.test(t) || (rep >= 1 && lines.length >= 8) || (tw.length >= 4 && norm.some(x => x.includes(tw))) || lines.length >= 12;
+}
+function isLyricC(c) {
+  const t = String(c?.t || ''); if (words(t) < 3) return false;
+  if (lyrIx && lyrIx.n >= 12 && lyrIx.latin === latinish(t) && lyricShare(lyrIx, t) >= 0.6) return true;
+  return lyricShape(t, cur?.name || '');
+}
+function showCount() { $('count').textContent = st.shown + ' shown' + (st.lyrN ? ' · ' + st.lyrN + (st.lyrN === 1 ? ' lyrics post skipped' : ' lyrics posts skipped') : ''); }
+const noCmMsg = () => st.lyrN ? 'The comments so far are only the song’s lyrics, so they’re skipped.' : 'No comments on this video yet.';
+// once the lyrics arrive, comments already in the list that turn out to be lyrics are taken out
+function lyricSweep() {
+  const bad = new Set(st.items.filter(isLyricC)); if (!bad.size) return;
+  const was = spot.c, gone = !!was && bad.has(was), after = gone ? st.items.slice(spot.i + 1).find(c => !bad.has(c)) : null;
+  for (const c of bad) c.li?.remove();
+  st.items = st.items.filter(c => !bad.has(c)); st.shown = Math.max(0, st.shown - bad.size); st.lyrN = (st.lyrN || 0) + bad.size; showCount();
+  if (!st.items.length) { spotEmpty(); msg(noCmMsg()); return; }
+  if (gone) { if (cmode === 'spot') spotGo(after ? st.items.indexOf(after) : st.items.length); else { spot.c = null; spot.i = -1; } }
+  else if (was) { spot.i = st.items.indexOf(was); spotPos(); }
+}
+function addComment(c) {
+  if (isLyricC(c)) { st.lyrN = (st.lyrN || 0) + 1; return; }
+  st.items.push(c);
+  const { el: li, f, p } = cnode(c); c.li = li;
+  if (c.r) {
+    const rb = document.createElement('button'), lab = () => c.r + (c.r === 1 ? ' reply' : ' replies');
+    rb.className = 'rbtn'; rb.textContent = lab(); rb.setAttribute('aria-expanded', 'false');
+    let box = null;
+    rb.onclick = () => {
+      const open = rb.getAttribute('aria-expanded') !== 'true';
+      rb.setAttribute('aria-expanded', String(open)); rb.textContent = open ? 'Hide replies' : lab();
+      if (!box) { box = document.createElement('div'); box.className = 'reps'; li.append(box); }
+      box.hidden = !open;
+      if (open) showReps(c, box);
+    };
+    f.append(rb);
+  }
+  $('list').append(li); st.shown++;
+  trComment(li, p, c.t);
+}
+// Replies (Kaj's ask). YouTube sends up to 5 with each comment at no extra cost; the rest of a thread costs 1 unit of the
+// day's 10,000 (a search costs 100) and is only read when you open it. The backup servers send replies for free.
+const moreReplies = c => c.src === 'yt' ? !!c.tid && !c.rDone : !!c.rtok;
+function showReps(c, box) {
+  const draw = () => {
+    box.textContent = '';
+    for (const r of c.reps || []) { if (isLyricC(r)) continue; const n = cnode(r, true); box.append(n.el); trComment(n.el, n.p, r.t); }
+    const left = c.r - (c.reps || []).length;
+    if (left > 0 && moreReplies(c)) { const mb = document.createElement('button'); mb.className = 'rmore'; mb.textContent = 'Show ' + left + ((c.reps || []).length ? ' more' : '') + (left === 1 ? ' reply' : ' replies'); mb.onclick = load; box.append(mb); }
+  };
+  const load = async () => {
+    box.querySelector('.rmore')?.remove();
+    const n = document.createElement('p'); n.className = 'rnote'; n.textContent = 'Loading replies…'; box.append(n);
+    try { await fetchReps(c); draw(); }
+    catch (e) { n.textContent = 'Couldn’t load the replies. ' + (c.src === 'yt' ? errText(e) : 'The backup server didn’t answer.'); }
+  };
+  draw();
+  if (!c.rTried && (c.reps || []).length < c.r && moreReplies(c)) load();
+}
+const ytRep = s => ({ a: s.authorDisplayName, w: ago(s.publishedAt), t: s.textDisplay || s.textOriginal || '', l: s.likeCount || 0, at: Date.parse(s.publishedAt) || 0 });
+// Loads the next batch of a comment's replies into c.reps and returns the new ones.
+function fetchReps(c) {
+  if (c.rBusy) return c.rBusy;
+  c.rTried = true;
+  c.rBusy = (async () => {
+    let got = [];
+    if (c.src === 'yt') {
+      const p = { part: 'snippet', parentId: c.tid, maxResults: '100', textFormat: 'plainText' };
+      if (c.rpg) p.pageToken = c.rpg;
+      const j = await yt('comments', p);
+      got = (j.items || []).map(x => ytRep(x.snippet)); c.rpg = j.nextPageToken || null; c.rDone = !c.rpg;
+    } else if (c.src === 'inv') {
+      const j = await tfetch(c.sv.u + '/api/v1/comments/' + c.vid + '?continuation=' + encodeURIComponent(c.rtok));
+      got = (j.comments || []).map(x => ({ a: x.author, w: x.publishedText || '', t: x.content || '', l: x.likeCount || 0, at: (x.published || 0) * 1000 })); c.rtok = j.continuation || null;
+    } else {
+      const j = await tfetch(c.sv.u + '/nextpage/comments/' + c.vid + '?nextpage=' + encodeURIComponent(c.rtok));
+      got = (j.comments || []).map(x => ({ a: (x.author || '').replace(/^@?/, '@'), w: x.commentedTime || '', t: dec((x.commentText || '').replace(/<br\s*\/?>/g, '\n')), l: x.likeCount || 0, at: 0 })); c.rtok = j.nextpage || null;
+    }
+    const key = r => (r.a || '') + '|' + (r.t || '').slice(0, 80), seen = new Set((c.reps || []).map(key));
+    const add = got.filter(r => !seen.has(key(r)) && seen.add(key(r)));
+    if (c.src === 'yt') { add.sort((x, y) => x.at - y.at); c.reps = (c.reps || []).concat(add).sort((x, y) => x.at - y.at); }
+    else c.reps = (c.reps || []).concat(add);
+    return add;
+  })().finally(() => { c.rBusy = null; });
+  return c.rBusy;
 }
 async function loadComments(id, fresh, t = tok) {
   if (altMode()) return altComments(id, fresh, t);
@@ -1333,7 +1688,7 @@ async function loadComments(id, fresh, t = tok) {
   $('more').hidden = true; msg('Loading comments…');
   let j;
   try {
-    const p = { part: 'snippet', videoId: id, maxResults: '40', order: st.order, textFormat: 'plainText' };
+    const p = { part: 'snippet,replies', videoId: id, maxResults: '40', order: st.order, textFormat: 'plainText' };
     if (!fresh && st.next) p.pageToken = st.next;
     j = await yt('commentThreads', p);
   } catch (e) {
@@ -1343,13 +1698,226 @@ async function loadComments(id, fresh, t = tok) {
     msg(errText(e)); return 'err';
   }
   if (t !== tok || id !== st.vid) return 'stale';
-  for (const it of j.items || []) { const s = it.snippet.topLevelComment.snippet; addComment(s.authorDisplayName, ago(s.publishedAt), s.textDisplay || s.textOriginal, s.likeCount, it.snippet.totalReplyCount); }
+  if (fresh) $('spSrc').hidden = true;
+  const from = st.items.length;
+  for (const it of j.items || []) { const s = it.snippet.topLevelComment.snippet; addComment({ a: s.authorDisplayName, w: ago(s.publishedAt), t: s.textDisplay || s.textOriginal || '', l: s.likeCount || 0, r: it.snippet.totalReplyCount || 0, src: 'yt', tid: it.id || it.snippet.topLevelComment.id, reps: (it.replies?.comments || []).map(x => ytRep(x.snippet)).sort((x, y) => x.at - y.at) }); }
   st.next = j.nextPageToken || null;
   $('more').hidden = !st.next; $('tabs').hidden = false;
-  $('count').textContent = st.shown + ' shown';
-  msg(st.shown ? '' : 'No comments on this video yet.');
+  showCount();
+  msg(st.shown ? '' : noCmMsg());
+  spotLoaded(from);
   return 'ok';
 }
+/* ---------- comments one at a time (Kaj's ask, Dec 14): each stays up long enough to read it, then the next one fades in.
+   Well-liked replies play underneath. Touching the card holds it for a few seconds; swipe it for the next or previous one. ---------- */
+let cmode = 'spot', paceI = 1;
+const PACES = [['Relaxed', 1.35], ['Normal', 1], ['Quick', 0.72]];
+const spot = { i: -1, c: null, card: null, sc: null, rc: null, box: null, steps: [], k: 0, el: 0, done: 0, wait: 0, paused: false, touchAt: 0, userAt: 0, vis: false, more: false, shownR: new Set(), hold: '' };
+const words = t => (String(t || '').match(/\S+/g) || []).length;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// About 200 words a minute (a little slower than normal reading, since the music is playing) plus a moment to notice it.
+// Text in scripts without spaces between words is timed by its letters instead.
+function readMs(t, reply) {
+  const ms = (reply ? 1400 : 2200) + Math.max(words(t) * 300, [...String(t || '')].length * 45);
+  return Math.round(Math.min(60000, Math.max(reply ? 2600 : 3800, ms)) * PACES[paceI][1]);
+}
+function setCmode(m) {
+  cmode = m === 'list' ? 'list' : 'spot'; LS.set('cmode', cmode); document.body.dataset.cm = cmode;
+  for (const b of $('cmode').children) b.setAttribute('aria-pressed', String(b.dataset.m === cmode));
+  $('spot').hidden = !st.items.length;
+  if (cmode === 'spot' && !spot.c && st.items.length) spotGo(0);
+}
+for (const b of $('cmode').children) b.onclick = () => setCmode(b.dataset.m);
+document.body.dataset.cm = cmode;
+// Swaps in the next card: the old one drifts up and fades out, the new one rises in, and the box eases to its new height.
+function swapIn(w, el, back) {
+  const h0 = w.offsetHeight;
+  for (const o of [...w.children]) {
+    if (o.classList.contains('out')) { o.remove(); continue; }
+    o.classList.remove('in', 'back'); o.classList.add('out'); if (back) o.classList.add('back');
+    setTimeout(() => o.remove(), 480);
+  }
+  el.classList.add('in'); if (back) el.classList.add('back');
+  w.append(el);
+  if (!h0 || reduced()) return;
+  const h1 = el.offsetHeight;
+  if (Math.abs(h1 - h0) < 2) return;
+  w.style.height = h0 + 'px'; void w.offsetHeight; w.style.height = h1 + 'px';
+  clearTimeout(w._t); w._t = setTimeout(() => { w.style.height = ''; }, 640);
+}
+function spotEmpty() { spot.i = -1; spot.c = null; spot.steps = []; spot.more = false; spot.box = null; $('spw').textContent = ''; $('spw').style.height = ''; $('spot').hidden = true; }
+function spotLoaded(from) {
+  $('spot').hidden = !st.items.length;
+  if (!st.items.length || cmode !== 'spot') return;
+  if (!spot.c) spotGo(0);
+  else if (spot.more) { spot.more = false; spotGo(from); }
+  else spotPos();
+}
+function spotPos() {
+  const el = $('spPos');
+  el.classList.toggle('hold', spot.hold === 'hover');
+  el.textContent = spot.hold === 'hover' ? 'Paused while you read' : spot.i < 0 ? '' : (spot.i + 1) + ' of ' + st.items.length + (st.next ? '+' : '');
+}
+function spotGo(i, back) {
+  const n = st.items.length; if (!n) return spotEmpty();
+  if (i >= n) {
+    // after the last one: the next page while music is playing, otherwise back to the first
+    if (st.next && pos.playing && !moreBusy) {
+      spot.more = true; moreBusy = true; $('spPos').textContent = 'Loading more comments…';
+      loadComments(st.vid, false).then(r => { if (r !== 'ok' && spot.more) { spot.more = false; spotGo(0); } }).finally(() => { moreBusy = false; });
+      return;
+    }
+    if (spot.more) return;
+    i = 0;
+  }
+  i = Math.max(0, i);
+  const c = st.items[i];
+  Object.assign(spot, { i, c, k: 0, el: 0, done: 0, wait: 0, box: null, shownR: new Set() });
+  const card = document.createElement('div'); card.className = 'spc';
+  const hd = document.createElement('div'); hd.className = 'sph';
+  const nm = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small'), w = document.createElement('span'), lk = document.createElement('span');
+  b.textContent = c.a || 'Someone'; w.textContent = c.w || '';
+  lk.innerHTML = HEART; lk.append(fmt(c.l || 0)); lk.title = 'Likes'; sm.append(w, lk);
+  if (c.r) { const rr = document.createElement('span'); rr.className = 'rr'; rr.textContent = c.r + (c.r === 1 ? ' reply' : ' replies'); sm.append(rr); }
+  nm.append(b, sm); hd.append(avatar(c.a), nm);
+  const sc = document.createElement('div'); sc.className = 'sps';
+  const tx = ctext(c.t, 'spt'), len = [...String(c.t || '')].length;
+  if (words(c.t) <= 14 && len < 100) tx.classList.add('xl'); else if (len > 480) tx.classList.add('long');
+  sc.append(tx); card.append(hd, sc);
+  spot.card = card; spot.sc = sc; spot.rc = null; spot.steps = [{ node: tx, t: c.t, dur: readMs(c.t), box: sc }];
+  if (c.r) {
+    spot.rc = document.createElement('div'); spot.rc.className = 'spr';
+    spot.box = document.createElement('div'); spot.box.className = 'reps'; spot.rc.append(spot.box); card.append(spot.rc);
+    spotReps(c, goodReps(c));
+    if (!(c.reps || []).length && c.src !== 'yt' && moreReplies(c)) fetchReps(c).then(() => { if (spot.c === c) spotReps(c, goodReps(c)); }).catch(() => {});
+  }
+  for (const b of [sc, spot.rc]) { b?.addEventListener('touchmove', () => { spot.userAt = Date.now(); }, { passive: true }); b?.addEventListener('scroll', () => spFade(b), { passive: true }); }
+  swapIn($('spw'), card, back); trComment(card, tx, c.t);
+  // the next comment's replies are fetched ahead from the backup servers, so they're ready when it comes up
+  const nx = st.items[i + 1]; if (nx?.r && nx.src !== 'yt' && !nx.rTried && moreReplies(nx)) fetchReps(nx).catch(() => {});
+  spotPos(); spotBar();
+}
+// Replies worth showing (Kaj): the ones with plenty of likes (at least 5, and at least 1% of the comment's likes),
+// most-liked first, each one after the other. They're picked from the replies YouTube sends free with each comment
+// (up to 5), or from the backup server's first batch, so this costs nothing extra.
+const repNeed = c => Math.max(5, Math.round((c.l || 0) * 0.01));
+const goodReps = c => (c.reps || []).filter(r => (r.l || 0) >= repNeed(c) && !isLyricC(r)).sort((x, y) => (y.l || 0) - (x.l || 0));
+function spotReps(c, list) {
+  const box = spot.box, rc = spot.rc; if (!box) return;
+  for (const r of list) {
+    if (spot.shownR.has(r)) continue;
+    const wrap = document.createElement('div'); wrap.className = 'rpw';
+    const rn = cnode(r, true);
+    wrap.append(rn.el);
+    box.append(wrap); trComment(rn.el, rn.p, r.t);
+    spot.shownR.add(r);
+    spot.steps.push({ node: wrap, t: r.t, dur: readMs(r.t, true), rep: true, box: rc });
+  }
+}
+function spotBar() {
+  const tot = spot.steps.reduce((a, s) => a + s.dur, 0) || 1;
+  $('spBar').style.transform = 'scaleX(' + Math.min(1, (spot.done + spot.el) / tot).toFixed(4) + ')';
+}
+function spotHold() {
+  if (spot.paused) return 'user';
+  if (document.hidden || view !== 'comments' || $('app').hidden || sheetOpen() || !spot.vis) return 'away';
+  if (Date.now() - spot.touchAt < 4000) return 'hover';
+  const sel = getSelection(); if (sel && !sel.isCollapsed && $('spot').contains(sel.anchorNode)) return 'hover';
+  return '';
+}
+// Once the replies start, the comment keeps its first lines at the top of the card and the replies scroll under it.
+function spotThread() {
+  const card = spot.card; if (!card || card.classList.contains('thr')) return;
+  const h = spot.steps[0].node.offsetHeight;
+  card.style.setProperty('--cth', Math.min(88, h + 6) + 'px'); card.classList.toggle('cut', h > 88); card.classList.add('thr');
+  spot.sc.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+}
+// A comment's English line (it comes a moment later) adds to the time that comment stays up.
+function spotCtr(p, t) {
+  if (!spot.c || !spot.card?.contains(p)) return;
+  const k = spot.steps.findIndex(s => s.node === p || s.node.contains(p)), s = spot.steps[k];
+  if (k < spot.k) return;
+  s.dur += readMs(t) * 0.8;
+  if (s.node === p && p.nextElementSibling?.classList.contains('ctr')) s.end = p.nextElementSibling; // read on into it
+}
+// Soft top and bottom edges where a long comment or thread runs past the card.
+function spFade(b) {
+  if (!b) return;
+  const t = b.scrollTop > 2 ? 30 : 0, e = b.scrollTop + b.clientHeight < b.scrollHeight - 2 ? 34 : 0, f = t + '/' + e;
+  if (b._f !== f) { b._f = f; b.style.setProperty('--ft', t + 'px'); b.style.setProperty('--fb', e + 'px'); }
+}
+// Keeps the part being read in view when a long comment or thread doesn't fit in the card.
+function spotFollow(s) {
+  const sc = s.box; if (!sc || sc.scrollHeight <= sc.clientHeight + 2 || Date.now() - spot.userAt < 5000) return;
+  const n = s.node, top = n.offsetTop, h = (s.end ? s.end.offsetTop + s.end.offsetHeight : top + n.offsetHeight) - top, vh = sc.clientHeight;
+  let y = h + 24 <= vh ? top + h - vh + 16 : top - 12 + (h - vh + 36) * Math.min(1, Math.max(0, (spot.el / s.dur - 0.15) / 0.7));
+  y = Math.max(0, Math.min(sc.scrollHeight - vh, y));
+  const d = y - sc.scrollTop;
+  if (Math.abs(d) >= 1) sc.scrollTop += Math.sign(d) * Math.max(1, Math.abs(d) * 0.07);
+}
+let spLast = 0;
+function spotTick(now) {
+  requestAnimationFrame(spotTick);
+  const dt = Math.min(100, now - (spLast || now)); spLast = now;
+  factTick(dt);
+  if (cmode !== 'spot' || !spot.c) return;
+  const hold = spotHold();
+  if (hold !== spot.hold) { spot.hold = hold; $('spot').classList.toggle('hold', hold === 'hover' || hold === 'user'); spotPos(); }
+  if (hold) return;
+  const s = spot.steps[spot.k]; if (!s) return;
+  spot.el += dt; spotFollow(s); spFade(s.box);
+  if (spot.el >= s.dur) {
+    if (spot.k + 1 < spot.steps.length) { spot.done += s.dur; spot.el = 0; spot.k++; spot.steps[spot.k].node.classList.add('on'); spotThread(); }
+    else if (spot.c.rBusy && spot.wait < 4000) spot.wait += dt; // replies on their way from a backup server
+    else { spotGo(spot.i + 1); return; }
+  }
+  spotBar();
+}
+requestAnimationFrame(spotTick);
+function spotPlayBtn() { const b = $('spPlay'); b.innerHTML = '<svg viewBox="0 0 24 24">' + (spot.paused ? PLAY : PAUSE) + '</svg>'; b.title = b.ariaLabel = spot.paused ? 'Play: the next comment comes up on its own' : 'Pause on this comment'; }
+function showPace() { $('spPace').textContent = 'Pace: ' + PACES[paceI][0]; }
+$('spPlay').onclick = () => { spot.paused = !spot.paused; spotPlayBtn(); };
+$('spPrev').onclick = () => { if (spot.c) spotGo(Math.max(0, spot.i - 1), true); };
+$('spNext').onclick = () => { if (spot.c) spotGo(spot.i + 1); };
+$('spPace').onclick = () => { paceI = (paceI + 1) % PACES.length; LS.set('spPace', paceI); showPace(); for (const s of spot.steps) s.dur = readMs(s.t, s.rep); };
+// touching the card holds it (4 s after the last touch); a sideways swipe goes to the next or previous comment
+let swX = null, swY = 0;
+$('spot').addEventListener('touchstart', e => { spot.touchAt = Date.now(); const t = e.touches[0]; swX = e.touches.length === 1 && !e.target.closest('button') ? t.clientX : null; swY = t.clientY; }, { passive: true });
+$('spot').addEventListener('touchmove', () => { spot.touchAt = Date.now(); }, { passive: true });
+$('spot').addEventListener('touchend', e => {
+  spot.touchAt = Date.now(); if (swX == null || !spot.c) return;
+  const t = e.changedTouches[0], dx = t.clientX - swX, dy = t.clientY - swY; swX = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { spot.touchAt = 0; if (dx < 0) spotGo(spot.i + 1); else spotGo(Math.max(0, spot.i - 1), true); }
+}, { passive: true });
+addEventListener('keydown', e => {
+  if (cmode !== 'spot' || view !== 'comments' || !spot.c || sheetOpen() || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); spotGo(spot.i + 1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); spotGo(Math.max(0, spot.i - 1), true); }
+});
+// How much of a card shows between the top of the screen (under the status bar, and the pinned switches in the list) and the bar at the bottom.
+function onScreen(el, frac) {
+  if (!el || el.hidden || !el.offsetParent) return false;
+  const r = el.getBoundingClientRect(), top = satH() + (cmode === 'list' && !$('tabs').hidden ? $('tabs').offsetHeight : 0), bot = innerHeight - ($('dock').hidden ? 0 : $('dock').offsetHeight);
+  const vis = Math.min(r.bottom, bot) - Math.max(r.top, top);
+  return vis > 0 && vis >= Math.min(r.height, bot - top) * frac;
+}
+setInterval(() => { spot.vis = onScreen($('spot'), 0.4); fx.vis = onScreen($('facts'), 0.4); }, 400);
+// A long comment scrolls inside the card, which never reaches under the bar at the bottom.
+// On a narrow screen the comment's own text gets what's left after room for the facts card below it (at least 6 lines);
+// while replies play the card may grow over that room.
+function fitSpot() {
+  const wide = innerWidth >= 900, avail = innerHeight - satH() - (wide ? ($('tabs').offsetHeight || 50) : 0) - ($('dock').hidden ? 0 : $('dock').offsetHeight) - 20;
+  const big = Math.max(120, avail - 104), B = document.body.style;
+  B.setProperty('--spmax2', big + 'px');
+  B.setProperty('--spmax', (wide ? big : Math.max(Math.min(big, 168), avail - 104 - 158)) + 'px');
+}
+addEventListener('resize', fitSpot);
+
+
+// the phone's status bar height (the header isn't pinned here, so that's all that covers the top)
+const satP = document.createElement('div'); satP.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
+document.body.append(satP);
+function satH() { return satP.offsetHeight; }
 
 
 /* ---------- like, add to playlist, dislike ---------- */
@@ -1387,7 +1955,15 @@ let topSeen = true;
 // The bottom bar is always on screen while a song is playing, and the top block with the same details is hidden (Kaj, Dec 14).
 // With nothing playing the top block comes back to say so.
 function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden; $('dock').hidden = !show; document.body.classList.toggle('docked', show); }
-new ResizeObserver(() => { document.body.style.setProperty('--dockH', $('dock').offsetHeight + 'px'); }).observe($('dock'));
+new ResizeObserver(() => { document.body.style.setProperty('--dockH', $('dock').offsetHeight + 'px'); fitSpot(); }).observe($('dock'));
+// The comment card stays put while it grows or shrinks and what's under it moves. But once you've scrolled down to the
+// facts or top songs (the card's top is under the status bar), those stay put and the card moves instead.
+let spotH = 0;
+new ResizeObserver(() => {
+  const h = $('spot').offsetHeight, d = h - spotH; spotH = h;
+  if (!d || innerWidth >= 900 || cmode !== 'spot' || view !== 'comments') return;
+  if ($('spot').getBoundingClientRect().top < satH() + 4) scrollTo(0, scrollY + d);
+}).observe($('spot'));
 for (const id of ['acts', 'app']) new MutationObserver(dockUpdate).observe($(id), { attributes: true, attributeFilter: ['hidden'] });
 const dockObs = new IntersectionObserver(es => { for (const e of es) topSeen = e.intersectionRatio >= 0.99; dockUpdate(); }, { threshold: [0, 0.99, 1] });
 dockObs.observe($('who'));
@@ -1636,7 +2212,7 @@ function renderHist() {
   }
 }
 function renderQueue() {
-  renderHist();
+  renderHist(); t3Sync();
   const ol = $('upnList'); ol.textContent = '';
   const fmtD = ms => ms ? Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') : '';
   qItems.slice(0, qMore ? 20 : 5).forEach((t, k) => {
@@ -1685,37 +2261,65 @@ function likelyDup(t, owned) {
   }
   return best;
 }
-// An artist's releases are kept for 7 days and each release's song list for good (they don't change), on this
-// device, so opening the same artist again, or another artist on the same albums, asks Spotify for nothing.
+// An artist's releases (albums, singles and EPs, compilations; Spotify sends 10 at a time) are kept 7 days and each
+// release's songs for good, on this device, so opening the same artist again, or another artist on the same albums,
+// asks Spotify for nothing. Up to 300 releases are read (Dec 14, Kaj: only the newest 40 were read before, which for an
+// artist like Bob Marley are reissues and live albums of songs Kaj already had, so it said Kaj had them all).
+// Releases holding the artist's most popular songs (Deezer) are read first, live albums last. When Spotify asks to slow
+// down it waits and carries on; releases it still couldn't read are counted, so nothing claims you have everything.
 const keepNewest = (o, n) => { const k = Object.keys(o).sort((a, b) => o[b].at - o[a].at); for (const x of k.slice(n)) delete o[x]; };
-async function artistTracks(id) {
-  const now = Date.now(), ar = LS.get('arRel', {});
-  let rel = ar[id] && now - ar[id].at < 7 * 864e5 ? ar[id].rel : null;
-  if (!rel) {
-    rel = [];
-    for (let off = 0; off < 40; off += 10) {
-      const j = await sp('artists/' + id + '/albums?include_groups=album,single&limit=10&offset=' + off);
-      rel.push(...(j.items || []).map(a => ({ id: a.id, name: a.name, release_date: a.release_date, album_type: a.album_type })));
-      if (!j.next) break;
+const REL_MAX = 300, ALB_MAX = 900, ARREL_MAX = 40;
+async function spSlow(path, note) {
+  for (let k = 0; ; k++) {
+    try { return await sp(path); }
+    catch (e) {
+      if (!e.wait || e.wait > 65000 || k >= 2) throw e;
+      note?.('Spotify asked to slow down. Carrying on in ' + Math.ceil(e.wait / 1000) + ' s…');
+      await sleep(e.wait + 300);
     }
-    rel.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (a.album_type === 'album' ? -1 : 1));
-    ar[id] = { at: now, rel }; keepNewest(ar, 80); LS.set('arRel', ar);
   }
-  const alb = LS.get('albT2', {}), t = [];
-  let changed = false;
-  for (const a of rel) {
+}
+async function artistReleases(id, gentle, note) {
+  const now = Date.now(), ar = LS.get('arRel', {}), c = ar[id];
+  if (c?.v === 2 && now - c.at < 7 * 864e5) return c;
+  const rel = [];
+  for (let off = 0; off < REL_MAX; off += 10) {
+    if (off) { await sleep(gentle ? 400 : 100); note?.('Listing their releases… ' + rel.length); }
+    const j = await spSlow('artists/' + id + '/albums?include_groups=album,single,compilation&limit=10&offset=' + off, note);
+    for (const a of j?.items || []) if (a?.id) rel.push({ id: a.id, name: a.name || '', release_date: a.release_date || '', album_type: a.album_type || '', img: a.images?.[1]?.url || a.images?.[0]?.url || '' });
+    if (!j?.next) break;
+  }
+  rel.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (a.album_type === 'album' ? -1 : 1));
+  const e = { v: 2, at: now, rel, done: false }; ar[id] = e; keepNewest(ar, ARREL_MAX); LS.set('arRel', ar);
+  return e;
+}
+// Every song Spotify lists for one artist (or for several names of the same artist): { tracks, rel, missing }.
+// opt.budget caps how many new releases are read this time (the rest are read the next time).
+async function artistTracks(ids, opt = {}) {
+  const { gentle, note, prio, budget = Infinity } = opt, want = new Set(ids), seen = new Set(), rel = [];
+  for (const id of ids) for (const a of (await artistReleases(id, gentle, note)).rel) if (!seen.has(a.id)) { seen.add(a.id); rel.push(a); }
+  const rank = a => prio?.has(normName(a.name)) ? 0 : LIVE_RE.test(a.name) ? 3 : a.album_type === 'compilation' ? 2 : 1;
+  const order = rel.map((a, k) => [a, k]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(x => x[0]);
+  const alb = LS.get('albT2', {}), now = Date.now(), t = [], todo = order.filter(a => !alb[a.id]).length;
+  let fresh = 0, missing = 0, stop = false;
+  for (const a of order) {
     let tr = alb[a.id]?.t;
     if (!tr) {
+      if (stop || fresh >= budget) { missing++; continue; }
       try {
-        const j = await sp('albums/' + a.id + '/tracks?limit=50');
-        tr = (j.items || []).map(x => ({ uri: x.uri, name: x.name, d: x.duration_ms || 0, ar: (x.artists || []).map(r => r.id) }));
-        alb[a.id] = { at: now, t: tr }; changed = true;
-      } catch { continue; }
+        await sleep(gentle ? 350 : 80);
+        const j = await spSlow('albums/' + a.id + '/tracks?limit=50', note);
+        tr = (j?.items || []).map(x => ({ uri: x.uri, name: x.name, d: x.duration_ms || 0, ar: (x.artists || []).map(r => r.id) }));
+        alb[a.id] = { at: now, t: tr }; fresh++;
+        if (fresh % 25 === 0) { keepNewest(alb, ALB_MAX); LS.set('albT2', alb); }
+        if (todo > 8) note?.('Reading their releases… ' + fresh + ' of ' + todo);
+      } catch (e) { missing++; if (e.wait || e.code === 'slow') stop = true; continue; }
     }
-    for (const x of tr) if (x.ar.includes(id)) t.push({ uri: x.uri, name: x.name, d: x.d, n: normName(x.name), album: a.name, year: (a.release_date || '').slice(0, 4), single: a.album_type === 'single' });
+    for (const x of tr) if (x.ar.some(r => want.has(r))) t.push({ uri: x.uri, name: x.name, d: x.d, n: normName(x.name), album: a.name, year: (a.release_date || '').slice(0, 4), single: a.album_type === 'single', img: a.img || '' });
   }
-  if (changed) { keepNewest(alb, 400); LS.set('albT2', alb); }
-  return t;
+  if (fresh) { keepNewest(alb, ALB_MAX); LS.set('albT2', alb); }
+  if (!missing) { const ar = LS.get('arRel', {}); let ch = false; for (const id of ids) if (ar[id] && !ar[id].done) { ar[id].done = true; ch = true; } if (ch) LS.set('arRel', ar); }
+  return { tracks: t, rel: rel.length, missing };
 }
 const dz = path => new Promise((res, rej) => { // Deezer's public API, by JSONP (it sends no CORS headers)
   const cb = 'dzcb' + Date.now() + Math.floor(Math.random() * 1e6), sc = document.createElement('script');
@@ -1732,8 +2336,8 @@ async function popRanks(name) {
   const n0 = normName(name || ''); if (!n0) return {};
   const src = cfg.lfKey ? 'lf' : 'dz', k = src + ':' + n0;
   const all = LS.get('dzRank', {}), c = all[k];
-  if (c && Date.now() - c.at < 7 * 864e5) return c.r;
-  const r = {};
+  if (c && (src === 'lf' || c.al) && Date.now() - c.at < 7 * 864e5) return c.r;
+  const r = {}, al = [];
   if (src === 'lf') {
     const j = await lfm('method=artist.gettoptracks&autocorrect=1&limit=500&artist=' + encodeURIComponent(name));
     for (const t of j?.toptracks?.track || []) { const n = normName(t.name || ''); const v = +t.listeners || +t.playcount || 0; if (n) r[n] = Math.max(r[n] || 0, v); }
@@ -1742,13 +2346,79 @@ async function popRanks(name) {
     const a = (sr?.data || []).find(x => normName(x.name || '') === n0) || (sr?.data || [])[0];
     if (a?.id) {
       const j = await dz('artist/' + a.id + '/top?limit=100');
-      for (const t of j?.data || []) { const n = normName(t.title_short || t.title || ''); if (n) r[n] = Math.max(r[n] || 0, t.rank || 0); }
+      for (const t of j?.data || []) { const n = normName(t.title_short || t.title || ''); if (n) r[n] = Math.max(r[n] || 0, t.rank || 0); const an = normName(t.album?.title || ''); if (an && !al.includes(an) && al.length < 40) al.push(an); }
     }
   }
-  all[k] = { at: Date.now(), r }; keepNewest(all, 80); LS.set('dzRank', all);
+  all[k] = { at: Date.now(), r, al }; keepNewest(all, 80); LS.set('dzRank', all);
   return r;
 }
+// the albums holding the artist's most popular songs on Deezer (read first from Spotify)
+const popAlbums = name => LS.get('dzRank', {})[(cfg.lfKey ? 'lf' : 'dz') + ':' + normName(name || '')]?.al || [];
 const LIVE_RE = /\blive\b|unplugged|in concert|concert version|en vivo|ao vivo/i;
+// "Bob Marley & The Wailers" holds most of Bob Marley's songs on Spotify, but some sit under "Bob Marley" alone (the same
+// goes for other "X & The Y" names), so the artist's other name, found with one search (kept 30 days), is read as well.
+const bandCore = n => normName(String(n || '').replace(/\s+(?:&|and|\+)\s+the\s+.*$/i, ''));
+async function artistAlias(id, name) {
+  const core = bandCore(name); if (!core || core.split(' ').length < 2) return [];
+  const all = LS.get('arAlias', {}), c = all[id]; if (c && Date.now() - c.at < 30 * 864e5) return c.ids;
+  let ids;
+  try {
+    const j = await spSlow('search?type=artist&limit=10&q=' + encodeURIComponent(core));
+    ids = (j?.artists?.items || []).filter(a => a?.id && a.id !== id && bandCore(a.name) === core).slice(0, 2).map(a => ({ id: a.id, name: a.name }));
+  } catch { return []; }
+  all[id] = { at: Date.now(), ids }; keepNewest(all, 120); LS.set('arAlias', all);
+  return ids;
+}
+// An artist's songs that aren't in any of your playlists: most popular first (Deezer, or YouTube views for Tamil, Hindi and
+// Punjabi), live recordings marked, likely duplicates marked. Used by the artist list and by "More from this artist".
+// opt.gentle spaces out a new artist's Spotify requests; opt.noApi never spends YouTube searches (free servers only).
+async function artistSongs(s, i, opt = {}) {
+  const id = s.aids[i], aname = s.anames?.[i] || s.artist, stale = opt.stale || (() => false);
+  const rankP = popRanks(aname).catch(() => null);
+  const alias = await artistAlias(id, aname).catch(() => []);
+  await Promise.race([rankP, sleep(6000)]); // the releases holding their most popular songs are read first
+  if (stale()) return null;
+  const [res, list] = await Promise.all([artistTracks([id, ...alias.map(a => a.id)], { gentle: opt.gentle, note: opt.onStep, prio: new Set(popAlbums(aname)), budget: opt.budget }), playlists(1800000)]);
+  const tracks = res.tracks;
+  const mine = new Set(), disl = new Set(); const queue = list.filter(p => !MIXES.test(p.name));
+  const plOf = new Map(); // song -> language of a playlist holding it (from the playlist's name)
+  const worker = async () => { while (queue.length) { const p = queue.shift(); try { const lg = langOf(p.name); for (const u of await itemsOf(p)) { mine.add(u); if (p.name === 'Disliked') disl.add(u); if (lg && !plOf.has(u)) plOf.set(u, lg); } } catch {} } };
+  await Promise.all([worker(), worker(), worker()]);
+  if (stale()) return null;
+  const have = new Set(tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => t.n));
+  const haveN = new Set(tracks.filter(t => mine.has(t.uri) && !disl.has(t.uri)).map(t => t.n)).size;
+  if (s.name) have.add(normName(s.name));
+  // Live recordings go last, so a studio version takes the song's place and the live ones are listed apart (Kaj rarely queues them).
+  const isLive = t => LIVE_RE.test(t.name) || LIVE_RE.test(t.album);
+  const seen = new Set(), out = [];
+  for (const t of [...tracks.filter(t => !isLive(t)), ...tracks.filter(isLive)]) { if (have.has(t.n) || seen.has(t.n)) continue; seen.add(t.n); out.push({ ...t, live: isLive(t) }); }
+  const owned = tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => ({ name: t.name, d: t.d, f: fold(t.n) }));
+  if (s.name && !owned.some(o => o.f === fold(normName(s.name)))) owned.push({ name: s.name, d: pos.dur || 0, f: fold(normName(s.name)) });
+  for (const t of out) t.dup = likelyDup(t, owned);
+  // language: named in the song or album title, or written in that script, or the album has a song you keep in a
+  // Tamil/Hindi/... playlist. Tamil first, then the other languages (most songs first), then "not sure".
+  const albLang = {};
+  for (const t of tracks) { const lg = plOf.get(t.uri); if (lg && !albLang[t.album]) albLang[t.album] = lg; }
+  for (const t of out) t.lang = langOf(t.name + ' ' + t.album) || albLang[t.album] || '';
+  // most popular first (Deezer's ranking); songs it doesn't rank follow, newest first as before
+  const ranks = await rankP;
+  if (stale()) return null;
+  if (ranks) {
+    const order = Object.entries(ranks).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const rk = n => { const i = order.indexOf(n); return i < 0 ? 1e9 : i; };
+    out.forEach((t, k) => { t.pop = rk(t.n); t.k = k; });
+    out.sort((a, b) => a.pop - b.pop || a.k - b.k);
+  }
+  const langs = [...new Set(out.map(t => t.lang).filter(Boolean))];
+  // Tamil/Hindi/Punjabi songs (and "not sure" ones of an artist who sings in those) are ranked by YouTube views
+  const indian = langs.some(l => YT_LANGS.includes(l)) || Object.values(albLang).some(l => YT_LANGS.includes(l));
+  const ytGroup = t => YT_LANGS.includes(t.lang) || (!t.lang && indian);
+  let vids = [];
+  if (indian && out.some(ytGroup)) { opt.onStep?.('Checking YouTube views…'); vids = await ytVideos(aname, opt.noApi).catch(() => []); if (stale()) return null; }
+  out.forEach((t, k) => { t.y = ytGroup(t) ? ytViews(t, vids) : 0; t.k3 = k; });
+  if (vids.length) out.sort((a, b) => (ytGroup(a) && ytGroup(b) ? b.y - a.y : 0) || a.k3 - b.k3);
+  return { out, langs, haveN, vids, ranks, ytGroup, ranked: out.some(t => t.y > 0 || (t.pop ?? 1e9) < 1e9), nRel: res.rel, missing: res.missing, alias, nSongs: new Set(tracks.map(t => t.n)).size };
+}
 async function openArtist(i = 0) {
   const s = cur; if (!s?.aids?.length) return;
   if (!canEdit()) { need(); return; }
@@ -1758,44 +2428,9 @@ async function openArtist(i = 0) {
   s.aids.slice(0, 4).forEach((a, k) => { const b = document.createElement('button'); b.textContent = s.anames?.[k] || 'Artist ' + (k + 1); b.className = k === i ? 'on' : ''; b.onclick = () => openArtist(k); pk.append(b); });
   $('arMsg').textContent = 'Looking through their songs and your playlists…';
   try {
-    const rankP = popRanks(s.anames?.[i] || s.artist).catch(() => null);
-    const [tracks, list] = await Promise.all([artistTracks(id), playlists(1800000)]);
-    const mine = new Set(); const pls = list.filter(p => !MIXES.test(p.name)), queue = pls.slice();
-    const plOf = new Map(); // song -> language of a playlist holding it (from the playlist's name)
-    const worker = async () => { while (queue.length) { const p = queue.shift(); try { const lg = langOf(p.name); for (const u of await itemsOf(p)) { mine.add(u); if (lg && !plOf.has(u)) plOf.set(u, lg); } } catch {} } };
-    await Promise.all([worker(), worker(), worker()]);
-    if (my !== arTok) return;
-    const have = new Set(tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => t.n));
-    if (s.name) have.add(normName(s.name));
-    const seen = new Set(), out = [];
-    // Live recordings go last, so a studio version takes the song's place and the live ones are listed apart (Kaj rarely queues them).
-    const isLive = t => LIVE_RE.test(t.name) || LIVE_RE.test(t.album);
-    for (const t of [...tracks.filter(t => !isLive(t)), ...tracks.filter(isLive)]) { if (have.has(t.n) || seen.has(t.n)) continue; seen.add(t.n); t.live = isLive(t); out.push(t); }
-    const owned = tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => ({ name: t.name, d: t.d, f: fold(t.n) }));
-    if (s.name && !owned.some(o => o.f === fold(normName(s.name)))) owned.push({ name: s.name, d: pos.dur || 0, f: fold(normName(s.name)) });
-    for (const t of out) t.dup = likelyDup(t, owned);
-    // language: named in the song or album title, or written in that script, or the album has a song you keep in a
-    // Tamil/Hindi/... playlist. Tamil first, then the other languages (most songs first), then "not sure".
-    const albLang = {};
-    for (const t of tracks) { const lg = plOf.get(t.uri); if (lg && !albLang[t.album]) albLang[t.album] = lg; }
-    for (const t of out) t.lang = langOf(t.name + ' ' + t.album) || albLang[t.album] || '';
-    // most popular first (Deezer's ranking); songs it doesn't rank follow, newest first as before
-    const ranks = await rankP;
-    if (my !== arTok) return;
-    if (ranks) {
-      const order = Object.entries(ranks).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-      const pos = n => { const i = order.indexOf(n); return i < 0 ? 1e9 : i; };
-      out.forEach((t, k) => { t.pop = pos(t.n); t.k = k; });
-      out.sort((a, b) => a.pop - b.pop || a.k - b.k);
-    }
-    const langs = [...new Set(out.map(t => t.lang).filter(Boolean))];
-    // Tamil/Hindi/Punjabi songs (and "not sure" ones of an artist who sings in those) are ranked by YouTube views
-    const indian = langs.some(l => YT_LANGS.includes(l)) || Object.values(albLang).some(l => YT_LANGS.includes(l));
-    const ytGroup = t => YT_LANGS.includes(t.lang) || (!t.lang && indian);
-    let vids = [];
-    if (indian && out.some(ytGroup)) { $('arMsg').textContent = 'Checking YouTube views…'; vids = await ytVideos(s.anames?.[i] || s.artist).catch(() => []); if (my !== arTok) return; }
-    out.forEach((t, k) => { t.y = ytGroup(t) ? ytViews(t, vids) : 0; t.k3 = k; });
-    if (vids.length) out.sort((a, b) => (ytGroup(a) && ytGroup(b) ? b.y - a.y : 0) || a.k3 - b.k3);
+    const r = await artistSongs(s, i, { stale: () => my !== arTok, onStep: t => { if (my === arTok) $('arMsg').textContent = t; } });
+    if (!r || my !== arTok) return;
+    const { out, langs, vids, ranks, ytGroup } = r;
     const grouped = langs.length > 1 || (langs.length === 1 && out.some(t => !t.lang));
     if (grouped) {
       const cnt = l => out.filter(t => t.lang === l).length;
@@ -1806,7 +2441,8 @@ async function openArtist(i = 0) {
     out.splice(0, out.length, ...out.filter(t => !t.live), ...out.filter(t => t.live));
     const nLive = out.filter(t => t.live).length;
     let lastLang = null, liveHd = null;
-    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') + (nLive ? ' ' + (nLive === 1 ? 'One live recording is' : nLive + ' live recordings are') + ' kept apart at the bottom.' : '') : 'You already have every song by this artist in your playlists.';
+    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') + (nLive ? ' ' + (nLive === 1 ? 'One live recording is' : nLive + ' live recordings are') + ' kept apart at the bottom.' : '') : r.missing ? 'Spotify didn\u2019t send ' + r.missing + ' of their ' + r.nRel + ' releases just now, so it can\u2019t tell yet which of their songs you don\u2019t have. Open this again in a minute.' : 'You have every song of theirs that Spotify lists (' + r.nSongs + ' songs on ' + r.nRel + ' releases).';
+    if (out.length) $('arMsg').textContent += ' Checked ' + r.nRel + ' releases' + (r.alias.length ? ', including the songs listed under \u201c' + r.alias.map(a => a.name).join('\u201d and \u201c') + '\u201d' : '') + '.' + (r.missing ? ' Spotify didn\u2019t send ' + r.missing + ' of them just now, so some may be missing. Open this again in a minute.' : '');
     for (const t of out) {
       if (t.live && !liveHd) {
         liveHd = document.createElement('li'); liveHd.className = 'lhd lvh'; liveHd.tabIndex = 0; liveHd.setAttribute('role', 'button');
@@ -1846,7 +2482,7 @@ async function dislikeRow(t, cb, xb) {
 // Kept 30 days per artist. A song matches a video whose title contains the song's title (spellings folded).
 const YT_LANGS = ['Tamil', 'Hindi', 'Punjabi'];
 const vnorm = t => ' ' + String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
-async function ytVideos(name) {
+async function ytVideos(name, noApi) {
   const k = normName(name || ''); if (!k) return [];
   const all = LS.get('ytRank', {}), c = all[k];
   if (c && Date.now() - c.at < 30 * 864e5) return c.v;
@@ -1868,7 +2504,7 @@ async function ytVideos(name) {
       return out;
     });
   } catch {}
-  if (!v && cfg.apiKey && !altMode()) {
+  if (!v && !noApi && cfg.apiKey && !altMode()) {
     try {
       const sr = await yt('search', { part: 'snippet', q: name, type: 'video', order: 'viewCount', maxResults: 50 });
       const ids = (sr.items || []).map(x => x.id?.videoId).filter(Boolean);
@@ -2017,6 +2653,402 @@ $('hcopy').onclick = async () => { try { await navigator.clipboard.writeText($('
 $('hgo').onclick = () => { $('handoff').hidden = true; };
 
 /* ---------- start ---------- */
+/* ---------- Did you know (Kaj's ask, Dec 14): real facts about the song and artist. Nothing is made up: each line comes
+   from Wikipedia, Wikidata, Deezer, the lyrics, the video or this phone, and says where. All free, kept 30 days. ---------- */
+const fx = { sid: null, seq: [], pool: [], i: -1, el: 0, dur: 0, touchAt: 0, vis: false, t0: 0, wait: false };
+const FX_G = ['song', 'artist', 'more'];
+function factNote(t, busy) { const el = document.createElement('div'), p = document.createElement('p'); el.className = 'fc fload' + (busy ? ' busy' : ''); p.textContent = t; el.append(p); swapIn($('fw'), el); }
+function factsReset(s) {
+  Object.assign(fx, { sid: s?.id || null, seq: [], pool: [], i: -1, el: 0, t0: Date.now(), wait: false });
+  $('facts').hidden = !s?.uri; $('fPos').textContent = ''; $('fBar').style.transform = 'scaleX(0)'; $('fPrev').disabled = $('fNext').disabled = true;
+  if (s?.uri) factNote('Looking for something interesting about this song…', true);
+}
+function factPos() { $('fPos').textContent = fx.seq.length && fx.i >= 0 ? (fx.i + 1) + ' / ' + fx.seq.length : ''; $('fPrev').disabled = $('fNext').disabled = fx.seq.length < 2; }
+function factsAdd(list, s) {
+  if (!s || fx.sid !== s.id) return;
+  let added = 0;
+  for (const f of list || []) if (f?.t && !fx.pool.some(x => x.t === f.t)) { fx.pool.push(f); added++; }
+  if (!added) return;
+  // what's still to come is re-ordered: a song fact, an artist fact, a number, round and round, the best of each first
+  const shown = fx.seq.slice(0, fx.i + 1), left = fx.pool.filter(f => !shown.includes(f));
+  const by = FX_G.map(g => left.filter(f => f.g === g).sort((a, b) => b.p - a.p)), next = [];
+  while (by.some(q => q.length)) for (const q of by) if (q.length) next.push(q.shift());
+  fx.seq = shown.concat(next);
+  if (fx.i >= 0) return factPos();
+  // the first one waits a few seconds for the better sources, unless a good one is already here
+  if (fx.pool.some(f => f.p >= 8) || Date.now() - fx.t0 > 4000) factGo(0);
+  else if (!fx.wait) { fx.wait = true; setTimeout(() => { if (fx.sid === s.id && fx.i < 0 && fx.seq.length) factGo(0); }, Math.max(300, 4000 - (Date.now() - fx.t0))); }
+}
+function factGo(i, back) {
+  const n = fx.seq.length; if (!n) return;
+  i = ((i % n) + n) % n; fx.i = i; fx.el = 0;
+  const f = fx.seq[i], el = document.createElement('div'), p = document.createElement('p'), sm = document.createElement('small');
+  el.className = 'fc'; p.textContent = f.t;
+  if (f.about) sm.append(f.about + ' · ');
+  if (/^https:\/\//.test(f.url || '')) { const a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = f.src + ' ↗'; sm.append(a); } else sm.append(f.src);
+  el.append(p, sm); swapIn($('fw'), el, back);
+  fx.dur = Math.min(26000, Math.max(9000, 3500 + words(f.t) * 330));
+  factPos();
+}
+function factTick(dt) {
+  if (fx.i < 0 || fx.seq.length < 2) return;
+  const held = document.hidden || view !== 'comments' || sheetOpen() || !fx.vis || Date.now() - fx.touchAt < 4000;
+  $('facts').classList.toggle('hold', held && fx.vis);
+  if (held) return;
+  fx.el += dt;
+  if (fx.el >= fx.dur) factGo(fx.i + 1);
+  $('fBar').style.transform = 'scaleX(' + Math.min(1, fx.el / fx.dur).toFixed(4) + ')';
+}
+$('fPrev').onclick = () => factGo(fx.i - 1, true);
+$('fNext').onclick = () => factGo(fx.i + 1);
+for (const ev of ['touchstart', 'touchmove']) $('facts').addEventListener(ev, () => { fx.touchAt = Date.now(); }, { passive: true });
+
+const fcGet = k => { const e = LS.get('facts', {})[k]; return e && Date.now() - e.at < 30 * 864e5 ? e.f : null; };
+const fcSet = (k, f) => { const all = LS.get('facts', {}); all[k] = { at: Date.now(), f }; keepNewest(all, 500); LS.set('facts', all); return f; };
+async function loadFacts(s) {
+  if (fx.sid !== s.id) factsReset(s);
+  if (!s?.uri) return;
+  factsAdd(playFacts(s), s);
+  const dzP = deezerFacts(s).then(f => factsAdd(f, s)).catch(() => {});
+  const a = await aboutData(s).catch(() => null);
+  if (cur !== s) return;
+  factsAdd(dateFacts(s, a), s);
+  await Promise.allSettled([songFacts(s, a).then(f => factsAdd(f, s)), artistFacts(s, a).then(f => factsAdd(f, s)), dzP]);
+  if (cur === s && fx.sid === s.id && !fx.pool.length) setTimeout(() => { if (cur === s && !fx.pool.length) factNote('Nothing interesting turned up for this one yet. The facts come from Wikipedia, Wikidata, Deezer and the lyrics.'); }, 6000);
+}
+// Counted on this phone only: how often each song has played here (while the app was open).
+function countPlay(s) {
+  if (!s?.uri) return;
+  const P = LS.get('plays', {}), e = P[s.uri] || { n: 0, first: Date.now(), last: 0 };
+  if (Date.now() - e.last < 90000) return;
+  e.n++; e.last = Date.now(); P[s.uri] = e;
+  const ks = Object.keys(P); if (ks.length > 4000) { ks.sort((a, b) => P[a].last - P[b].last); for (const k of ks.slice(0, ks.length - 4000)) delete P[k]; }
+  LS.set('plays', P);
+}
+function playFacts(s) {
+  const e = LS.get('plays', {})[s.uri];
+  return e?.n >= 3 ? [{ t: 'You’ve played this ' + e.n + ' times on this phone since ' + new Date(e.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + '.', src: 'This phone', g: 'more', p: e.n >= 10 ? 4 : 2 }] : [];
+}
+function dateFacts(s, a) {
+  const rel = a?.cred?.first && (!s.released || a.cred.first < s.released) ? a.cred.first : s.released, m = /^(\d{4})(?:-(\d\d)-(\d\d))?/.exec(rel || '');
+  if (!m) return [];
+  const now = new Date(), y = +m[1], age = now.getFullYear() - y, name = '“' + (coreTitle(s.name) || s.name) + '”', src = rel === s.released ? 'Spotify' : 'MusicBrainz';
+  if (m[2] && +m[2] === now.getMonth() + 1 && +m[3] === now.getDate() && age > 0) return [{ t: name + ' came out on this day in ' + y + '. It turns ' + age + ' today.', src, g: 'song', p: 9 }];
+  if (age >= 10) return [{ t: name + ' came out in ' + y + ', ' + age + ' years ago.', src, g: 'song', p: 3 }];
+  return [];
+}
+// Wikipedia: the whole article as plain text, and its Wikidata item.
+async function wpFull(title) {
+  const j = await getJSON(WP + '/w/api.php?action=query&format=json&origin=*&formatversion=2&redirects=1&prop=extracts%7Cpageprops&ppprop=wikibase_item&explaintext=1&exsectionformat=wiki&titles=' + encodeURIComponent(title), 14);
+  const pg = j.query?.pages?.[0];
+  if (!pg || pg.missing || !pg.extract) throw new Error('no article');
+  return { title: pg.title, text: pg.extract, qid: pg.pageprops?.wikibase_item || '', url: WP + '/wiki/' + encodeURIComponent(pg.title.replace(/ /g, '_')) };
+}
+const FX_SKIP = /^(references|external links|see also|notes|further reading|bibliography|(selected )?discography|filmography|track ?listing|personnel|credits|(weekly |year-end |monthly )?charts?|certifications|release history|awards and nominations|accolades|videography|(concert )?tours|footnotes|sources|citations|cast|plot|synopsis|songs|soundtrack listing)\b/i;
+const FX_HOT = [
+  [/\b(first|only|youngest|oldest|largest|biggest|longest|fastest|highest|record(s|ed|-breaking|-setting)?|milestone|history|historic)\b/i, 3],
+  [/\b(won|wins|winning|award(s|ed)?|honou?r(s|ed)?|grammy|filmfare|national film award|padma|oscar|academy award|nominat\w*|accolade)\b/i, 2.4],
+  [/\b\d[\d,.]*\s*(million|billion|crore|lakh)\b|\b(platinum|gold|diamond)\b|\bnumber[- ]one\b|\bno\. ?1\b|\btopped\b|\bpeak(ed|ing)?\b|\bcharts?\b|\bviral\b|\btrend(ed|ing)\b|\bviews\b|\bstreams?\b/i, 2],
+  [/\b(inspired|inspiration|originally|initially|improvis\w*|nickname\w*|named after|stage name|began (his|her|their) career|grew up|trained|self-taught|discovered|debut\w*|sampl\w+|remix\w*|covered|tribute|dedicated|childhood|accident\w*|secret\w*|surpris\w*|iconic|legend\w*|collaborat\w*|in (a|one) (single )?(day|night|take|session)|minutes)\b/i, 1.6],
+  [/\b(1[89]\d\d|20[0-3]\d)\b/, 0.5],
+];
+const FX_COLD = [
+  [/\b(is|was|are|were) an? (\w+ ){0,4}(singer|composer|musician|band|group|duo|song|single|rapper|producer|songwriter|actor|actress|film|album)\b/i, -3],
+  [/\b(died|death|dead|killed|suicide|murder\w*|arrest\w*|lawsuit|sued|court|controvers\w*|allegation\w*|accused|divorce\w*|illness|cancer|hospital\w*|criticis\w*|criticiz\w*|plagiari\w*|banned)\b/i, -3],
+  [/\b(according to|reportedly|citation|stated that|said that|told)\b/i, -1],
+];
+const ABBR = /^(mr|mrs|ms|dr|st|jr|sr|mt|no|nos|vol|vs|feat|ft|inc|ltd|co|bros|approx|est|op|ch|pp|ca|c|lit|transl|var|fig|ed|eds)\.$/i;
+function splitSentences(p) {
+  const out = [], re = /[.!?]["”’)\]]*\s+(?=["“‘(]?[\p{Lu}\d])/gu; let start = 0, m;
+  while ((m = re.exec(p))) {
+    const last = /(\S+)$/.exec(p.slice(start, m.index + 1))?.[1] || '';
+    if (/^(\p{Lu}\.)+$/u.test(last) || ABBR.test(last)) continue; // initials (A. R. Rahman) and abbreviations
+    out.push(p.slice(start, m.index + m[0].trimEnd().length).trim()); start = m.index + m[0].length;
+  }
+  out.push(p.slice(start).trim());
+  return out.filter(Boolean);
+}
+const fxClean = s => s.replace(/\s*\((?=[^()]*(?:[:;]|\bborn\b|\bpronounced\b|\blit\.|\btransl\.|[Ͱ-Ͽ֐-ۿऀ-෿฀-࿿ᄀ-ᇿ぀-ヿ㐀-鿿가-힯]))[^()]*\)/gu, '')
+  .replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+// The sentences most likely to surprise: firsts and records, awards, big numbers, how it was made. Never the article's
+// opening line (it only says what the subject is), and nothing about deaths, illness or court cases.
+function wpFacts(w, o) {
+  const picked = []; let top = '', sub = '', first = true;
+  for (const raw of w.text.split('\n')) {
+    const line = raw.trim(); if (!line) continue;
+    const h = /^(=+)\s*(.+?)\s*=+$/.exec(line);
+    if (h) { if (h[1].length <= 2) { top = h[2]; sub = ''; } else sub = h[2]; continue; }
+    if (FX_SKIP.test(top) || FX_SKIP.test(sub) || line.length < 60) continue;
+    for (const s0 of splitSentences(line)) {
+      if (first) { first = false; continue; }
+      let s = fxClean(s0);
+      if (s.length < 55 || s.length > 280 || !/[.!?]["”’)]?$/.test(s)) continue;
+      if (o.kind === 'film' && !/\b(music|songs?|soundtrack|composer|composed|album|sing|sang|sung|lyric\w*|tracks?)\b/i.test(s)) continue; // only the film's music
+      let sc = top ? 0.3 : 0;
+      for (const [re, v] of FX_HOT) if (re.test(s)) sc += v;
+      for (const [re, v] of FX_COLD) if (re.test(s)) sc += v;
+      if ((s.match(/,/g) || []).length > 5) sc -= 1.5;
+      if (o.boost?.some(b => b && b.length > 2 && s.toLowerCase().includes(b.toLowerCase()))) sc += 2;
+      if (/^(however|also|additionally|furthermore|moreover|meanwhile|in addition|later|then)\b/i.test(s)) sc -= 0.8;
+      if (sc < 2.2) continue;
+      // "He …" at the start becomes the name, so each line makes sense on its own
+      if (o.kind === 'artist') s = s.replace(/^(He|She|They)\b/, o.subj).replace(/^(His|Her|Their)\b/, o.subj + '’s');
+      else if (o.kind === 'song') s = s.replace(/^It\b/, 'The song').replace(/^Its\b/, 'The song’s');
+      if (/^(he|she|they|his|her|their|it|its|this|these|those|the latter|the former)\b/i.test(s)) continue;
+      picked.push({ s, sc });
+    }
+  }
+  return picked.sort((a, b) => b.sc - a.sc).slice(0, o.max).map(x => ({ t: x.s, src: 'Wikipedia', url: w.url, about: o.about, g: o.kind === 'artist' ? 'artist' : 'song', p: Math.min(8, x.sc + (o.kind === 'song' ? 1 : 0)) }));
+}
+async function wpFilm(film) {
+  const want = bare(film);
+  for (const t of await wpSearch('"' + film + '" film soundtrack')) {
+    if (!bare(t).startsWith(want)) continue;
+    const j = await wpSummary(t).catch(() => null);
+    if (j && /\b(film|movie|soundtrack|album|series)\b/i.test((j.description || '') + ' ' + (j.extract || '').slice(0, 300))) return j.title;
+  }
+  return null;
+}
+async function songFacts(s, a) {
+  const k = 'song:' + s.id, hit = fcGet(k); if (hit) return hit;
+  const out = [], name = coreTitle(s.name) || s.name, artist = s.anames?.[0] || s.artist; let ok = true;
+  if (a?.song?.t) { try { out.push(...wpFacts(await wpFull(a.song.t), { subj: name, kind: 'song', about: 'About the song', max: 4 })); } catch { ok = false; } }
+  // a film song: what Wikipedia says about the film's music
+  const film = /\(\s*from\s+(?:the\s+(?:film|movie)\s+)?["“]?([^"”)]+?)["”]?\s*\)/i.exec(s.name)?.[1];
+  if (film) {
+    try { const ft = await wpFilm(film); if (ft) out.push(...wpFacts(await wpFull(ft), { subj: film, kind: 'film', about: 'About ' + film, max: 3, boost: [name, ...(s.anames || [artist])] })); } catch { ok = false; }
+  }
+  return ok ? fcSet(k, out) : out;
+}
+async function artistFacts(s, a) {
+  const name = s.anames?.[0] || s.artist, k = 'art:' + normName(name), hit = fcGet(k); if (hit) return hit;
+  if (!a?.art?.t) return [];
+  const w = await wpFull(a.art.t);
+  const out = wpFacts(w, { subj: name, kind: 'artist', about: 'About ' + name, max: 4 });
+  let ok = true;
+  if (w.qid) { try { out.push(...await wdFacts(w.qid, name)); } catch { ok = false; } }
+  return ok ? fcSet(k, out) : out;
+}
+// Wikidata: where they were born, who taught and inspired them, awards, instruments, family in music.
+const WD = 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&languages=en&';
+const NATIVE = { ta: 'Tamil', hi: 'Hindi', te: 'Telugu', ml: 'Malayalam', kn: 'Kannada', pa: 'Punjabi', bn: 'Bengali', mr: 'Marathi', ur: 'Urdu', si: 'Sinhala', ko: 'Korean', ja: 'Japanese', zh: 'Chinese', ar: 'Arabic', fa: 'Persian', he: 'Hebrew', el: 'Greek', ru: 'Russian', th: 'Thai', uk: 'Ukrainian' };
+const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+function wdDate(v) {
+  const m = /^([+-]\d+)-(\d\d)-(\d\d)/.exec(v?.time || ''); if (!m) return null;
+  const y = +m[1];
+  return v.precision >= 11 ? { y, s: new Date(Date.UTC(y, +m[2] - 1, +m[3])).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) } : { y, s: String(y) };
+}
+async function wdFacts(qid, name) {
+  const j = await getJSON(WD + 'props=claims&ids=' + qid, 14);
+  const C = j.entities?.[qid]?.claims || {};
+  const ok = c => c.rank !== 'deprecated' && c.mainsnak?.snaktype === 'value';
+  const ids = p => [...new Set((C[p] || []).filter(ok).map(c => c.mainsnak.datavalue?.value?.id).filter(Boolean))];
+  const val = p => (C[p] || []).filter(ok).map(c => c.mainsnak.datavalue?.value).filter(Boolean);
+  const person = ids('P31').includes('Q5');
+  const W = { birth: ids('P19').slice(0, 1), awards: ids('P166'), inst: ids('P1303').slice(0, 6), infl: ids('P737').slice(0, 3), teach: ids('P1066').slice(0, 3), school: ids('P69').slice(0, 2), labels: ids('P264').slice(0, 3), dad: ids('P22').slice(0, 1), mum: ids('P25').slice(0, 1), sib: ids('P3373').slice(0, 2), formed: ids('P740').slice(0, 1), members: ids('P527').slice(0, 6) };
+  const need = [...new Set([...W.birth, ...W.awards.slice(0, 15), ...W.inst, ...W.infl, ...W.teach, ...W.school, ...W.labels, ...W.dad, ...W.mum, ...W.sib, ...W.formed, ...W.members])].slice(0, 50);
+  const L = {};
+  if (need.length) { const lj = await getJSON(WD + 'props=labels&ids=' + need.join('%7C'), 14); for (const [k, e] of Object.entries(lj.entities || {})) if (e.labels?.en?.value) L[k] = e.labels.en.value; }
+  const lab = a => a.map(x => L[x]).filter(Boolean);
+  const out = [], f = (t, p) => out.push({ t, src: 'Wikidata', url: 'https://www.wikidata.org/wiki/' + qid, about: 'About ' + name, g: 'artist', p });
+  const born = wdDate(val('P569')[0]), place = lab(W.birth)[0];
+  if (person && (born || place)) f(name + ' was born' + (place ? ' in ' + place : '') + (born ? (born.s.length > 4 ? ' on ' : ' in ') + born.s : '') + '.', 4);
+  const teach = lab(W.teach); if (teach.length) f(name + ' trained under ' + andList(teach) + '.', 6);
+  const infl = lab(W.infl); if (infl.length) f(name + ' was influenced by ' + andList(infl) + '.', 5);
+  const BIG = /grammy|national|padma|academy|oscar|filmfare|bafta|brit|kalaimamani|mtv|billboard/i;
+  const aw = lab(W.awards).sort((x, y) => BIG.test(y) - BIG.test(x)).map(x => /^the /i.test(x) ? x : 'the ' + x), nAw = (C.P166 || []).filter(ok).length;
+  if (aw.length) f(nAw === 1 ? name + ' has won ' + aw[0] + '.' : name + ' has won ' + nAw + ' awards, including ' + andList(aw.slice(0, 2)) + '.', 6);
+  const nNom = (C.P1411 || []).filter(ok).length; if (nNom >= 2) f(name + ' has been nominated for ' + nNom + ' awards.', 3);
+  const inst = lab(W.inst).filter(x => !/^(voice|vocals?|singing|human voice)$/i.test(x));
+  if (person && inst.length) f(name + ' plays ' + andList(inst.slice(0, 4)) + '.', 3);
+  const school = lab(W.school); if (person && school.length) f(name + ' studied at ' + andList(school) + '.', 4);
+  const dad = lab(W.dad)[0], mum = lab(W.mum)[0], sib = lab(W.sib);
+  if (dad) f(name + '’s father is ' + dad + '.', 5);
+  if (mum) f(name + '’s mother is ' + mum + '.', 5);
+  if (sib.length) f(name + ' is a sibling of ' + andList(sib) + '.', 4);
+  const labels = lab(W.labels); if (labels.length) f(name + ' has released music on ' + andList(labels) + '.', 2);
+  const since = wdDate(val('P2031')[0]); if (since && since.y > 1900) f(name + ' has been making music since ' + since.y + '.', 3);
+  if (!person) {
+    const inc = wdDate(val('P571')[0]), loc = lab(W.formed)[0]; if (inc || loc) f(name + ' formed' + (loc ? ' in ' + loc : '') + (inc ? ' in ' + inc.y : '') + '.', 4);
+    const mem = lab(W.members); if (mem.length >= 2) f('The members of ' + name + ' are ' + andList(mem) + '.', 4);
+  }
+  const nat = val('P1559').find(v => NATIVE[v.language] && v.text && !/^[\p{Script=Latin}\s\p{P}]+$/u.test(v.text));
+  if (nat) f('In ' + NATIVE[nat.language] + ', ' + name + ' is written ' + nat.text + '.', 4);
+  const bn = val('P1477').find(v => v.text && /^[\p{Script=Latin}\s.'’-]+$/u.test(v.text) && !normName(v.text).includes(normName(name).split(' ')[0]));
+  if (person && bn) f(name + ' was born ' + bn.text + '.', 4);
+  return out;
+}
+// Deezer: the song's tempo and label, the artist's fans, and where the song ranks among theirs.
+const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const bpmLike = b => b < 60 ? 'slower than a resting heartbeat' : b < 85 ? 'about the speed of a resting heartbeat' : b < 105 ? 'an easy walking pace' : b < 122 ? 'a brisk walking pace' : b < 136 ? 'the classic dance-floor tempo' : b < 160 ? 'about a jogger’s stride' : 'as quick as a runner’s stride';
+async function deezerFacts(s) {
+  const artist = s.anames?.[0] || s.artist, k = 'dz:' + s.id;
+  let hit = fcGet(k);
+  if (!hit) {
+    hit = [];
+    const core = coreTitle(s.name) || s.name, want = [normName(s.name), normName(core)], d = (pos.dur || 0) / 1000;
+    const sr = await dz('search?limit=10&q=' + encodeURIComponent('artist:"' + artist + '" track:"' + core + '"'));
+    const t = (sr?.data || []).filter(x => want.includes(normName(x.title || '')) || want.includes(normName(x.title_short || ''))).sort((x, y) => Math.abs((x.duration || 0) - d) - Math.abs((y.duration || 0) - d))[0];
+    if (t) {
+      const tr = await dz('track/' + t.id);
+      if (tr?.bpm > 40 && tr.bpm < 220) hit.push({ t: 'It moves at about ' + Math.round(tr.bpm) + ' beats per minute, ' + bpmLike(tr.bpm) + '.', src: 'Deezer', g: 'song', p: 4 });
+      const al = tr?.album?.id ? await dz('album/' + tr.album.id).catch(() => null) : null;
+      if (al?.label && !/^\[?(no label|independent|self[- ]released)\]?$/i.test(al.label.trim()) && normName(al.label) !== normName(artist)) hit.push({ t: 'It came out on the ' + al.label.trim() + ' label.', src: 'Deezer', g: 'more', p: 2 });
+      const ar = t.artist?.id ? await dz('artist/' + t.artist.id).catch(() => null) : null;
+      if (ar?.nb_fan >= 1000) hit.push({ t: artist + ' has ' + fmtViews(ar.nb_fan) + ' fans on Deezer.', src: 'Deezer', g: 'more', p: 2 });
+    }
+    fcSet(k, hit);
+  }
+  const out = hit.slice(), ranks = await popRanks(artist).catch(() => null);
+  if (ranks) {
+    const order = Object.entries(ranks).sort((x, y) => y[1] - x[1]).map(x => x[0]), i = order.indexOf(normName(s.name)), src = cfg.lfKey ? 'Last.fm' : 'Deezer';
+    if (i === 0) out.push({ t: 'This is ' + artist + '’s most played song on ' + src + '.', src, g: 'song', p: 6 });
+    else if (i > 0 && i < 25) out.push({ t: 'This is ' + artist + '’s ' + ord(i + 1) + ' most played song on ' + src + '.', src, g: 'song', p: i < 5 ? 5 : 3 });
+  }
+  return out;
+}
+// From the lyrics: the line that keeps coming back, when the singing starts, the longest instrumental stretch.
+function lyricFacts(s) {
+  if (lyr?.id !== s.id) return [];
+  const out = [], src = 'Lyrics from LRCLIB', sung = lyr.lines.filter(l => l.text && l.text.trim() && l.text !== '♪');
+  if (sung.length >= 6) {
+    const cnt = new Map();
+    for (const l of sung) { const k = l.text.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim(); if ([...k].length >= 8) { const e = cnt.get(k) || { n: 0, l }; e.n++; cnt.set(k, e); } }
+    const top = [...cnt.values()].sort((a, b) => b.n - a.n)[0];
+    if (top?.n >= 3) out.push({ t: 'The line “' + top.l.text.trim() + '” comes back ' + top.n + ' times' + (top.l.tr ? ' (in English: “' + top.l.tr + '”)' : '') + '.', src, g: 'song', p: 4 });
+  }
+  const timed = sung.filter(l => l.t != null);
+  if (timed.length >= 4) {
+    const first = timed[0].t / 1000;
+    if (first >= 20) out.push({ t: first < 60 ? 'The singing starts ' + Math.round(first) + ' seconds in.' : 'The singing starts after a ' + fmtT(first * 1000) + ' intro.', src, g: 'song', p: 2 });
+    let gap = 0, at = 0;
+    for (let k = 1; k < timed.length; k++) { const g = (timed[k].t - timed[k - 1].t) / 1000; if (g > gap) { gap = g; at = timed[k - 1].t; } }
+    if (gap >= 24) out.push({ t: 'There’s about ' + Math.round(gap - 5) + ' seconds without singing around ' + fmtT(at + 5000) + '.', src, g: 'song', p: 3 });
+  }
+  return out;
+}
+// What the title means, when it isn't in English (Google Translate's free endpoint, the one the lyrics use).
+async function titleMeaning(s) {
+  const k = 'tm:' + s.id, hit = fcGet(k); if (hit) return hit;
+  const core = (coreTitle(s.name) || s.name).replace(/["“”]/g, '').trim(), lang = trs[s.id]?.lang || '';
+  const native = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(core);
+  if (!core || core.length > 60 || lang === 'en' || (!native && !lang)) return [];
+  const r = await gtx(core);
+  const out = String(r.t ?? r.out ?? '').trim().replace(/[.。]$/, '');
+  const good = out && r.lang && r.lang !== 'en' && norm(out) !== norm(core) && (native || r.lang === lang);
+  return fcSet(k, good ? [{ t: 'In English, the title “' + core + '” means “' + out + '”.', src: 'Google Translate', g: 'song', p: 6 }] : []);
+}
+async function lyricFactsDone(s) {
+  if (fx.sid !== s.id) return;
+  factsAdd(lyricFacts(s), s);
+  factsAdd(await titleMeaning(s).catch(() => []), s);
+}
+function videoFacts(s) {
+  const v = cacheOf(s)?.cands?.find(x => x.id === st.vid);
+  return v?.v > 0 ? [{ t: 'The YouTube video these comments are from has ' + fmtViews(v.v) + ' views' + (v.cm > 0 ? ' and ' + fmt(v.cm) + ' comments' : '') + '.', src: 'YouTube', g: 'more', p: 3 }] : [];
+}
+
+/* ---------- More from this artist (Kaj's ask, Dec 14): their most popular songs that aren't in your playlists, one
+   click to queue. Same list as the artist page (live recordings and likely duplicates left out). A new artist's songs
+   take a few dozen Spotify requests, spread out, and only once the song has played 15 s with this card on screen;
+   after that they're kept (7 days). It never spends YouTube searches. ---------- */
+const PLUS_S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>', CHECK_S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>';
+const t3 = { sid: null, ai: 0, tok: 0, list: [], rows: [], off: 0, queued: new Set(), ready: false, busy: false, at: 0, ranked: false, name: '' };
+const imgMem = new Map();
+const imgOnce = u => { if (!imgMem.has(u)) { if (imgMem.size > 80) imgMem.delete(imgMem.keys().next().value); imgMem.set(u, Promise.resolve(u)); } return imgMem.get(u); };
+function t3Msg(t, settings) {
+  const m = $('t3Msg'); m.textContent = t || '';
+  if (settings) { const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Open Settings'; b.onclick = openSettings; m.append(document.createElement('br'), b); }
+}
+function t3Skel() { const ol = $('t3List'); ol.textContent = ''; for (let k = 0; k < 3; k++) { const li = document.createElement('li'); li.className = 'sk'; li.innerHTML = '<div class="t3n"></div><div class="t3m"><b></b><small></small></div>'; ol.append(li); } }
+function t3Reset(s) {
+  Object.assign(t3, { sid: s?.id || null, ai: 0, list: [], rows: [], off: 0, queued: new Set(), ready: false, busy: false, at: Date.now(), name: '' }); t3.tok++;
+  $('top3').hidden = !s?.uri; $('t3All').hidden = true; $('t3More').hidden = true; t3Msg('');
+  $('t3Title').textContent = 'More from ' + (s?.anames?.[0] || 'this artist'); $('t3Sub').textContent = 'Their most popular songs you don’t have yet';
+  t3Skel(); t3Pick(s);
+}
+function t3Pick(s) {
+  const pk = $('t3Pick'), n = Math.min(3, s?.aids?.length || 0); pk.textContent = ''; pk.hidden = n < 2;
+  for (let k = 0; k < n; k++) {
+    const b = document.createElement('button'); b.textContent = s.anames?.[k] || 'Artist ' + (k + 1); b.className = k === t3.ai ? 'on' : '';
+    b.onclick = () => { if (t3.ai === k || t3.busy) return; t3.ai = k; t3.ready = false; t3.off = 0; t3Pick(s); t3Skel(); t3Msg(''); $('t3Title').textContent = 'More from ' + b.textContent; t3Load(); };
+    pk.append(b);
+  }
+}
+function t3Cached(s) {
+  const id = s?.aids?.[t3.ai]; if (!id) return false;
+  const r = LS.get('arRel', {})[id];
+  return r?.v === 2 && !!r.done && Date.now() - r.at < 7 * 864e5;
+}
+function t3Check() {
+  const s = cur;
+  if (!s?.uri || t3.sid !== s.id || t3.ready || t3.busy || document.hidden || view !== 'comments' || !onScreen($('top3'), 0.2)) return;
+  if (!t3Cached(s) && Date.now() - t3.at < 15000) return;
+  t3Load();
+}
+setInterval(t3Check, 1500);
+async function t3Load() {
+  const s = cur; if (!s?.uri || t3.busy) return;
+  if (!auth?.rt) { t3.ready = true; $('t3List').textContent = ''; $('t3Sub').textContent = ''; t3Msg('Connect Spotify in Settings to see their popular songs you don’t have yet.', true); return; }
+  t3.busy = true; const my = ++t3.tok, stale = () => my !== t3.tok || cur !== s;
+  try {
+    if (stale()) return;
+    if (!s.aids?.length) throw new Error('Spotify didn’t say who the artists are.');
+    t3Pick(s);
+    const i = Math.min(t3.ai, s.aids.length - 1), name = s.anames?.[i] || s.artist;
+    const r = await artistSongs(s, i, { gentle: true, noApi: true, stale, budget: 40 });
+    if (!r || stale()) return;
+    Object.assign(t3, { list: r.out.filter(t => !t.live && !t.dup), ranked: r.ranked, name, ready: true, off: 0, rows: [], missing: r.missing, nLive: r.out.filter(t => t.live).length });
+    t3Render(true);
+    if (i === 0 && r.haveN >= 2 && !r.missing) factsAdd([{ t: 'You have ' + r.haveN + ' of ' + name + '’s songs in your playlists.', src: 'Your playlists', g: 'more', p: 2 }], s);
+  } catch (e) { if (!stale()) { t3.ready = true; $('t3List').textContent = ''; t3Msg('Couldn’t load their songs: ' + e.message); } }
+  finally { if (my === t3.tok) t3.busy = false; }
+}
+function t3Pool() { const inQ = new Set(qItems.map(x => x?.uri).filter(Boolean)); return t3.list.filter(t => t3.queued.has(t.uri) || !inQ.has(t.uri)); }
+function t3Render(anim) {
+  const pool = t3Pool(); if (t3.off >= pool.length) t3.off = 0;
+  const rows = pool.slice(t3.off, t3.off + 3), ol = $('t3List'); ol.textContent = ''; t3.rows = rows;
+  $('t3Title').textContent = 'More from ' + t3.name;
+  $('t3Sub').textContent = !rows.length ? '' : t3.ranked ? 'Their most popular songs you don’t have yet' : 'Their newest songs you don’t have yet';
+  rows.forEach((t, k) => {
+    const li = document.createElement('li'), art = document.createElement('div'), m = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small'), q = document.createElement('button');
+    if (anim) { li.className = 'in'; li.style.animationDelay = k * 90 + 'ms'; }
+    art.className = 't3n'; art.textContent = t3.off + k + 1;
+    if (t.img) imgOnce(t.img).then(u => { if (u) { const im = new Image(); im.alt = ''; im.src = u; art.append(im); } });
+    m.className = 't3m'; b.textContent = t.name;
+    sm.textContent = [t.y ? fmtViews(t.y) + ' views on YouTube' : t.pop < 1e9 ? 'Top song #' + (t.pop + 1) + ' on ' + (cfg.lfKey ? 'Last.fm' : 'Deezer') : '', t.single ? 'Single' : t.album, t.year].filter(Boolean).join(' · ');
+    m.append(b, sm);
+    const done = t3.queued.has(t.uri);
+    q.className = 't3q' + (done ? ' done' : ''); q.disabled = done; q.innerHTML = done ? CHECK_S : PLUS_S;
+    q.title = q.ariaLabel = done ? 'In your queue' : 'Add “' + t.name + '” to your queue';
+    q.onclick = () => t3Queue([t]);
+    li.append(art, m, q); ol.append(li);
+  });
+  const left = rows.filter(t => !t3.queued.has(t.uri)).length;
+  $('t3All').hidden = left < 2; $('t3All').textContent = 'Queue ' + (left === rows.length ? 'all ' : '') + left;
+  $('t3More').hidden = pool.length <= 3; $('t3More').textContent = t3.off + 3 < pool.length ? 'Show the next 3' : 'Back to the top 3';
+  t3Msg(rows.length ? '' : t3.list.length ? 'Their other songs are already in your queue.' : t3.missing ? 'Still going through their releases on Spotify. The rest are read the next time they play.' : t3.nLive ? 'You have every studio song of theirs that Spotify lists. Their live recordings are in the artist list.' : 'You have every song of theirs that Spotify lists.');
+}
+// songs queued in Spotify itself drop out of the list when the queue is read again
+function t3Sync() { if (!t3.ready || !t3.list.length || t3.sid !== cur?.id) return; const p = t3Pool().slice(t3.off, t3.off + 3); if (p.map(t => t.uri).join() !== t3.rows.map(t => t.uri).join()) t3Render(false); }
+async function t3Queue(ts) {
+  if (!canPlay()) { t3Msg('Press Connect Spotify in Settings once so this app can add to your queue.', true); return; }
+  const todo = ts.filter(t => !t3.queued.has(t.uri)); if (!todo.length) return;
+  for (const b of $('t3List').querySelectorAll('.t3q')) b.disabled = true; $('t3All').disabled = true;
+  let ok = 0, err = '';
+  for (const t of todo) {
+    try { await sp('me/player/queue?uri=' + encodeURIComponent(t.uri), 'POST'); t3.queued.add(t.uri); ok++; }
+    catch (e) { err = /404/.test(e.message) ? 'Spotify has no active device right now. Start playing first.' : e.message; break; }
+  }
+  $('t3All').disabled = false; t3Render(false);
+  if (err) t3Msg(err);
+  if (ok) { qToast(ok === 1 ? 'Added “' + todo[0].name + '” to your Spotify queue.' : 'Added ' + ok + ' songs to your Spotify queue.'); loadQueue(); }
+}
+$('t3All').onclick = () => t3Queue(t3.rows);
+$('t3More').onclick = () => { t3.off += 3; t3Render(true); };
+
+// the saved video choices for a song (same key as loadSong)
+const cacheOf = s => cache[norm(s.name) + '|' + norm(s.artist)];
 function showGate(t) {
   clearTimeout(pollT); $('app').hidden = true; $('gate').hidden = false;
   $('redir').textContent = REDIR; $('gcid').value = cfg.cid || ''; $('gmsg').textContent = t || '';
@@ -2027,6 +3059,8 @@ function startApp() {
   if (!cfg.apiKey) msg('Add your YouTube API key in Settings to load comments.', { label: 'Open Settings', fn: openSettings });
   poll();
 }
+// the one-by-one card's pace and mode, once everything above is set up
+paceI = (+LS.get('spPace', 1) || 0) % PACES.length; showPace(); spotPlayBtn(); setCmode(LS.get('cmode', 'spot'));
 (async () => {
   const q = new URLSearchParams(location.search);
   if (q.has('code') || q.has('error')) { if (!(await finishSignIn(q))) return; }
