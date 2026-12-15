@@ -552,6 +552,40 @@ body:not(.docked) .bar .views{display:none}
 .side{margin:0 12px 18px}
 .spot{margin-inline:12px}
 @media(min-width:700px){.gate{max-width:640px;margin:0 auto}}
+
+/* Dec 15 (Kaj): more room on the phone. While a song plays the header is gone (Refresh and Settings sit beside the
+   Comments / Lyrics / About switch), the video picker is under the comments, and the bottom bar is about a third
+   shorter: the play buttons share the song's row, Like and Dislike share the playlists row, one lyric line. */
+body.docked .bar{display:none}
+body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
+#cview .vid{margin:14px 16px 4px}
+.dock{gap:7px;padding-top:9px}
+.dnow{gap:10px}
+#dArt{width:48px;height:48px;border-radius:9px}
+#dSong{font-size:17.5px}
+#dWho{font-size:14.5px;margin-top:1px}
+.dsub{display:flex;gap:8px;min-width:0;margin-top:1px;align-items:baseline}
+.dsub .dtime{margin:0;align-self:auto;font-size:13px}
+.dsub .dgen{margin:0;font-size:13px;min-width:0}
+.dctl.dmini{flex:none;gap:2px;padding:0}
+.dctl.dmini .dn{width:40px;height:40px}.dctl.dmini .dn svg{width:23px;height:23px}
+.dctl.dmini .dpp{width:50px;height:50px}.dctl.dmini .dpp svg{width:25px;height:25px}
+.drow2{display:flex;align-items:center;gap:8px}
+.drow2 .dinrow{flex:1;min-width:0}
+.drow2 .din,.drow2 .chip.add{flex:none}
+.drow2 .dinrow[hidden]{display:flex;visibility:hidden}
+.drow2>.dl{flex:none;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:999px;background:rgb(255 255 255/.08);color:rgb(255 255 255/.85)}
+.drow2>.dl svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.drow2>.dl .lbl{display:none;font-size:14px;font-weight:700}
+.dlyr{min-height:0;padding:8px 13px 9px;border-radius:14px}
+#dCur{font-size:19.5px;line-height:1.22;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#dTr{font-size:14.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dNext{display:none!important}
+.dvrow{display:flex;align-items:center;gap:6px}
+.dvrow .views{flex:1;min-width:0}
+.dock .views button{min-height:30px;font-size:14.5px}
+.dvi{flex:none;display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border-radius:999px;background:rgb(0 0 0/.3);border:1px solid var(--line);color:var(--ink2)}
+.dvi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -596,11 +630,6 @@ body:not(.docked) .bar .views{display:none}
   </div>
   <p class="inlist" id="inList" hidden></p>
   <div id="cview">
-  <div class="vid" id="vidRow" hidden>
-    <label for="vidSel" class="vh">Comments from this YouTube video</label>
-    <div class="vsel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><select id="vidSel"></select><a id="ytLink" href="https://www.youtube.com" class="yt" aria-label="Open this video on YouTube">YouTube ↗</a></div>
-    <button id="findMore" hidden>Look for more videos of this song (uses 1 of today's searches)</button>
-  </div>
   <div class="cmain">
   <div class="tabs" id="tabs" hidden>
     <div class="seg"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div>
@@ -636,6 +665,11 @@ body:not(.docked) .bar .views{display:none}
       <button id="t3More" class="t3more" hidden>Show the next 3</button>
     </section>
    </aside>
+  <div class="vid" id="vidRow" hidden>
+    <label for="vidSel" class="vh">Comments from this YouTube video</label>
+    <div class="vsel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><select id="vidSel"></select><a id="ytLink" href="https://www.youtube.com" class="yt" aria-label="Open this video on YouTube">YouTube ↗</a></div>
+    <button id="findMore" hidden>Look for more videos of this song (uses 1 of today's searches)</button>
+  </div>
   </div>
   <div id="aview" hidden></div>
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
@@ -647,18 +681,11 @@ body:not(.docked) .bar .views{display:none}
     <button class="dqh" id="upnTog" aria-expanded="false"><b>Up next</b><span id="upnNext"></span><small id="upnN"></small><i id="upnArr">▴</i></button>
     <div class="dqb" id="upnBody"><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button></div>
   </div>
-  <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dgen" id="dGen"></span><span class="dst" id="dSt"></span></div><span class="dtime" id="dTime"></span></div>
-  <div class="dinrow" id="dInW" hidden><p class="inlist din" id="dIn" hidden></p><button data-p="addPl" class="chip add">+ Playlist</button></div>
+  <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
+  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><div class="dinrow" id="dInW" hidden><button data-p="addPl" class="chip add">+ Playlist</button><p class="inlist din" id="dIn" hidden></p></div><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
-  <div class="dctl">
-    <button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
-    <button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button>
-    <button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button>
-    <button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button>
-    <button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button>
-  </div>
-  <div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div>
+  <div class="dvrow"><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><button data-p="reload" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 </div>
 
 <section class="sheet" id="settings" hidden>
@@ -1433,7 +1460,7 @@ async function loadSong() {
   const fits = c.cands.filter(x => x.id !== c.pick && commentOK(x, cur.name) && (artistLinked(x, cur.artist) || titleScore(cur.name, x.t) >= 1)).map(x => x.id);
   if (!c.manual && c.src !== 'odesli' && !c.pick && !fits.length) {
     fillSelect(c, null);
-    msg("YouTube didn't return a video of this song, so there are no comments to show. Pick a video above if one fits, or use the link to search YouTube.");
+    msg("YouTube didn't return a video of this song, so there are no comments to show. Pick a video at the bottom of the page if one fits, or use the link to search YouTube.");
     return;
   }
   const ids = c.pick ? [c.pick, ...fits] : fits;
@@ -1443,7 +1470,7 @@ async function loadSong() {
     if (r === 'ok') { if (c.pick !== id) { c.pick = id; saveCache(); } toComments(t); factsAdd(videoFacts(cur), cur); return; }
     if (r !== 'off') return;
   }
-  msg('Comments are turned off on the top videos for this song. Pick another video above.');
+  msg('Comments are turned off on the top videos for this song. Pick another video at the bottom of the page.');
 }
 async function odesli(id) {
   const r = await fetch('https://api.song.link/v1-alpha.1/links?' + new URLSearchParams({ url: 'https://open.spotify.com/track/' + id, userCountry: 'CA' }));
