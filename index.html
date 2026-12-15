@@ -560,11 +560,12 @@ body:not(.docked) .bar .views{display:none}
 @media(min-width:700px){.gate{max-width:640px;margin:0 auto}}
 
 /* Dec 15 (Kaj): more room on the phone. While a song plays the header is gone (Refresh and Settings sit beside the
-   Comments / Lyrics / About switch), the video picker is under the comments, and the bottom bar is about a third
+   Comments / Lyrics / About switch), the YouTube video card is gone (removed Dec 15), and the bottom bar is about a third
    shorter: the play buttons share the song's row, Like and Dislike share the playlists row, one lyric line. */
 body.docked .bar{display:none}
 body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 #cview .vid{margin:14px 16px 4px}
+#vidRow{display:none!important} /* Kaj (Dec 15): no YouTube video card on the phone */
 .dock{gap:7px;padding-top:9px}
 .dnow{gap:10px}
 #dArt{width:48px;height:48px;border-radius:9px}
@@ -1463,7 +1464,7 @@ function fillSelect(c, pick) {
   const sel = $('vidSel'); sel.textContent = '';
   if (!pick) { const o = document.createElement('option'); o.value = ''; o.textContent = 'Choose a video…'; o.disabled = true; sel.append(o); }
   for (const v of c.cands) { const o = document.createElement('option'); o.value = v.id; o.textContent = v.t + ' — ' + v.ch + (v.cm > 0 ? ' · ' + fmt(v.cm) + ' comments' : v.cm === -1 ? ' · comments off' : ''); sel.append(o); }
-  sel.value = pick || ''; $('vidRow').hidden = false;
+  sel.value = pick || ''; // The video card stays hidden on the phone (Kaj, Dec 15); the picker still tracks the chosen video.
   $('ytLink').href = pick ? 'https://www.youtube.com/watch?v=' + pick : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(cur.name + ' ' + cur.artist);
 }
 const items = j => (j.items || []).filter(x => /^[\w-]{11}$/.test(x.id?.videoId || '')).map(x => ({ id: x.id.videoId, t: dec(x.snippet.title), ch: dec(x.snippet.channelTitle) }));
@@ -1516,7 +1517,7 @@ async function loadSong() {
   const fits = c.cands.filter(x => x.id !== c.pick && commentOK(x, cur.name) && (artistLinked(x, cur.artist) || titleScore(cur.name, x.t) >= 1)).map(x => x.id);
   if (!c.manual && c.src !== 'odesli' && !c.pick && !fits.length) {
     fillSelect(c, null);
-    msg("YouTube didn't return a video of this song, so there are no comments to show. Pick a video at the bottom of the page if one fits, or use the link to search YouTube.");
+    msg("YouTube didn't return a video of this song, so there are no comments to show.");
     return;
   }
   const ids = c.pick ? [c.pick, ...fits] : fits;
@@ -1526,7 +1527,7 @@ async function loadSong() {
     if (r === 'ok') { if (c.pick !== id) { c.pick = id; saveCache(); } toComments(t); factsAdd(videoFacts(cur), cur); return; }
     if (r !== 'off') return;
   }
-  msg('Comments are turned off on the top videos for this song. Pick another video at the bottom of the page.');
+  msg('Comments are turned off on the top videos for this song.');
 }
 async function odesli(id) {
   const r = await fetch('https://api.song.link/v1-alpha.1/links?' + new URLSearchParams({ url: 'https://open.spotify.com/track/' + id, userCountry: 'CA' }));
