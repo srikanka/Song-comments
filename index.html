@@ -936,6 +936,21 @@ function slowErr(path, method) {
 const xPaused = () => Math.max(0, (+LS.get('xPause2', 0) || 0) - Date.now());
 function xPause(ms) { const u = Date.now() + Math.max(30 * 60000, Math.min(ms || 0, 24 * 36e5)); if (u > (+LS.get('xPause2', 0) || 0)) LS.set('xPause2', u); }
 // Likes, dislikes and playlist changes made during a short wait are held and sent as soon as it ends.
+// A wait can outlast Spotify's real block (a long Retry-After, or the doubling guess on the phone), so while the app is
+// waiting it asks Spotify once every 10 minutes with one tiny request whether it's free again; if it is, every wait
+// and the extras pause end at once (Dec 15: the top 3 kept saying "slow down" long after Spotify had recovered).
+const PROBES = { cat: 'search?q=a&type=track&limit=1', gen: 'me' };
+async function probeSpotify(bn, force) {
+  const path = PROBES[bn], k = 'probe_' + bn, b = rlState[bucketOf(path)];
+  const waiting = b.until - Date.now() > 60000 || (bn === 'cat' && xPaused() > 60000);
+  if (!waiting || (!force && Date.now() - (+LS.get(k, 0) || 0) < 10 * 60000)) return false;
+  LS.set(k, Date.now());
+  const keep = { ...b };
+  b.until = 0;
+  try { await sp(path); b.until = 0; b.hits = 0; b.quota = false; saveRl(); if (bn === 'cat') LS.set('xPause2', 0); return true; }
+  catch { Object.assign(b, keep, { until: Math.max(keep.until, b.until) }); saveRl(); return false; }
+}
+setInterval(() => { if (!document.hidden) for (const bn of Object.keys(PROBES)) probeSpotify(bn).then(ok => { if (ok && typeof t3 !== 'undefined') { t3.wait = false; t3.at = 0; } }); }, 60000);
 const isWrite = (path, method) => method !== 'GET' && !path.startsWith('me/player');
 let heldN = 0;
 async function holdUntilFree(path, method) {
@@ -3200,7 +3215,7 @@ function t3Check() {
   const full = t3Cached(s);
   if (!full && Date.now() - t3.at < 15000) return;
   const ms = full ? 0 : Math.max(xPaused(), blockedFor('search'));
-  if (ms > 0) { if (!t3.wait) { t3.wait = true; $('t3List').textContent = ''; $('t3All').hidden = $('t3More').hidden = true; t3Msg('Spotify asked this app to slow down, so their songs load ' + (ms < 90000 ? 'in a minute or so' : waitText(ms)) + '.'); } return; }
+  if (ms > 0) { if (!t3.wait) { t3.wait = true; $('t3List').textContent = ''; $('t3All').hidden = $('t3More').hidden = true; t3Msg('Spotify asked this app to slow down, so their songs load ' + (ms < 90000 ? 'in a minute or so' : waitText(ms)) + ' (the app checks every 10 minutes whether Spotify is free sooner).'); } return; }
   t3Load();
 }
 setInterval(t3Check, 1500);
