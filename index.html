@@ -700,6 +700,7 @@ body:not(.docked) .bar .views{display:none}
   <div class="shead"><h2>Playlists</h2><button id="plRefresh">Re-check</button><button id="plClose" class="primary">Done</button></div>
   <p id="plSong"></p>
   <p id="plIn" class="plin"></p>
+  <p id="plQn" class="plin" hidden></p>
   <ul id="pls"></ul>
   <div class="pladd" id="plBar" hidden><button class="primary" id="plAdd">Add</button></div>
 </section>
@@ -868,9 +869,9 @@ let rlState = LS.get('rl2', null) || {};
 for (const k of ['pl', 'plw', 'gen', 'cat']) rlState[k] = rlState[k] || { until: 0, hits: 0, last: 0, quota: false };
 const saveRl = () => LS.set('rl2', rlState);
 const blockedFor = (path, method) => Math.max(0, rlState[bucketOf(path, method)].until - Date.now());
-function waitText(ms) { return ms < 90000 ? 'in ' + Math.max(1, Math.ceil(ms / 1000)) + ' seconds' : 'at about ' + new Date(Date.now() + ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+function waitText(ms) { return ms < 90000 ? 'in ' + Math.max(1, Math.ceil(ms / 1000)) + (ms < 1500 ? ' second' : ' seconds') : 'at about ' + new Date(Date.now() + ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
 const LIMIT_TXT = {
-  plw: 'Spotify’s limit for changing playlists is used up for your account, so this change couldn’t be saved. Trying again ',
+  plw: 'Spotify’s limit for changing playlists is used up for your account. Your change is kept and sent by itself; next try ',
   pl: 'Spotify’s playlist limit for your account is used up (it’s shared with your Mac app and daily jobs). Playlist info comes from the phone’s saved copy; trying again ',
   cat: 'Spotify’s limit for looking up artists’ songs is used up for your account for now (it’s shared with your Mac app). Trying again ',
   gen: 'Spotify’s limit for your account is used up for now (it’s shared with your Mac app and daily jobs). Trying again '
@@ -904,7 +905,7 @@ async function sp(path, method = 'GET', body, retried) {
   if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
   else if (method !== 'GET') o.body = ''; // some browsers send no length on an empty PUT/POST, which Spotify can reject
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000); o.signal = ac.signal;
-  let r; try { r = await fetch('https://api.spotify.com/v1/' + path, o); } catch (e) { throw new Error(e.name === 'AbortError' ? 'Spotify didn’t answer in time. Check your connection and try again.' : 'Couldn’t reach Spotify. Check your connection.'); } finally { clearTimeout(to); }
+  let r; try { r = await fetch('https://api.spotify.com/v1/' + path, o); } catch (e) { const x = new Error(e.name === 'AbortError' ? 'Spotify didn’t answer in time. Check your connection and try again.' : 'Couldn’t reach Spotify. Check your connection.'); x.code = 'net'; throw x; } finally { clearTimeout(to); }
   if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
   if (r.ok && (bk.hits || bk.until)) { bk.hits = 0; bk.until = 0; bk.quota = false; saveRl(); }
@@ -921,7 +922,7 @@ async function sp(path, method = 'GET', body, retried) {
     if (isWrite(path, method) && !quota && retried !== 'held' && w < 120000) { await holdUntilFree(path, method); return sp(path, method, body, 'held'); }
     throw slowErr(path, method);
   }
-  if (!r.ok) throw new Error('Spotify error ' + r.status);
+  if (!r.ok) { const e = new Error('Spotify error ' + r.status); if (r.status >= 500) e.code = 'net'; throw e; }
   return r.json().catch(() => ({}));
 }
 
@@ -2080,30 +2081,98 @@ async function fetchPlaylists() {
 // 12 hours (Re-check all reads changed ones right away). Changes made on this phone are applied to the copy at once.
 const STALE_OK = 12 * 3600e3;
 let plForce = false;
-async function itemsOf(p) {
-  const c = idx[p.id];
-  if (c && (c.snap === p.snap || (!plForce && c.at && Date.now() - c.at < STALE_OK))) return c.uris;
+// The songs as Spotify has them (always read, no copy).
+async function readItems(p) {
   const uris = [];
-  try {
-    for (let off = 0; off < 10000; off += 50) {
-      const j = await sp('playlists/' + p.id + '/items?limit=50&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(uri),track(uri))'));
-      for (const x of j.items || []) { const u = (x.item || x.track)?.uri; if (u) uris.push(u); }
-      if (!j.next) break;
-    }
-  } catch (e) { if (c && e.code === 'slow') return c.uris; throw e; } // while Spotify is limiting, use the last copy
+  for (let off = 0; off < 10000; off += 50) {
+    const j = await sp('playlists/' + p.id + '/items?limit=50&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(uri),track(uri))'));
+    for (const x of j.items || []) { const u = (x.item || x.track)?.uri; if (u) uris.push(u); }
+    if (!j.next) break;
+  }
   idx[p.id] = { snap: p.snap, uris, at: Date.now() }; saveIdx();
   return uris;
 }
-async function addTo(p, uri) {
-  const r = await sp('playlists/' + p.id + '/items', 'POST', { uris: [uri] });
+// The songs as they will be once the saved changes below are sent.
+async function itemsOf(p) {
   const c = idx[p.id];
-  if (c) { const fresh = c.snap === p.snap; c.uris.push(uri); if (r?.snapshot_id) { p.snap = r.snapshot_id; if (fresh) c.snap = p.snap; } saveIdx(); }
+  if (c && (c.snap === p.snap || (!plForce && c.at && Date.now() - c.at < STALE_OK))) return withQ(p.id, c.uris);
+  try { return withQ(p.id, await readItems(p)); }
+  catch (e) { if (c && e.code === 'slow') return withQ(p.id, c.uris); throw e; } // while Spotify is limiting, use the last copy
 }
-async function removeFrom(p, uri) {
-  const r = await sp('playlists/' + p.id + '/items', 'DELETE', { items: [{ uri }] });
+/* Playlist changes Spotify doesn't take are kept and sent later (Kaj, Dec 15). A change is kept only when
+   - Spotify refused it (a 429 "too many requests", with or without "quota used up"), or Spotify's last refusal
+     hasn't run out yet, so the app doesn't even ask; or
+   - no answer came (no connection, a timeout, a Spotify server error). It may have gone through, so the
+     playlist is read again before it's sent, and a song is never added twice.
+   Any other refusal (a deleted playlist, a missing permission) shows its error as before.
+   Kept changes are tried one at a time once Spotify's wait is over; a new refusal stops the round. */
+const plQ = () => LS.get('plQ', []);
+const saveQ = q => LS.set('plQ', q.slice(-300));
+const qFind = (id, uri) => plQ().find(x => x.id === id && x.uri === uri);
+const keepable = e => e?.code === 'slow' || e?.code === 'net';
+const PLW = ['playlists/x/items', 'POST'];
+const qWhen = () => { const ms = blockedFor(...PLW); return ms > 0 ? waitText(ms) : 'in a minute'; };
+const SAVED_TXT = () => 'Spotify isn’t taking playlist changes right now, so the app keeps them and sends them by itself (next try ' + qWhen() + ').';
+function withQ(id, uris) {
+  const q = plQ().filter(x => x.id === id); if (!q.length) return uris;
+  const s = new Set(uris); for (const x of q) { if (x.op === '+') s.add(x.uri); else s.delete(x.uri); }
+  return [...s];
+}
+function qNote() {
+  const el = $('plQn'); if (!el) return;
+  const n = plQ().length;
+  el.hidden = !n; el.textContent = n ? (n === 1 ? '1 playlist change is' : n + ' playlist changes are') + ' waiting to be sent to Spotify (next try ' + qWhen() + ').' : '';
+}
+function qPut(p, uri, op, unsure) {
+  const q = plQ().filter(x => !(x.id === p.id && x.uri === uri));
+  q.push({ id: p.id, name: p.name, uri, op, unsure: !!unsure, at: Date.now() }); saveQ(q); qNote();
+}
+const qDrop = x => { saveQ(plQ().filter(y => !(y.id === x.id && y.uri === x.uri && y.at === x.at))); qNote(); };
+// A new change replaces a kept one for the same song and playlist. True when it simply undoes it (nothing to send).
+function qTake(id, uri, op) {
+  const q = plQ(), i = q.findIndex(x => x.id === id && x.uri === uri); if (i < 0) return false;
+  const [x] = q.splice(i, 1); saveQ(q); qNote(); return x.op !== op && !x.unsure;
+}
+async function sendPl(p, uri, op) {
+  const r = op === '+' ? await sp('playlists/' + p.id + '/items', 'POST', { uris: [uri] }) : await sp('playlists/' + p.id + '/items', 'DELETE', { items: [{ uri }] });
   const c = idx[p.id];
-  if (c) { const fresh = c.snap === p.snap; c.uris = c.uris.filter(u => u !== uri); if (r?.snapshot_id) { p.snap = r.snapshot_id; if (fresh) c.snap = p.snap; } saveIdx(); }
+  if (c) { const fresh = c.snap === p.snap; c.uris = c.uris.filter(u => u !== uri); if (op === '+') c.uris.push(uri); if (r?.snapshot_id) { p.snap = r.snapshot_id; if (fresh) c.snap = p.snap; } saveIdx(); }
 }
+// 'sent', 'saved' (kept to send later) or 'undone' (it cancelled a kept change); throws on any other refusal.
+async function plChange(p, uri, op) {
+  if (qTake(p.id, uri, op)) return 'undone';
+  try { await sendPl(p, uri, op); return 'sent'; }
+  catch (e) { if (!keepable(e)) throw e; qPut(p, uri, op, e.code === 'net'); return 'saved'; }
+}
+const addTo = (p, uri) => plChange(p, uri, '+');
+const removeFrom = (p, uri) => plChange(p, uri, '-');
+let qBusy = false;
+async function qFlush() {
+  if (qBusy || !plQ().length || !auth || blockedFor(...PLW) > 0) return;
+  qBusy = true; let sent = 0; const bad = [];
+  try {
+    let list = []; try { list = await playlists(1800000); } catch { list = plMem?.list || LS.get('plList', []) || []; }
+    for (const x of plQ()) {
+      if (blockedFor(...PLW) > 0) break;
+      const p = list.find(l => l.id === x.id);
+      if (!p) { if (list.length) { qDrop(x); bad.push('“' + x.name + '” is gone'); } continue; }
+      try {
+        if (x.unsure && blockedFor('playlists/' + p.id + '/items') > 0) continue; // needs a fresh read first
+        const has = x.unsure ? await readItems(p) : idx[p.id]?.uris;
+        if (!has || has.includes(x.uri) !== (x.op === '+')) await sendPl(p, x.uri, x.op);
+        qDrop(x); sent++;
+      } catch (e) {
+        if (keepable(e)) { if (e.code === 'net' && !x.unsure) qPut(p, x.uri, x.op, true); break; }
+        qDrop(x); bad.push(x.name + ': ' + e.message);
+      }
+    }
+  } finally { qBusy = false; qNote(); }
+  if (sent && /isn’t taking playlist changes/.test($('amsg').textContent)) amsg('');
+  if (sent) { qToast('Sent ' + (sent === 1 ? 'your saved playlist change' : sent + ' saved playlist changes') + ' to Spotify', 4000); refreshIn(); }
+  if (bad.length) amsg('Couldn’t send a saved playlist change (' + bad.join('; ') + ').');
+}
+setInterval(() => { if (!document.hidden) qFlush().catch(() => {}); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => qFlush().catch(() => {}), 3000); });
 let plTok = 0, rows = {};
 // A row's box shows the wanted state; `has` is what Spotify has. The difference is what Save will do.
 function changes() { const add = [], rem = []; for (const r of Object.values(rows)) if (r.known && r.cb.checked !== r.has) (r.cb.checked ? add : rem).push(r); return { add, rem }; }
@@ -2113,10 +2182,10 @@ function addBtn() {
   b.textContent = add.length && rem.length ? 'Add to ' + pl(add.length) + ', remove from ' + rem.length : add.length ? 'Add to ' + pl(add.length) : 'Remove from ' + pl(rem.length);
   b.classList.toggle('rm', !add.length && !!rem.length);
 }
-function mark(r) { r.t.textContent = r.cb.checked === r.has ? (r.has ? 'In it' : '') : r.cb.checked ? 'Will add' : 'Will remove'; r.li.classList.toggle('in', r.cb.checked === r.has && r.has); r.li.classList.toggle('chg', r.cb.checked !== r.has); r.li.classList.toggle('add', r.cb.checked && !r.has); }
+function mark(r) { r.t.textContent = r.cb.checked === r.has ? (qFind(r.p.id, cur?.uri) ? (r.has ? 'Kept, adds later' : 'Kept, removes later') : r.has ? 'In it' : '') : r.cb.checked ? 'Will add' : 'Will remove'; r.li.classList.toggle('in', r.cb.checked === r.has && r.has); r.li.classList.toggle('chg', r.cb.checked !== r.has); r.li.classList.toggle('add', r.cb.checked && !r.has); }
 async function renderPls() {
   const my = ++plTok, ul = $('pls'), uri = cur?.uri, song = cur;
-  ul.textContent = ''; rows = {}; addBtn();
+  ul.textContent = ''; rows = {}; addBtn(); qNote();
   $('plIn').textContent = ''; $('plSong').textContent = 'Loading your playlists…';
   let list;
   try { list = await playlists(1800000); } catch (e) { if (my === plTok) $('plSong').textContent = e.message; return; }
@@ -2157,24 +2226,27 @@ async function renderPls() {
 $('plAdd').onclick = async () => {
   const uri = cur?.uri, b = $('plAdd'), { add, rem } = changes();
   if (!uri || !(add.length || rem.length)) return;
-  b.disabled = true; let na = 0, nr = 0;
+  b.disabled = true; let na = 0, nr = 0, ns = 0;
   for (const r of [...add, ...rem]) {
     const adding = r.cb.checked; r.cb.disabled = true; r.t.textContent = adding ? 'Adding…' : 'Removing…';
     try {
-      if (adding) { await addTo(r.p, uri); na++; } else { await removeFrom(r.p, uri); nr++; }
-      r.has = adding; mark(r); if (!adding) r.t.textContent = 'Removed';
+      const res = adding ? await addTo(r.p, uri) : await removeFrom(r.p, uri);
+      if (adding) na++; else nr++; if (res === 'saved') ns++;
+      r.has = adding; mark(r); if (!adding && res !== 'saved') r.t.textContent = 'Removed';
       if (r.p.name === 'Disliked' && cur?.uri === uri) setDis(adding);
     } catch (e) { r.cb.checked = r.has; mark(r); $('plIn').textContent = e.message; }
     r.cb.disabled = false;
   }
   b.disabled = false; addBtn();
   const parts = []; if (na) parts.push('added to ' + na); if (nr) parts.push('removed from ' + nr);
-  if (parts.length) $('plIn').textContent = 'Done: ' + parts.join(', ') + '.';
+  if (parts.length) $('plIn').textContent = (ns ? 'Kept: ' : 'Done: ') + parts.join(', ') + '.' + (ns ? ' ' + SAVED_TXT() : '');
   refreshIn();
   // Everything saved: go straight back to the song page (Kaj's ask). On an error the sheet stays open with the message.
   if (na + nr && na + nr === add.length + rem.length) {
     const nm = rs => rs.map(r => r.p.name).join(', ');
-    $('plClose').click(); qToast([add.length ? 'Added to ' + nm(add) : '', rem.length ? 'Removed from ' + nm(rem) : ''].filter(Boolean).join(' · '));
+    $('plClose').click();
+    const what = [add.length ? 'Added to ' + nm(add) : '', rem.length ? 'Removed from ' + nm(rem) : ''].filter(Boolean).join(' · ');
+    if (ns) { qToast('Kept: ' + what + '. Sent when Spotify allows it', 5000); amsg(SAVED_TXT()); } else qToast(what);
   }
 };
 $('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
@@ -2503,10 +2575,11 @@ async function dislikeRow(t, cb, xb) {
   try {
     const p = (await playlists(1800000)).find(x => x.name === 'Disliked');
     if (!p) throw new Error('No playlist named Disliked found.');
-    if (!(await itemsOf(p)).includes(t.uri)) await addTo(p, t.uri);
+    const res = (await itemsOf(p)).includes(t.uri) ? 'sent' : await addTo(p, t.uri);
     xb.textContent = '✕ Disliked'; xb.setAttribute('aria-pressed', 'true');
     cb.checked = false; cb.disabled = true; arBtn();
-    cleanOut(t.uri, t.name);
+    if (res === 'saved') $('arMsg').textContent = 'Kept “' + t.name + '” for Disliked. ' + SAVED_TXT();
+    cleanOut(t.uri, t.name, res === 'saved');
   } catch (e) { xb.disabled = false; xb.textContent = 'Dislike'; $('arMsg').textContent = 'Couldn\u2019t dislike “' + t.name + '”: ' + e.message; }
 }
 // YouTube views for Tamil, Hindi and Punjabi songs (Deezer isn't in India, so its ranking is thin there).
@@ -2583,11 +2656,11 @@ $('arAdd').onclick = async () => {
   if (ok) loadQueue();
   if (ok && ok === cbs.length) { $('arClose').click(); qToast(said); }
 };
-function qToast(t) {
+function qToast(t, ms) {
   let el = $('qToast');
   if (!el) { el = document.createElement('div'); el.id = 'qToast'; el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:9999;background:linear-gradient(135deg,var(--green),var(--ac));color:#0a090c;font-weight:600;padding:10px 16px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:90vw;text-align:center;transition:opacity .4s'; document.body.appendChild(el); }
   el.textContent = t; el.style.opacity = '1'; el.hidden = false;
-  clearTimeout(qToast.t); qToast.t = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.hidden = true; }, 400); }, 2500);
+  clearTimeout(qToast.t); qToast.t = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.hidden = true; }, 400); }, ms || 2500);
 }
 $('arAll').onclick = () => { const open = [...$('ars').querySelectorAll('input:not(:disabled):not(.lv)')], all = open.every(c => c.checked); for (const c of open) c.checked = !all; arBtn(); };
 $('arClose').onclick = () => { arTok++; $('arSheet').hidden = true; };
@@ -2599,14 +2672,14 @@ $('inList').onclick = () => { if (!need()) return; $('plSheet').hidden = false; 
 $('plRefresh').onclick = () => { plMem = null; plForce = true; renderPls().finally(() => { plForce = false; }); };
 let disBusy = false;
 // A disliked song is left only in Disliked: it comes out of every other playlist of Kaj's (the generated mixes are left alone) and out of Liked Songs.
-async function cleanOut(uri, name, was) {
-  const out = [];
+async function cleanOut(uri, name, was, dsaved) {
+  const out = []; let sv = dsaved ? 1 : 0;
   try {
     const list = (await playlists(1800000)).filter(p => p.name !== 'Disliked' && !MIXES.test(p.name));
-    for (const p of list) { try { if ((await itemsOf(p)).includes(uri)) { await removeFrom(p, uri); out.push(p.name); } } catch {} }
+    for (const p of list) { try { if ((await itemsOf(p)).includes(uri)) { if (await removeFrom(p, uri) === 'saved') sv++; out.push(p.name); } } catch {} }
     try { const j = await sp('me/library/contains?uris=' + encodeURIComponent(uri)); if (Array.isArray(j) && j[0]) { await sp('me/library?uris=' + encodeURIComponent(uri), 'DELETE'); out.push('Liked Songs'); if (cur?.uri === uri) setLike(false); } } catch {}
   } catch {}
-  if (out.length) amsg('Disliked “' + name + '” and took it out of ' + out.join(', ') + '.');
+  if (out.length || sv) amsg('Disliked “' + name + '”' + (out.length ? ' and took it out of ' + out.join(', ') : '') + '.' + (sv ? ' ' + SAVED_TXT() : ''));
   if (cur?.uri === uri) refreshIn();
 }
 // Dislike only ever adds (it used to be a toggle, and a second tap while the old song was still on screen
@@ -2623,15 +2696,12 @@ $('dislike').onclick = async () => {
   try {
     const p = (await playlists(1800000)).find(x => x.name === 'Disliked');
     if (!p) throw new Error('No playlist named Disliked found.');
-    if (!(await itemsOf(p)).includes(uri)) {
-      try { await addTo(p, uri); }
-      catch (e) { if (!e.wait) throw e; await new Promise(r => setTimeout(r, Math.min(e.wait, 10000))); await addTo(p, uri); }
-    }
+    const res = (await itemsOf(p)).includes(uri) ? 'sent' : await addTo(p, uri);
     disDone.set(uri, Date.now());
-    amsg('Added “' + name + '” to Disliked.');
+    amsg(res === 'saved' ? 'Kept “' + name + '” for Disliked. ' + SAVED_TXT() : 'Added “' + name + '” to Disliked.');
     if (cur?.uri === uri) control('next');
     disBusy = false;
-    await cleanOut(uri, name);
+    await cleanOut(uri, name, undefined, res === 'saved');
     return;
   } catch (e) { setDis(false); amsg('Couldn’t add “' + name + '” to Disliked: ' + e.message.replace(/\.$/, '') + '. Tap Dislike again.'); }
   disBusy = false;
