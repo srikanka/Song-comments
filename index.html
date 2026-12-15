@@ -586,6 +586,16 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 .dock .views button{min-height:30px;font-size:14.5px}
 .dvi{flex:none;display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border-radius:999px;background:rgb(0 0 0/.3);border:1px solid var(--line);color:var(--ink2)}
 .dvi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Dec 15 (Kaj): clearer cards so more of the cover shows through. Less blur and a lighter tint; the text keeps a soft
+   dark halo so it stays readable, and bright covers still get a little extra shade. */
+#bgArt::before{opacity:calc(var(--shade,0) * .6)}
+.spot,.fact,.top3,.vid,#aview .facts,body[data-cm=list] #list{-webkit-backdrop-filter:blur(6px) saturate(1.2);backdrop-filter:blur(6px) saturate(1.2)}
+.spot{background:radial-gradient(120% 120% at 0% 0%,color-mix(in oklab,var(--ac) 12%,transparent),transparent 60%),radial-gradient(100% 120% at 100% 100%,color-mix(in oklab,var(--ac2) 10%,transparent),transparent 62%),color-mix(in srgb,rgb(10 8 12) calc(24% + var(--shadeP,0%) * .7),transparent)}
+.fact,.top3,.vid,#aview .facts{background:color-mix(in srgb,rgb(10 8 12) calc(22% + var(--shadeP,0%) * .7),transparent)}
+body[data-cm=list] #list{background:color-mix(in srgb,rgb(10 8 12) calc(30% + var(--shadeP,0%) * .7),transparent)}
+.fact::after{opacity:.5}
+.spc,.fc,.fhd,.top3,.vid,#aview .facts,body[data-cm=list] #list,.spft{text-shadow:0 1px 2px rgb(0 0 0/.7),0 0 14px rgb(0 0 0/.45)}
 </style>
 </head>
 <body>
