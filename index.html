@@ -379,6 +379,11 @@ body[data-cm=list] .side{display:none}
 .spt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:600 22px/1.45 var(--disp);letter-spacing:-.008em;color:var(--ink);text-wrap:pretty}
 .spt.xl{font-size:26px;line-height:1.34;letter-spacing:-.015em}
 .spt.long{font:500 19.5px/1.55 var(--ui)}
+.spc.spf .sph .fic{width:38px;height:38px;font-size:17px}
+.spc.spf .sph b{font:800 13.5px/1.2 var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--hi2)}
+.spc.spf .spt{font-size:20px;line-height:1.5}
+.spc.spf .fsrc{display:block;margin:8px 0 12px;font-size:13.5px;color:var(--mute)}
+.spc.spf .fsrc a{color:var(--mute);text-decoration:none}.spc.spf .fsrc a:hover{color:var(--hi2);text-decoration:underline}
 .spctl{position:absolute;top:14px;right:12px;z-index:2;display:flex;align-items:center;gap:5px}
 .spft{display:flex;align-items:center;gap:10px;padding:0 14px 12px 18px;min-height:38px}
 .spb{width:36px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;flex:none;border-color:transparent;background:rgb(255 255 255/.08);color:var(--ink)}
@@ -1367,7 +1372,7 @@ function errText(e) {
   return e.message;
 }
 function msg(text, btn) {
-  const m = $('msg'); m.textContent = text || '';
+  const m = $('msg'); m.textContent = text || ''; try { factsVis(); } catch {}
   if (btn) { const b = document.createElement('button'); b.className = 'primary'; b.textContent = btn.label; b.onclick = btn.fn; m.append(document.createElement('br'), b); }
 }
 function clearList() { $('list').textContent = ''; $('more').hidden = true; $('count').textContent = ''; st.shown = 0; st.items = []; st.lyrN = 0; spotEmpty(); }
@@ -1732,7 +1737,7 @@ async function loadComments(id, fresh, t = tok) {
    Well-liked replies play underneath. Touching the card holds it for a few seconds; swipe it for the next or previous one. ---------- */
 let cmode = 'spot', paceI = 1;
 const PACES = [['Relaxed', 1.35], ['Normal', 1], ['Quick', 0.72]];
-const spot = { i: -1, c: null, card: null, sc: null, rc: null, box: null, steps: [], k: 0, el: 0, done: 0, wait: 0, paused: false, touchAt: 0, userAt: 0, vis: false, more: false, shownR: new Set(), hold: '' };
+const spot = { isFact: false, gap: 3, fShown: new Set(), i: -1, c: null, card: null, sc: null, rc: null, box: null, steps: [], k: 0, el: 0, done: 0, wait: 0, paused: false, touchAt: 0, userAt: 0, vis: false, more: false, shownR: new Set(), hold: '' };
 const words = t => (String(t || '').match(/\S+/g) || []).length;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // About 200 words a minute (a little slower than normal reading, since the music is playing) plus a moment to notice it.
@@ -1744,7 +1749,7 @@ function readMs(t, reply) {
 function setCmode(m) {
   cmode = m === 'list' ? 'list' : 'spot'; LS.set('cmode', cmode); document.body.dataset.cm = cmode;
   for (const b of $('cmode').children) b.setAttribute('aria-pressed', String(b.dataset.m === cmode));
-  $('spot').hidden = !st.items.length;
+  $('spot').hidden = !st.items.length; factsVis();
   if (cmode === 'spot' && !spot.c && st.items.length) spotGo(0);
 }
 for (const b of $('cmode').children) b.onclick = () => setCmode(b.dataset.m);
@@ -1765,9 +1770,9 @@ function swapIn(w, el, back) {
   w.style.height = h0 + 'px'; void w.offsetHeight; w.style.height = h1 + 'px';
   clearTimeout(w._t); w._t = setTimeout(() => { w.style.height = ''; }, 640);
 }
-function spotEmpty() { spot.i = -1; spot.c = null; spot.steps = []; spot.more = false; spot.box = null; $('spw').textContent = ''; $('spw').style.height = ''; $('spot').hidden = true; }
+function spotEmpty() { spot.i = -1; spot.c = null; spot.isFact = false; spot.steps = []; spot.more = false; spot.box = null; $('spw').textContent = ''; $('spw').style.height = ''; $('spot').hidden = true; factsVis(); }
 function spotLoaded(from) {
-  $('spot').hidden = !st.items.length;
+  $('spot').hidden = !st.items.length; factsVis();
   if (!st.items.length || cmode !== 'spot') return;
   if (!spot.c) spotGo(0);
   else if (spot.more) { spot.more = false; spotGo(from); }
@@ -1776,7 +1781,7 @@ function spotLoaded(from) {
 function spotPos() {
   const el = $('spPos');
   el.classList.toggle('hold', spot.hold === 'hover');
-  el.textContent = spot.hold === 'hover' ? 'Paused while you read' : spot.i < 0 ? '' : (spot.i + 1) + ' of ' + st.items.length + (st.next ? '+' : '');
+  el.textContent = spot.hold === 'hover' ? 'Paused while you read' : spot.isFact ? 'Fact ' + spot.fShown.size + ' of ' + Math.max(spot.fShown.size, fx.seq.length) : spot.i < 0 ? '' : (spot.i + 1) + ' of ' + st.items.length + (st.next ? '+' : '');
 }
 function spotGo(i, back) {
   const n = st.items.length; if (!n) return spotEmpty();
@@ -1792,7 +1797,7 @@ function spotGo(i, back) {
   }
   i = Math.max(0, i);
   const c = st.items[i];
-  Object.assign(spot, { i, c, k: 0, el: 0, done: 0, wait: 0, box: null, shownR: new Set() });
+  Object.assign(spot, { i, c, isFact: false, k: 0, el: 0, done: 0, wait: 0, box: null, shownR: new Set() });
   const card = document.createElement('div'); card.className = 'spc';
   const hd = document.createElement('div'); hd.className = 'sph';
   const nm = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small'), w = document.createElement('span'), lk = document.createElement('span');
@@ -1816,6 +1821,45 @@ function spotGo(i, back) {
   // the next comment's replies are fetched ahead from the backup servers, so they're ready when it comes up
   const nx = st.items[i + 1]; if (nx?.r && nx.src !== 'yt' && !nx.rTried && moreReplies(nx)) fetchReps(nx).catch(() => {});
   spotPos(); spotBar();
+}
+/* Did you know facts are mixed into the comment card (Kaj, Dec 15: one card, not enough room for two). Comments come
+   first: a fact turns up after every 3 to 6 comments, at random, and each fact shows once per song. In the All view, or
+   when a song has no comments, the facts keep their own card. */
+const spotGap = () => 3 + Math.floor(Math.random() * 4);
+function nextFact() { return fx.sid && fx.sid === cur?.id ? fx.seq.find(f => !spot.fShown.has(f.t)) : null; }
+function spotFact() {
+  const f = nextFact(); if (!f) return false;
+  spot.fShown.add(f.t); spot.gap = spotGap();
+  const card = document.createElement('div'); card.className = 'spc spf';
+  const hd = document.createElement('div'); hd.className = 'sph';
+  const ic = document.createElement('span'), nm = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
+  ic.className = 'fic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = '✦';
+  b.textContent = 'Did you know'; if (f.about) sm.textContent = f.about;
+  nm.append(b, sm); hd.append(ic, nm);
+  const sc = document.createElement('div'); sc.className = 'sps';
+  const p = document.createElement('p'); p.className = 'spt'; p.textContent = f.t;
+  const src = document.createElement('small'); src.className = 'fsrc';
+  if (/^https:\/\//.test(f.url || '')) { const a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = f.src + ' ↗'; src.append(a); } else src.textContent = f.src || '';
+  sc.append(p, src); card.append(hd, sc);
+  Object.assign(spot, { isFact: true, card, sc, rc: null, box: null, k: 0, el: 0, done: 0, wait: 0, shownR: new Set() });
+  spot.steps = [{ node: p, t: f.t, dur: factMs(f.t), box: sc, fact: true }];
+  sc.addEventListener('wheel', () => { spot.userAt = Date.now(); }, { passive: true }); sc.addEventListener('scroll', () => spFade(sc), { passive: true });
+  swapIn($('spw'), card); spotPos(); spotBar();
+  return true;
+}
+const factMs = t => Math.round(Math.min(26000, Math.max(9000, 3500 + words(t) * 330)) * PACES[paceI][1]);
+// when a comment's time is up: now and then a fact, otherwise the next comment
+function spotAuto() {
+  if (!spot.isFact && --spot.gap <= 0 && spotFact()) return;
+  spotGo(spot.i + 1);
+}
+const spotFwd = () => { if (spot.c) spotGo(spot.i + 1); };
+const spotBack = () => { if (spot.c) spotGo(spot.isFact ? spot.i : Math.max(0, spot.i - 1), true); };
+// The separate facts card shows only in the All view, or when this song has no comments to show.
+function factsVis() {
+  const m = $('msg').textContent.trim(), noCm = !st.items.length && !!m && !/…$/.test(m);
+  const show = !!fx.on && (cmode !== 'spot' || noCm);
+  if ($('facts').hidden !== !show) { $('facts').hidden = !show; fitSpot(); }
 }
 // Replies worth showing (Kaj): the ones with plenty of likes (at least 5, and at least 1% of the comment's likes),
 // most-liked first, each one after the other. They're picked from the replies YouTube sends free with each comment
@@ -1889,7 +1933,7 @@ function spotTick(now) {
   if (spot.el >= s.dur) {
     if (spot.k + 1 < spot.steps.length) { spot.done += s.dur; spot.el = 0; spot.k++; spot.steps[spot.k].node.classList.add('on'); spotThread(); }
     else if (spot.c.rBusy && spot.wait < 4000) spot.wait += dt; // replies on their way from a backup server
-    else { spotGo(spot.i + 1); return; }
+    else { spotAuto(); return; }
   }
   spotBar();
 }
@@ -1897,9 +1941,9 @@ requestAnimationFrame(spotTick);
 function spotPlayBtn() { const b = $('spPlay'); b.innerHTML = '<svg viewBox="0 0 24 24">' + (spot.paused ? PLAY : PAUSE) + '</svg>'; b.title = b.ariaLabel = spot.paused ? 'Play: the next comment comes up on its own' : 'Pause on this comment'; }
 function showPace() { $('spPace').textContent = 'Pace: ' + PACES[paceI][0]; }
 $('spPlay').onclick = () => { spot.paused = !spot.paused; spotPlayBtn(); };
-$('spPrev').onclick = () => { if (spot.c) spotGo(Math.max(0, spot.i - 1), true); };
-$('spNext').onclick = () => { if (spot.c) spotGo(spot.i + 1); };
-$('spPace').onclick = () => { paceI = (paceI + 1) % PACES.length; LS.set('spPace', paceI); showPace(); for (const s of spot.steps) s.dur = readMs(s.t, s.rep); };
+$('spPrev').onclick = spotBack;
+$('spNext').onclick = spotFwd;
+$('spPace').onclick = () => { paceI = (paceI + 1) % PACES.length; LS.set('spPace', paceI); showPace(); for (const s of spot.steps) s.dur = s.fact ? factMs(s.t) : readMs(s.t, s.rep); };
 // touching the card holds it (4 s after the last touch); a sideways swipe goes to the next or previous comment
 let swX = null, swY = 0;
 $('spot').addEventListener('touchstart', e => { spot.touchAt = Date.now(); const t = e.touches[0]; swX = e.touches.length === 1 && !e.target.closest('button') ? t.clientX : null; swY = t.clientY; }, { passive: true });
@@ -1907,12 +1951,12 @@ $('spot').addEventListener('touchmove', () => { spot.touchAt = Date.now(); }, { 
 $('spot').addEventListener('touchend', e => {
   spot.touchAt = Date.now(); if (swX == null || !spot.c) return;
   const t = e.changedTouches[0], dx = t.clientX - swX, dy = t.clientY - swY; swX = null;
-  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { spot.touchAt = 0; if (dx < 0) spotGo(spot.i + 1); else spotGo(Math.max(0, spot.i - 1), true); }
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { spot.touchAt = 0; if (dx < 0) spotFwd(); else spotBack(); }
 }, { passive: true });
 addEventListener('keydown', e => {
   if (cmode !== 'spot' || view !== 'comments' || !spot.c || sheetOpen() || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
-  if (e.key === 'ArrowRight') { e.preventDefault(); spotGo(spot.i + 1); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); spotGo(Math.max(0, spot.i - 1), true); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); spotFwd(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); spotBack(); }
 });
 // How much of a card shows between the top of the screen (under the status bar, and the pinned switches in the list) and the bar at the bottom.
 function onScreen(el, frac) {
@@ -1929,7 +1973,7 @@ function fitSpot() {
   const wide = innerWidth >= 900, avail = innerHeight - satH() - (wide ? ($('tabs').offsetHeight || 50) : 0) - ($('dock').hidden ? 0 : $('dock').offsetHeight) - 20;
   const big = Math.max(120, avail - 104), B = document.body.style;
   B.setProperty('--spmax2', big + 'px');
-  B.setProperty('--spmax', (wide ? big : Math.max(Math.min(big, 168), avail - 104 - 158)) + 'px');
+  B.setProperty('--spmax', (wide || $('facts').hidden ? big : Math.max(Math.min(big, 168), avail - 104 - 158)) + 'px');
 }
 addEventListener('resize', fitSpot);
 
@@ -2762,8 +2806,8 @@ const fx = { sid: null, seq: [], pool: [], i: -1, el: 0, dur: 0, touchAt: 0, vis
 const FX_G = ['song', 'artist', 'more'];
 function factNote(t, busy) { const el = document.createElement('div'), p = document.createElement('p'); el.className = 'fc fload' + (busy ? ' busy' : ''); p.textContent = t; el.append(p); swapIn($('fw'), el); }
 function factsReset(s) {
-  Object.assign(fx, { sid: s?.id || null, seq: [], pool: [], i: -1, el: 0, t0: Date.now(), wait: false });
-  $('facts').hidden = !s?.uri; $('fPos').textContent = ''; $('fBar').style.transform = 'scaleX(0)'; $('fPrev').disabled = $('fNext').disabled = true;
+  Object.assign(fx, { sid: s?.id || null, on: !!s?.uri, seq: [], pool: [], i: -1, el: 0, t0: Date.now(), wait: false });
+  spot.fShown = new Set(); spot.gap = 2 + Math.floor(Math.random() * 3); factsVis(); $('fPos').textContent = ''; $('fBar').style.transform = 'scaleX(0)'; $('fPrev').disabled = $('fNext').disabled = true;
   if (s?.uri) factNote('Looking for something interesting about this song…', true);
 }
 function factPos() { $('fPos').textContent = fx.seq.length && fx.i >= 0 ? (fx.i + 1) + ' / ' + fx.seq.length : ''; $('fPrev').disabled = $('fNext').disabled = fx.seq.length < 2; }
