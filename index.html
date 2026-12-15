@@ -598,6 +598,12 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 body[data-cm=list] #list{background:color-mix(in srgb,rgb(10 8 12) calc(30% + var(--shadeP,0%) * .7),transparent)}
 .fact::after{opacity:.5}
 .spc,.fc,.fhd,.top3,.vid,#aview .facts,body[data-cm=list] #list,.spft{text-shadow:0 1px 2px rgb(0 0 0/.7),0 0 14px rgb(0 0 0/.45)}
+
+/* long title / artist lines glide (marquee) */
+.mq{display:inline-block;white-space:nowrap;will-change:transform}
+#dSong.mqr,#dWho.mqr{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 14px),transparent)}
+.mqr>.mq{animation:mqGlide 10s ease-in-out infinite alternate}
+@keyframes mqGlide{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(var(--mqd,0))}}
 </style>
 </head>
 <body>
@@ -1053,7 +1059,23 @@ function setDSong(name) {
   const a = document.createElement('span'); a.className = 't1'; a.textContent = m ? m[1] : name; el.append(a);
   if (m) { const b = document.createElement('span'); b.className = 't2'; b.textContent = m[2] || m[3]; el.append(b); }
   el.title = name ? name + ' · open in Spotify' : '';
+  marquee(el);
 }
+/* A title or artist line too long for the bar glides slowly to its end and back, so all of it can be read
+   (Kaj, Dec 15). It rests a few seconds at each end; short lines stay still. */
+function marquee(el) {
+  if (!el) return;
+  const m = document.createElement('span'); m.className = 'mq'; m.append(...el.childNodes); el.append(m);
+  el.classList.remove('mqr'); m.style.removeProperty('--mqd');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const d = m.scrollWidth - el.clientWidth;
+    if (d <= 3) return;
+    m.style.setProperty('--mqd', -(d + 6) + 'px'); m.style.animationDuration = (5 + (d + 6) / 28).toFixed(1) + 's';
+    el.classList.add('mqr');
+  }));
+}
+let mqT = 0;
+addEventListener('resize', () => { clearTimeout(mqT); mqT = setTimeout(() => { for (const id of ['dSong', 'dWho']) { const el = $(id), m = el?.querySelector(':scope > .mq'); if (m) { el.append(...m.childNodes); m.remove(); marquee(el); } } }, 300); });
 // every artist is its own link to their song list
 function showWho(s) {
   const el = $('dWho'); el.textContent = '';
@@ -1064,6 +1086,7 @@ function showWho(s) {
     a.onclick = e => { e.stopPropagation(); openArtist(k); };
     el.append(a);
   });
+  marquee(el);
 }
 let bgAt = null;
 function setBgArt(u) {
