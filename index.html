@@ -725,7 +725,16 @@ body:not(.docked) .bar .views{display:none}
 const $ = id => document.getElementById(id);
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('sc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('sc.' + k, JSON.stringify(v)); } catch {} }
+  // When the phone's storage is full, caches that are free to fetch again are dropped first (album song lists last),
+  // so the saved copies that spare Spotify requests (playlists, releases, the limits) keep being saved.
+  set(k, v) {
+    let s; try { s = JSON.stringify(v); localStorage.setItem('sc.' + k, s); return; } catch {}
+    if (s == null) return;
+    for (const big of ['ctr', 'tr', 'facts', 'about', 'ytRank', 'gens2', 'dzRank', 't3s', 'albT2']) {
+      if (big === k || localStorage.getItem('sc.' + big) == null) continue;
+      try { localStorage.removeItem('sc.' + big); localStorage.setItem('sc.' + k, s); return; } catch {}
+    }
+  }
 };
 const REDIR = location.origin + location.pathname;
 const SCOPES = 'user-read-currently-playing user-read-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public user-modify-playback-state';
@@ -852,19 +861,29 @@ async function accessToken() {
 }
 // Spotify limits calls in groups ("buckets"). Playlist calls have their own daily-ish quota for the whole developer
 // account (shared with the Mac app and the GitHub jobs); when it runs out, only playlist calls stop, the rest keeps working.
-const bucketOf = (path, method = 'GET') => /^(me\/playlists|playlists\/)/.test(path) ? (method === 'GET' ? 'pl' : 'plw') : 'gen';
+// Artist and song lookups (artists, albums, search) are a group of their own too (Dec 15), so when Spotify refuses the
+// artist lists, now playing, likes and playlists carry on.
+const bucketOf = (path, method = 'GET') => /^(me\/playlists|playlists\/)/.test(path) ? (method === 'GET' ? 'pl' : 'plw') : /^(artists|albums|search|tracks)\b/.test(path) ? 'cat' : 'gen';
 let rlState = LS.get('rl2', null) || {};
-for (const k of ['pl', 'plw', 'gen']) rlState[k] = rlState[k] || { until: 0, hits: 0, last: 0, quota: false };
+for (const k of ['pl', 'plw', 'gen', 'cat']) rlState[k] = rlState[k] || { until: 0, hits: 0, last: 0, quota: false };
 const saveRl = () => LS.set('rl2', rlState);
 const blockedFor = (path, method) => Math.max(0, rlState[bucketOf(path, method)].until - Date.now());
 function waitText(ms) { return ms < 90000 ? 'in ' + Math.max(1, Math.ceil(ms / 1000)) + ' seconds' : 'at about ' + new Date(Date.now() + ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+const LIMIT_TXT = {
+  plw: 'Spotify’s limit for changing playlists is used up for your account, so this change couldn’t be saved. Trying again ',
+  pl: 'Spotify’s playlist limit for your account is used up (it’s shared with your Mac app and daily jobs). Playlist info comes from the phone’s saved copy; trying again ',
+  cat: 'Spotify’s limit for looking up artists’ songs is used up for your account for now (it’s shared with your Mac app). Trying again ',
+  gen: 'Spotify’s limit for your account is used up for now (it’s shared with your Mac app and daily jobs). Trying again '
+};
 function slowErr(path, method) {
-  const b = rlState[bucketOf(path, method)], ms = Math.max(0, b.until - Date.now());
-  const e = new Error(b.quota
-    ? (bucketOf(path, method) === 'plw' ? 'Spotify’s limit for changing playlists is used up for your account, so this change couldn’t be saved. Trying again ' : 'Spotify’s playlist limit for your account is used up (it’s shared with your Mac app and daily jobs). Playlist info comes from the phone’s saved copy; trying again ') + waitText(ms) + '.'
-    : 'Spotify is limiting this app for a moment. Trying again ' + waitText(ms) + '.');
-  e.wait = ms; e.code = 'slow'; return e;
+  const bn = bucketOf(path, method), b = rlState[bn], ms = Math.max(0, b.until - Date.now());
+  const e = new Error(b.quota ? LIMIT_TXT[bn] + waitText(ms) + '.' : 'Spotify is limiting this app for a moment. Trying again ' + waitText(ms) + '.');
+  e.wait = ms; e.code = 'slow'; e.quota = !!b.quota; return e;
 }
+// After any refusal the extras (the top 3 and the Up next refresh) rest for 30 minutes, or for as long as Spotify
+// refuses artist lookups, so the app stops knocking while it waits (Dec 15).
+const xPaused = () => Math.max(0, (+LS.get('xPause', 0) || 0) - Date.now());
+function xPause(ms) { const u = Date.now() + Math.max(30 * 60000, Math.min(ms || 0, 24 * 36e5)); if (u > (+LS.get('xPause', 0) || 0)) LS.set('xPause', u); }
 // Likes, dislikes and playlist changes made during a short wait are held and sent as soon as it ends.
 const isWrite = (path, method) => method !== 'GET' && !path.startsWith('me/player');
 let heldN = 0;
@@ -898,7 +917,7 @@ async function sp(path, method = 'GET', body, retried) {
     // a quota block waits 1 h, 2 h, 4 h (max 6 h); a short rate limit 30 s, 1, 2, 4 min (max 30 min).
     const told = +r.headers.get('Retry-After') * 1000;
     const w = told || (quota ? Math.min(6 * 36e5, 36e5 * 2 ** (bk.hits - 1)) : Math.min(30 * 60000, 30000 * 2 ** (bk.hits - 1)));
-    bk.until = Date.now() + w; saveRl();
+    bk.until = Date.now() + w; saveRl(); xPause(bucketOf(path, method) === 'cat' ? w : 0);
     if (isWrite(path, method) && !quota && retried !== 'held' && w < 120000) { await holdUntilFree(path, method); return sp(path, method, body, 'held'); }
     throw slowErr(path, method);
   }
@@ -2236,8 +2255,9 @@ async function loadQueue() {
     renderQueue();
   } catch (e) { if (my === qTok) { qItems = []; $('upnList').textContent = ''; const li = document.createElement('li'); li.textContent = 'Couldn’t read the queue: ' + e.message; li.style.color = 'var(--mute)'; $('upnList').append(li); $('upnMore').hidden = true; } }
 }
-// The queue can change in Spotify itself, so it's re-read every minute while the app is open and the list is showing.
-setInterval(() => { if (!document.hidden && cur && !$('upn').hidden && !$('dock').hidden && Date.now() - qAt > 55000) loadQueue(); }, 5000);
+// The queue can change in Spotify itself, so it's re-read every 2.5 minutes while the app is open and the list is showing
+// (and on every song change), but not while Spotify has asked the app to slow down.
+setInterval(() => { if (!document.hidden && cur && !$('upn').hidden && !$('dock').hidden && Date.now() - qAt > 145000 && !xPaused()) loadQueue(); }, 5000);
 
 let arTok = 0, arCur = null;
 const normName = n => n.toLowerCase().replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -2268,46 +2288,51 @@ function likelyDup(t, owned) {
 // Releases holding the artist's most popular songs (Deezer) are read first, live albums last. When Spotify asks to slow
 // down it waits and carries on; releases it still couldn't read are counted, so nothing claims you have everything.
 const keepNewest = (o, n) => { const k = Object.keys(o).sort((a, b) => o[b].at - o[a].at); for (const x of k.slice(n)) delete o[x]; };
-const REL_MAX = 300, ALB_MAX = 900, ARREL_MAX = 40;
+const REL_MAX = 300, ALB_MAX = 900, ARREL_MAX = 40, AR_BUDGET = 150; // AR_BUDGET: new releases read per opening
 async function spSlow(path, note) {
   for (let k = 0; ; k++) {
     try { return await sp(path); }
     catch (e) {
-      if (!e.wait || e.wait > 65000 || k >= 2) throw e;
+      if (!e.wait || e.quota || e.wait > 65000 || k >= 1) throw e; // one more try after a short wait, none for a used-up quota
       note?.('Spotify asked to slow down. Carrying on in ' + Math.ceil(e.wait / 1000) + ' s…');
       await sleep(e.wait + 300);
     }
   }
 }
-async function artistReleases(id, gentle, note) {
+async function artistReleases(id, gentle, note, cachedOnly) {
   const now = Date.now(), ar = LS.get('arRel', {}), c = ar[id];
+  if (cachedOnly) return c?.v === 2 ? c : null; // the top 3 takes whatever was read before, however old
   if (c?.v === 2 && now - c.at < 7 * 864e5) return c;
   const rel = [];
   for (let off = 0; off < REL_MAX; off += 10) {
-    if (off) { await sleep(gentle ? 400 : 100); note?.('Listing their releases… ' + rel.length); }
+    if (off) { await sleep(gentle ? 600 : 400); note?.('Listing their releases… ' + rel.length); }
     const j = await spSlow('artists/' + id + '/albums?include_groups=album,single,compilation&limit=10&offset=' + off, note);
-    for (const a of j?.items || []) if (a?.id) rel.push({ id: a.id, name: a.name || '', release_date: a.release_date || '', album_type: a.album_type || '', img: a.images?.[1]?.url || a.images?.[0]?.url || '' });
+    for (const a of j?.items || []) if (a?.id) rel.push({ id: a.id, name: a.name || '', release_date: a.release_date || '', album_type: a.album_type || '', n: a.total_tracks || 0, img: a.images?.[1]?.url || a.images?.[0]?.url || '' });
     if (!j?.next) break;
   }
   rel.sort((a, b) => (b.release_date || '').localeCompare(a.release_date || '') || (a.album_type === 'album' ? -1 : 1));
   const e = { v: 2, at: now, rel, done: false }; ar[id] = e; keepNewest(ar, ARREL_MAX); LS.set('arRel', ar);
   return e;
 }
-// Every song Spotify lists for one artist (or for several names of the same artist): { tracks, rel, missing }.
-// opt.budget caps how many new releases are read this time (the rest are read the next time).
+// Every song Spotify lists for one artist (or for several names of the same artist): { tracks, rel, missing, left }.
+// opt.budget caps how many new releases are read this time (the rest, "left", are read the next time). opt.mine (the
+// songs in your playlists) lets it skip a single of a song you already have, which adds nothing. Albums are read first,
+// then singles, compilations and live albums, about two a second (Dec 15: faster reads set off Spotify's limit).
 async function artistTracks(ids, opt = {}) {
-  const { gentle, note, prio, budget = Infinity } = opt, want = new Set(ids), seen = new Set(), rel = [];
-  for (const id of ids) for (const a of (await artistReleases(id, gentle, note)).rel) if (!seen.has(a.id)) { seen.add(a.id); rel.push(a); }
-  const rank = a => prio?.has(normName(a.name)) ? 0 : LIVE_RE.test(a.name) ? 3 : a.album_type === 'compilation' ? 2 : 1;
+  const { gentle, note, prio, budget = Infinity, mine, cachedOnly } = opt, want = new Set(ids), seen = new Set(), rel = [];
+  let fresh = 0, missing = 0, left = 0, stop = false;
+  for (const id of ids) { const rr = await artistReleases(id, gentle, note, cachedOnly); if (!rr) { left++; continue; } for (const a of rr.rel) if (!seen.has(a.id)) { seen.add(a.id); rel.push(a); } }
+  const rank = a => prio?.has(normName(a.name)) ? 0 : LIVE_RE.test(a.name) ? 4 : a.album_type === 'compilation' ? 3 : a.album_type === 'single' ? 2 : 1;
   const order = rel.map((a, k) => [a, k]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(x => x[0]);
-  const alb = LS.get('albT2', {}), now = Date.now(), t = [], todo = order.filter(a => !alb[a.id]).length;
-  let fresh = 0, missing = 0, stop = false;
+  const alb = LS.get('albT2', {}), now = Date.now(), t = [], gotN = new Set(), todo = Math.min(budget, order.filter(a => !alb[a.id]).length);
   for (const a of order) {
     let tr = alb[a.id]?.t;
     if (!tr) {
-      if (stop || fresh >= budget) { missing++; continue; }
+      if (mine && a.album_type === 'single' && !(a.n > 2) && gotN.has(normName(a.name))) continue;
+      if (stop) { missing++; continue; }
+      if (fresh >= budget) { left++; continue; }
       try {
-        await sleep(gentle ? 350 : 80);
+        await sleep(gentle ? 600 : 450);
         const j = await spSlow('albums/' + a.id + '/tracks?limit=50', note);
         tr = (j?.items || []).map(x => ({ uri: x.uri, name: x.name, d: x.duration_ms || 0, ar: (x.artists || []).map(r => r.id) }));
         alb[a.id] = { at: now, t: tr }; fresh++;
@@ -2315,11 +2340,11 @@ async function artistTracks(ids, opt = {}) {
         if (todo > 8) note?.('Reading their releases… ' + fresh + ' of ' + todo);
       } catch (e) { missing++; if (e.wait || e.code === 'slow') stop = true; continue; }
     }
-    for (const x of tr) if (x.ar.some(r => want.has(r))) t.push({ uri: x.uri, name: x.name, d: x.d, n: normName(x.name), album: a.name, year: (a.release_date || '').slice(0, 4), single: a.album_type === 'single', img: a.img || '' });
+    for (const x of tr) if (x.ar.some(r => want.has(r))) { const n = normName(x.name); if (mine?.has(x.uri)) gotN.add(n); t.push({ uri: x.uri, name: x.name, d: x.d, n, album: a.name, year: (a.release_date || '').slice(0, 4), single: a.album_type === 'single', img: a.img || '' }); }
   }
   if (fresh) { keepNewest(alb, ALB_MAX); LS.set('albT2', alb); }
-  if (!missing) { const ar = LS.get('arRel', {}); let ch = false; for (const id of ids) if (ar[id] && !ar[id].done) { ar[id].done = true; ch = true; } if (ch) LS.set('arRel', ar); }
-  return { tracks: t, rel: rel.length, missing };
+  if (!missing && !left) { const ar = LS.get('arRel', {}); let ch = false; for (const id of ids) if (ar[id] && !ar[id].done) { ar[id].done = true; ch = true; } if (ch) LS.set('arRel', ar); }
+  return { tracks: t, rel: rel.length, missing, left };
 }
 const dz = path => new Promise((res, rej) => { // Deezer's public API, by JSONP (it sends no CORS headers)
   const cb = 'dzcb' + Date.now() + Math.floor(Math.random() * 1e6), sc = document.createElement('script');
@@ -2336,31 +2361,36 @@ async function popRanks(name) {
   const n0 = normName(name || ''); if (!n0) return {};
   const src = cfg.lfKey ? 'lf' : 'dz', k = src + ':' + n0;
   const all = LS.get('dzRank', {}), c = all[k];
-  if (c && (src === 'lf' || c.al) && Date.now() - c.at < 7 * 864e5) return c.r;
-  const r = {}, al = [];
+  if (c && c.tt && (src === 'lf' || c.al) && Date.now() - c.at < 7 * 864e5) return c.r;
+  const r = {}, al = [], tt = [], ttN = new Set();
+  const keepT = (title, n) => { if (n && !ttN.has(n)) { ttN.add(n); tt.push(title); } };
   if (src === 'lf') {
     const j = await lfm('method=artist.gettoptracks&autocorrect=1&limit=500&artist=' + encodeURIComponent(name));
-    for (const t of j?.toptracks?.track || []) { const n = normName(t.name || ''); const v = +t.listeners || +t.playcount || 0; if (n) r[n] = Math.max(r[n] || 0, v); }
+    for (const t of j?.toptracks?.track || []) { const n = normName(t.name || ''); const v = +t.listeners || +t.playcount || 0; if (n) r[n] = Math.max(r[n] || 0, v); keepT(t.name, n); }
   } else {
     const sr = await dz('search/artist?limit=5&q=' + encodeURIComponent(name));
     const a = (sr?.data || []).find(x => normName(x.name || '') === n0) || (sr?.data || [])[0];
     if (a?.id) {
       const j = await dz('artist/' + a.id + '/top?limit=100');
-      for (const t of j?.data || []) { const n = normName(t.title_short || t.title || ''); if (n) r[n] = Math.max(r[n] || 0, t.rank || 0); const an = normName(t.album?.title || ''); if (an && !al.includes(an) && al.length < 40) al.push(an); }
+      for (const t of j?.data || []) { const n = normName(t.title_short || t.title || ''); if (n) r[n] = Math.max(r[n] || 0, t.rank || 0); keepT(t.title_short || t.title, n); const an = normName(t.album?.title || ''); if (an && !al.includes(an) && al.length < 40) al.push(an); }
     }
   }
-  all[k] = { at: Date.now(), r, al }; keepNewest(all, 80); LS.set('dzRank', all);
+  tt.sort((a, b) => (r[normName(b)] || 0) - (r[normName(a)] || 0)); tt.length = Math.min(tt.length, 40);
+  all[k] = { at: Date.now(), r, al, tt }; keepNewest(all, 80); LS.set('dzRank', all);
   return r;
 }
 // the albums holding the artist's most popular songs on Deezer (read first from Spotify)
 const popAlbums = name => LS.get('dzRank', {})[(cfg.lfKey ? 'lf' : 'dz') + ':' + normName(name || '')]?.al || [];
+// their most popular songs' titles, most popular first (for the top 3)
+const popTop = name => LS.get('dzRank', {})[(cfg.lfKey ? 'lf' : 'dz') + ':' + normName(name || '')]?.tt || [];
 const LIVE_RE = /\blive\b|unplugged|in concert|concert version|en vivo|ao vivo/i;
 // "Bob Marley & The Wailers" holds most of Bob Marley's songs on Spotify, but some sit under "Bob Marley" alone (the same
 // goes for other "X & The Y" names), so the artist's other name, found with one search (kept 30 days), is read as well.
 const bandCore = n => normName(String(n || '').replace(/\s+(?:&|and|\+)\s+the\s+.*$/i, ''));
-async function artistAlias(id, name) {
+async function artistAlias(id, name, cachedOnly) {
   const core = bandCore(name); if (!core || core.split(' ').length < 2) return [];
-  const all = LS.get('arAlias', {}), c = all[id]; if (c && Date.now() - c.at < 30 * 864e5) return c.ids;
+  const all = LS.get('arAlias', {}), c = all[id]; if (c && (cachedOnly || Date.now() - c.at < 30 * 864e5)) return c.ids;
+  if (cachedOnly) return [];
   let ids;
   try {
     const j = await spSlow('search?type=artist&limit=10&q=' + encodeURIComponent(core));
@@ -2375,16 +2405,18 @@ async function artistAlias(id, name) {
 async function artistSongs(s, i, opt = {}) {
   const id = s.aids[i], aname = s.anames?.[i] || s.artist, stale = opt.stale || (() => false);
   const rankP = popRanks(aname).catch(() => null);
-  const alias = await artistAlias(id, aname).catch(() => []);
-  await Promise.race([rankP, sleep(6000)]); // the releases holding their most popular songs are read first
-  if (stale()) return null;
-  const [res, list] = await Promise.all([artistTracks([id, ...alias.map(a => a.id)], { gentle: opt.gentle, note: opt.onStep, prio: new Set(popAlbums(aname)), budget: opt.budget }), playlists(1800000)]);
-  const tracks = res.tracks;
+  const alias = await artistAlias(id, aname, opt.cachedOnly).catch(() => []);
+  // your playlists first (from the saved copy), so singles of songs you already have needn't be read
+  const list = await playlists(1800000);
   const mine = new Set(), disl = new Set(); const queue = list.filter(p => !MIXES.test(p.name));
   const plOf = new Map(); // song -> language of a playlist holding it (from the playlist's name)
   const worker = async () => { while (queue.length) { const p = queue.shift(); try { const lg = langOf(p.name); for (const u of await itemsOf(p)) { mine.add(u); if (p.name === 'Disliked') disl.add(u); if (lg && !plOf.has(u)) plOf.set(u, lg); } } catch {} } };
   await Promise.all([worker(), worker(), worker()]);
+  await Promise.race([rankP, sleep(6000)]); // the releases holding their most popular songs are read first
   if (stale()) return null;
+  const res = await artistTracks([id, ...alias.map(a => a.id)], { gentle: opt.gentle, note: opt.onStep, prio: new Set(popAlbums(aname)), budget: opt.budget, mine, cachedOnly: opt.cachedOnly });
+  if (stale()) return null;
+  const tracks = res.tracks;
   const have = new Set(tracks.filter(t => mine.has(t.uri) || t.uri === s.uri).map(t => t.n));
   const haveN = new Set(tracks.filter(t => mine.has(t.uri) && !disl.has(t.uri)).map(t => t.n)).size;
   if (s.name) have.add(normName(s.name));
@@ -2417,7 +2449,7 @@ async function artistSongs(s, i, opt = {}) {
   if (indian && out.some(ytGroup)) { opt.onStep?.('Checking YouTube views…'); vids = await ytVideos(aname, opt.noApi).catch(() => []); if (stale()) return null; }
   out.forEach((t, k) => { t.y = ytGroup(t) ? ytViews(t, vids) : 0; t.k3 = k; });
   if (vids.length) out.sort((a, b) => (ytGroup(a) && ytGroup(b) ? b.y - a.y : 0) || a.k3 - b.k3);
-  return { out, langs, haveN, vids, ranks, ytGroup, ranked: out.some(t => t.y > 0 || (t.pop ?? 1e9) < 1e9), nRel: res.rel, missing: res.missing, alias, nSongs: new Set(tracks.map(t => t.n)).size };
+  return { out, langs, haveN, vids, ranks, ytGroup, ranked: out.some(t => t.y > 0 || (t.pop ?? 1e9) < 1e9), nRel: res.rel, missing: res.missing, left: res.left, alias, nSongs: new Set(tracks.map(t => t.n)).size };
 }
 async function openArtist(i = 0) {
   const s = cur; if (!s?.aids?.length) return;
@@ -2428,7 +2460,7 @@ async function openArtist(i = 0) {
   s.aids.slice(0, 4).forEach((a, k) => { const b = document.createElement('button'); b.textContent = s.anames?.[k] || 'Artist ' + (k + 1); b.className = k === i ? 'on' : ''; b.onclick = () => openArtist(k); pk.append(b); });
   $('arMsg').textContent = 'Looking through their songs and your playlists…';
   try {
-    const r = await artistSongs(s, i, { stale: () => my !== arTok, onStep: t => { if (my === arTok) $('arMsg').textContent = t; } });
+    const r = await artistSongs(s, i, { budget: AR_BUDGET, stale: () => my !== arTok, onStep: t => { if (my === arTok) $('arMsg').textContent = t; } });
     if (!r || my !== arTok) return;
     const { out, langs, vids, ranks, ytGroup } = r;
     const grouped = langs.length > 1 || (langs.length === 1 && out.some(t => !t.lang));
@@ -2441,8 +2473,9 @@ async function openArtist(i = 0) {
     out.splice(0, out.length, ...out.filter(t => !t.live), ...out.filter(t => t.live));
     const nLive = out.filter(t => t.live).length;
     let lastLang = null, liveHd = null;
-    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') + (nLive ? ' ' + (nLive === 1 ? 'One live recording is' : nLive + ' live recordings are') + ' kept apart at the bottom.' : '') : r.missing ? 'Spotify didn\u2019t send ' + r.missing + ' of their ' + r.nRel + ' releases just now, so it can\u2019t tell yet which of their songs you don\u2019t have. Open this again in a minute.' : 'You have every song of theirs that Spotify lists (' + r.nSongs + ' songs on ' + r.nRel + ' releases).';
-    if (out.length) $('arMsg').textContent += ' Checked ' + r.nRel + ' releases' + (r.alias.length ? ', including the songs listed under \u201c' + r.alias.map(a => a.name).join('\u201d and \u201c') + '\u201d' : '') + '.' + (r.missing ? ' Spotify didn\u2019t send ' + r.missing + ' of them just now, so some may be missing. Open this again in a minute.' : '');
+    const readN = r.nRel - r.missing - r.left, part = r.missing || r.left;
+    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') + (nLive ? ' ' + (nLive === 1 ? 'One live recording is' : nLive + ' live recordings are') + ' kept apart at the bottom.' : '') : part ? 'Spotify hasn’t sent all of their ' + r.nRel + ' releases yet (' + readN + ' read so far), so it can’t tell yet which of their songs you don’t have. ' + (r.missing ? 'Open this again in a few minutes.' : 'Open this again to read the rest.') : 'You have every song of theirs that Spotify lists (' + r.nSongs + ' songs on ' + r.nRel + ' releases).';
+    if (out.length) $('arMsg').textContent += ' Checked ' + (part ? readN + ' of their ' + r.nRel : r.nRel) + ' releases' + (r.alias.length ? ', including the songs listed under “' + r.alias.map(a => a.name).join('” and “') + '”' : '') + '.' + (r.left ? ' The other ' + r.left + ' are read the next time you open this, to stay under Spotify’s limit.' : '') + (r.missing ? ' Spotify didn’t send ' + r.missing + ' of them just now, so some may be missing. Open this again in a few minutes.' : '');
     for (const t of out) {
       if (t.live && !liveHd) {
         liveHd = document.createElement('li'); liveHd.className = 'lhd lvh'; liveHd.tabIndex = 0; liveHd.setAttribute('role', 'button');
@@ -2949,20 +2982,24 @@ function videoFacts(s) {
 }
 
 /* ---------- More from this artist (Kaj's ask, Dec 14): their most popular songs that aren't in your playlists, one
-   click to queue. Same list as the artist page (live recordings and likely duplicates left out). A new artist's songs
-   take a few dozen Spotify requests, spread out, and only once the song has played 15 s with this card on screen;
-   after that they're kept (7 days). It never spends YouTube searches. ---------- */
+   click to queue, live recordings left out. When all their releases were read before (their artist list was opened),
+   it comes from that copy and asks Spotify for nothing. Otherwise their most popular songs on Deezer (free) are looked
+   up with one Spotify search each, in order, until enough that you don't have turn up: at most 6 searches at a time,
+   answers kept 30 days, at most 150 searches a day, and only once the song has played 15 s with this card on screen.
+   (Dec 15: reading their whole catalogue took up to ~70 requests per new artist and set off Spotify's limit.) After any
+   refusal from Spotify it waits 30 minutes. It never spends YouTube searches. ---------- */
 const PLUS_S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>', CHECK_S = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>';
 const t3 = { sid: null, ai: 0, tok: 0, list: [], rows: [], off: 0, queued: new Set(), ready: false, busy: false, at: 0, ranked: false, name: '' };
 const imgMem = new Map();
 const imgOnce = u => { if (!imgMem.has(u)) { if (imgMem.size > 80) imgMem.delete(imgMem.keys().next().value); imgMem.set(u, Promise.resolve(u)); } return imgMem.get(u); };
-function t3Msg(t, settings) {
+function t3Msg(t, settings, btn) {
   const m = $('t3Msg'); m.textContent = t || '';
-  if (settings) { const b = document.createElement('button'); b.className = 'primary'; b.textContent = 'Open Settings'; b.onclick = openSettings; m.append(document.createElement('br'), b); }
+  if (settings) btn = ['Open Settings', openSettings];
+  if (btn) { const b = document.createElement('button'); b.className = 'primary'; b.textContent = btn[0]; b.onclick = btn[1]; m.append(document.createElement('br'), b); }
 }
 function t3Skel() { const ol = $('t3List'); ol.textContent = ''; for (let k = 0; k < 3; k++) { const li = document.createElement('li'); li.className = 'sk'; li.innerHTML = '<div class="t3n"></div><div class="t3m"><b></b><small></small></div>'; ol.append(li); } }
 function t3Reset(s) {
-  Object.assign(t3, { sid: s?.id || null, ai: 0, list: [], rows: [], off: 0, queued: new Set(), ready: false, busy: false, at: Date.now(), name: '' }); t3.tok++;
+  Object.assign(t3, { sid: s?.id || null, ai: 0, list: [], rows: [], off: 0, queued: new Set(), ready: false, busy: false, at: Date.now(), name: '', wait: false }); t3.tok++;
   $('top3').hidden = !s?.uri; $('t3All').hidden = true; $('t3More').hidden = true; t3Msg('');
   $('t3Title').textContent = 'More from ' + (s?.anames?.[0] || 'this artist'); $('t3Sub').textContent = 'Their most popular songs you don’t have yet';
   t3Skel(); t3Pick(s);
@@ -2975,34 +3012,120 @@ function t3Pick(s) {
     pk.append(b);
   }
 }
+// every release of theirs was read before (their artist list was opened), so the top 3 needs no requests
 function t3Cached(s) {
   const id = s?.aids?.[t3.ai]; if (!id) return false;
   const r = LS.get('arRel', {})[id];
-  return r?.v === 2 && !!r.done && Date.now() - r.at < 7 * 864e5;
+  return r?.v === 2 && !!r.done;
 }
 function t3Check() {
   const s = cur;
   if (!s?.uri || t3.sid !== s.id || t3.ready || t3.busy || document.hidden || view !== 'comments' || !onScreen($('top3'), 0.2)) return;
-  if (!t3Cached(s) && Date.now() - t3.at < 15000) return;
+  const full = t3Cached(s);
+  if (!full && Date.now() - t3.at < 15000) return;
+  const ms = full ? 0 : Math.max(xPaused(), blockedFor('search'));
+  if (ms > 0) { if (!t3.wait) { t3.wait = true; $('t3List').textContent = ''; $('t3All').hidden = $('t3More').hidden = true; t3Msg('Spotify asked this app to slow down, so their songs load ' + (ms < 90000 ? 'in a minute or so' : waitText(ms)) + '.'); } return; }
   t3Load();
 }
 setInterval(t3Check, 1500);
-async function t3Load() {
+// The songs in your playlists (from the saved copy), and the names of theirs you have, from albums read before.
+async function myUris() {
+  const q = (await playlists(1800000)).filter(p => !MIXES.test(p.name)), mine = new Set();
+  const worker = async () => { while (q.length) { const p = q.shift(); try { for (const u of await itemsOf(p)) mine.add(u); } catch {} } };
+  await Promise.all([worker(), worker(), worker()]);
+  return mine;
+}
+function ownedNames(ids, mine) {
+  const want = new Set(ids), out = new Set(), alb = LS.get('albT2', {});
+  for (const k in alb) for (const x of alb[k]?.t || []) if (mine.has(x.uri) && x.ar?.some(r => want.has(r))) out.add(fold(normName(x.name || '')));
+  return out;
+}
+const sameSong = (a, b) => a === b || (Math.min(a.length, b.length) >= 6 && 1 - lev(a, b) / Math.max(a.length, b.length) >= 0.85);
+const curLang = s => langOf((s.name || '') + ' ' + (s.album || '')) || [...$('inList').querySelectorAll('b')].map(b => langOf(b.textContent)).find(Boolean) || '';
+const T3_SEARCHES = 6, T3_DAY = 150;
+function t3Day(add) { const d = new Date().toDateString(), c = LS.get('t3Day', null), n = c?.d === d ? c.n : 0; if (add) LS.set('t3Day', { d, n: n + add }); return n; }
+// Their most popular songs (Deezer's list; Tamil, Hindi and Punjabi by YouTube views from the free servers) that aren't
+// in your playlists, one Spotify search per song, until `need` are found. Returns { out, more, none, capped, dzErr }.
+async function t3Search(s, i, need, stale, byHand) {
+  const id = s.aids[i], aname = s.anames?.[i] || s.artist;
+  const dzOk = await popRanks(aname).then(() => true, () => false);
+  if (stale()) return null;
+  const top = popTop(aname);
+  if (!top.length) return dzOk ? { out: [], none: true } : { out: [], dzErr: true };
+  let vids = [];
+  if (YT_LANGS.includes(curLang(s))) { vids = await ytVideos(aname, true).catch(() => []); if (stale()) return null; }
+  const cands = top.map((t, k) => { const n = normName(t); return { t, n, f: fold(n), k, y: vids.length ? ytViews({ n }, vids) : 0 }; });
+  if (vids.length) cands.sort((a, b) => b.y - a.y || a.k - b.k);
+  const mine = await myUris(); if (stale()) return null;
+  const owned = ownedNames([id], mine); if (s.name) owned.add(fold(normName(s.name)));
+  const all = LS.get('t3s', {}), c = all[id] && Date.now() - all[id].at < 30 * 864e5 ? all[id] : (all[id] = { at: Date.now(), h: {} });
+  const core = bandCore(aname), multi = core.split(' ').length >= 2;
+  const theirs = x => (x.artists || []).some(a => a.id === id || (multi && bandCore(a.name) === core));
+  const out = [], seen = new Set(); let spent = 0, empty = 0, more = false, capped = false;
+  try {
+    for (const cd of cands) {
+      if (!cd.f || seen.has(cd.f) || owned.has(cd.f)) continue;
+      if (out.length >= need) { more = true; break; }
+      seen.add(cd.f);
+      let hits = c.h[cd.f];
+      if (!hits) {
+        if (spent >= T3_SEARCHES) { more = true; break; }
+        if (!byHand && t3Day() >= T3_DAY) { more = capped = true; break; }
+        if (spent) await sleep(700);
+        const qt = cd.t.replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').trim() || cd.t;
+        const q = 'track:"' + qt.replace(/"/g, ' ') + '" artist:"' + aname.replace(/"/g, ' ') + '"';
+        const j = await sp('search?type=track&limit=10&q=' + encodeURIComponent(q));
+        spent++; t3Day(1);
+        hits = (j?.tracks?.items || []).filter(x => x?.uri && theirs(x) && sameSong(fold(normName(x.name || '')), cd.f))
+          .map(x => ({ uri: x.uri, name: x.name, d: x.duration_ms || 0, al: x.album?.name || '', ty: x.album?.album_type || '', yr: (x.album?.release_date || '').slice(0, 4), img: x.album?.images?.[1]?.url || x.album?.images?.[0]?.url || '' }));
+        c.h[cd.f] = hits;
+        if (stale()) return null;
+        // the first three found nothing of theirs on Spotify: Deezer's list is likely someone else's
+        if (!hits.length && ++empty >= 3 && empty === spent && !out.length) return { out, none: true };
+      }
+      if (hits.some(h => mine.has(h.uri))) continue;
+      const studio = hits.filter(h => !LIVE_RE.test(h.name) && !LIVE_RE.test(h.al));
+      const pick = studio.find(h => h.ty === 'album') || studio.find(h => h.ty === 'single') || studio[0];
+      if (pick) out.push({ uri: pick.uri, name: pick.name, d: pick.d, n: cd.n, album: pick.al, year: pick.yr, single: pick.ty === 'single', img: pick.img, pop: cd.k, y: cd.y });
+    }
+  } finally { if (spent) { keepNewest(all, 60); LS.set('t3s', all); } }
+  return { out, more, capped };
+}
+async function t3Load(more) {
   const s = cur; if (!s?.uri || t3.busy) return;
   if (!auth?.rt) { t3.ready = true; $('t3List').textContent = ''; $('t3Sub').textContent = ''; t3Msg('Connect Spotify in Settings to see their popular songs you don’t have yet.', true); return; }
   t3.busy = true; const my = ++t3.tok, stale = () => my !== t3.tok || cur !== s;
+  if (t3.wait || more) { t3.wait = false; t3Skel(); t3Msg(''); $('t3All').hidden = $('t3More').hidden = true; }
   try {
     if (stale()) return;
     if (!s.aids?.length) throw new Error('Spotify didn’t say who the artists are.');
     t3Pick(s);
     const i = Math.min(t3.ai, s.aids.length - 1), name = s.anames?.[i] || s.artist;
-    const r = await artistSongs(s, i, { gentle: true, noApi: true, stale, budget: 40 });
-    if (!r || stale()) return;
-    Object.assign(t3, { list: r.out.filter(t => !t.live && !t.dup), ranked: r.ranked, name, ready: true, off: 0, rows: [], missing: r.missing, nLive: r.out.filter(t => t.live).length });
+    let r = null;
+    if (t3Cached(s)) {
+      const a = await artistSongs(s, i, { gentle: true, noApi: true, stale, budget: 0, cachedOnly: true });
+      if (!a || stale()) return;
+      if (!a.missing && !a.left) {
+        r = { list: a.out.filter(t => !t.live && !t.dup), ranked: a.ranked, nLive: a.out.filter(t => t.live).length, src: 'full' };
+        if (i === 0 && a.haveN >= 2) factsAdd([{ t: 'You have ' + a.haveN + ' of ' + name + '’s songs in your playlists.', src: 'Your playlists', g: 'more', p: 2 }], s);
+      }
+    }
+    if (!r) {
+      const a = await t3Search(s, i, (more ? t3.off : 0) + 4, stale, !!more);
+      if (!a || stale()) return;
+      r = { list: a.out, ranked: true, nLive: 0, src: 'search', more: a.more, none: a.none, capped: a.capped, dzErr: a.dzErr };
+    }
+    const off = more ? t3.off : 0;
+    Object.assign(t3, { list: r.list, ranked: r.ranked, name, ready: true, off, rows: [], nLive: r.nLive, src: r.src, more: !!r.more, none: !!r.none, capped: !!r.capped, dzErr: !!r.dzErr });
     t3Render(true);
-    if (i === 0 && r.haveN >= 2 && !r.missing) factsAdd([{ t: 'You have ' + r.haveN + ' of ' + name + '’s songs in your playlists.', src: 'Your playlists', g: 'more', p: 2 }], s);
-  } catch (e) { if (!stale()) { t3.ready = true; $('t3List').textContent = ''; t3Msg('Couldn’t load their songs: ' + e.message); } }
-  finally { if (my === t3.tok) t3.busy = false; }
+    if (more && off && t3Pool().length <= off) t3Msg('No more of their popular songs that you don’t have.');
+  } catch (e) {
+    if (stale()) return;
+    $('t3List').textContent = '';
+    // when Spotify says wait, the card says until when and loads by itself afterwards (if the song is still on)
+    if (e.code === 'slow') { xPause(e.wait); t3.ready = false; t3.wait = false; t3Msg(''); }
+    else { t3.ready = true; t3Msg('Couldn’t load their songs: ' + e.message); }
+  } finally { if (my === t3.tok) t3.busy = false; }
 }
 function t3Pool() { const inQ = new Set(qItems.map(x => x?.uri).filter(Boolean)); return t3.list.filter(t => t3.queued.has(t.uri) || !inQ.has(t.uri)); }
 function t3Render(anim) {
@@ -3026,8 +3149,17 @@ function t3Render(anim) {
   });
   const left = rows.filter(t => !t3.queued.has(t.uri)).length;
   $('t3All').hidden = left < 2; $('t3All').textContent = 'Queue ' + (left === rows.length ? 'all ' : '') + left;
-  $('t3More').hidden = pool.length <= 3; $('t3More').textContent = t3.off + 3 < pool.length ? 'Show the next 3' : 'Back to the top 3';
-  t3Msg(rows.length ? '' : t3.list.length ? 'Their other songs are already in your queue.' : t3.missing ? 'Still going through their releases on Spotify. The rest are read the next time they play.' : t3.nLive ? 'You have every studio song of theirs that Spotify lists. Their live recordings are in the artist list.' : 'You have every song of theirs that Spotify lists.');
+  const further = t3.src === 'search' && t3.more;
+  $('t3More').hidden = pool.length <= 3 && !further; $('t3More').textContent = t3.off + 3 < pool.length || further ? 'Show the next 3' : 'Back to the top 3';
+  if (rows.length) t3Msg('');
+  else if (t3.list.length) t3Msg('Their other songs are already in your queue.');
+  else if (t3.src === 'search') {
+    if (t3.dzErr) t3Msg('Couldn’t reach Deezer for their popular songs just now.', false, ['Try again', () => t3Load(true)]);
+    else if (t3.none) t3Msg('Deezer doesn’t list their popular songs, so there’s nothing to suggest here.', false, ['See all their songs', () => openArtist(t3.ai)]);
+    else if (t3.capped) t3Msg('Resting for today, to stay under Spotify’s daily limit.', false, ['Look anyway', () => t3Load(true)]);
+    else if (t3.more) t3Msg('You have their most popular songs.', false, ['Look further', () => t3Load(true)]);
+    else t3Msg('You have all of their popular songs.');
+  } else t3Msg(t3.nLive ? 'You have every studio song of theirs that Spotify lists. Their live recordings are in the artist list.' : 'You have every song of theirs that Spotify lists.');
 }
 // songs queued in Spotify itself drop out of the list when the queue is read again
 function t3Sync() { if (!t3.ready || !t3.list.length || t3.sid !== cur?.id) return; const p = t3Pool().slice(t3.off, t3.off + 3); if (p.map(t => t.uri).join() !== t3.rows.map(t => t.uri).join()) t3Render(false); }
@@ -3045,7 +3177,11 @@ async function t3Queue(ts) {
   if (ok) { qToast(ok === 1 ? 'Added “' + todo[0].name + '” to your Spotify queue.' : 'Added ' + ok + ' songs to your Spotify queue.'); loadQueue(); }
 }
 $('t3All').onclick = () => t3Queue(t3.rows);
-$('t3More').onclick = () => { t3.off += 3; t3Render(true); };
+$('t3More').onclick = () => {
+  t3.off += 3;
+  if (t3.src === 'search' && t3.more && t3Pool().length < t3.off + 3 && !t3.busy) { t3Load(true); return; } // a few more searches
+  t3Render(true);
+};
 
 // the saved video choices for a song (same key as loadSong)
 const cacheOf = s => cache[norm(s.name) + '|' + norm(s.artist)];
