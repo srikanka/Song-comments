@@ -878,12 +878,12 @@ const LIMIT_TXT = {
 function slowErr(path, method) {
   const bn = bucketOf(path, method), b = rlState[bn], ms = Math.max(0, b.until - Date.now());
   const e = new Error(b.quota ? LIMIT_TXT[bn] + waitText(ms) + '.' : 'Spotify is limiting this app for a moment. Trying again ' + waitText(ms) + '.');
-  e.wait = ms; e.code = 'slow'; e.quota = !!b.quota; return e;
+  e.wait = ms; e.code = 'slow'; e.quota = !!b.quota; e.bucket = bn; return e;
 }
 // After any refusal the extras (the top 3 and the Up next refresh) rest for 30 minutes, or for as long as Spotify
 // refuses artist lookups, so the app stops knocking while it waits (Dec 15).
-const xPaused = () => Math.max(0, (+LS.get('xPause', 0) || 0) - Date.now());
-function xPause(ms) { const u = Date.now() + Math.max(30 * 60000, Math.min(ms || 0, 24 * 36e5)); if (u > (+LS.get('xPause', 0) || 0)) LS.set('xPause', u); }
+const xPaused = () => Math.max(0, (+LS.get('xPause2', 0) || 0) - Date.now());
+function xPause(ms) { const u = Date.now() + Math.max(30 * 60000, Math.min(ms || 0, 24 * 36e5)); if (u > (+LS.get('xPause2', 0) || 0)) LS.set('xPause2', u); }
 // Likes, dislikes and playlist changes made during a short wait are held and sent as soon as it ends.
 const isWrite = (path, method) => method !== 'GET' && !path.startsWith('me/player');
 let heldN = 0;
@@ -917,7 +917,7 @@ async function sp(path, method = 'GET', body, retried) {
     // a quota block waits 1 h, 2 h, 4 h (max 6 h); a short rate limit 30 s, 1, 2, 4 min (max 30 min).
     const told = +r.headers.get('Retry-After') * 1000;
     const w = told || (quota ? Math.min(6 * 36e5, 36e5 * 2 ** (bk.hits - 1)) : Math.min(30 * 60000, 30000 * 2 ** (bk.hits - 1)));
-    bk.until = Date.now() + w; saveRl(); xPause(bucketOf(path, method) === 'cat' ? w : 0);
+    bk.until = Date.now() + w; saveRl(); if (!/^pl/.test(bucketOf(path, method))) xPause(bucketOf(path, method) === 'cat' ? w : 0); // a playlist limit leaves the extras alone (they use the saved copy)
     if (isWrite(path, method) && !quota && retried !== 'held' && w < 120000) { await holdUntilFree(path, method); return sp(path, method, body, 'held'); }
     throw slowErr(path, method);
   }
@@ -3123,7 +3123,7 @@ async function t3Load(more) {
     if (stale()) return;
     $('t3List').textContent = '';
     // when Spotify says wait, the card says until when and loads by itself afterwards (if the song is still on)
-    if (e.code === 'slow') { xPause(e.wait); t3.ready = false; t3.wait = false; t3Msg(''); }
+    if (e.code === 'slow' && !/^pl/.test(e.bucket || '')) { xPause(e.wait); t3.ready = false; t3.wait = false; t3Msg(''); }
     else { t3.ready = true; t3Msg('Couldn’t load their songs: ' + e.message); }
   } finally { if (my === t3.tok) t3.busy = false; }
 }
