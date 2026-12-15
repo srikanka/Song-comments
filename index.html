@@ -2074,7 +2074,8 @@ addEventListener('keydown', e => {
 });
 // How much of a card shows between the top of the screen (under the status bar, and the pinned switches in the list) and the bar at the bottom.
 function onScreen(el, frac) {
-  if (!el || el.hidden || !el.offsetParent) return false;
+  // offsetParent is null for a fixed element (the "More from" side panel), so check for a box instead
+  if (!el || el.hidden || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') return false;
   const r = el.getBoundingClientRect(), top = satH() + (cmode === 'list' && !$('tabs').hidden ? $('tabs').offsetHeight : 0), bot = innerHeight - ($('dock').hidden ? 0 : $('dock').offsetHeight);
   const vis = Math.min(r.bottom, bot) - Math.max(r.top, top);
   return vis > 0 && vis >= Math.min(r.height, bot - top) * frac;
@@ -3435,7 +3436,13 @@ $('top3').querySelector('.thd').addEventListener('click', e => { if ($('top3').c
 $('top3').addEventListener('touchstart', () => { t3TouchAt = Date.now(); }, { passive: true });
 // The card sits on the right edge (Kaj, Dec 15): tap the arrow tab or swipe it left to open, swipe the card right to close.
 document.body.append($('top3')); $('top3').classList.add('edge');
-const t3Open = () => { t3Fold(false); t3TouchAt = Date.now(); t3Arm(T3_FOLD_MS, 'auto'); };
+// Opening it is a clear ask, so the songs load right away (no 15 s wait), and the 10 s tuck-away only starts once they
+// show (t3Render arms it); while they're loading or waiting on Spotify it stays open (Kaj, Dec 15).
+const t3Open = () => {
+  t3Fold(false); t3TouchAt = Date.now();
+  if (t3.ready) t3Arm(T3_FOLD_MS, 'auto');
+  else { if (t3.sid === cur?.id) t3.at = 0; setTimeout(t3Check, 520); }
+};
 $('t3Edge').onclick = t3Open;
 {
   let x0 = null, y0 = 0;
