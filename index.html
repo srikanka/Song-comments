@@ -567,9 +567,11 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 .dsub{display:flex;gap:8px;min-width:0;margin-top:1px;align-items:baseline}
 .dsub .dtime{margin:0;align-self:auto;font-size:13px}
 .dsub .dgen{margin:0;font-size:13px;min-width:0}
-.dctl.dmini{flex:none;gap:2px;padding:0}
-.dctl.dmini .dn{width:40px;height:40px}.dctl.dmini .dn svg{width:23px;height:23px}
-.dctl.dmini .dpp{width:50px;height:50px}.dctl.dmini .dpp svg{width:25px;height:25px}
+.dctl.dmini{flex:none;gap:4px;padding:0}
+/* Kaj (Dec 15): bigger play buttons, easier to press; they fit the song row, so the bar stays the same height */
+.dctl.dmini .dn{width:50px;height:50px;background:rgb(255 255 255/.08)}.dctl.dmini .dn svg{width:28px;height:28px}
+.dctl.dmini .dpp{width:62px;height:62px}.dctl.dmini .dpp svg{width:31px;height:31px}
+.dnow{gap:9px}
 .drow2{display:flex;align-items:center;gap:8px}
 .drow2 .dinrow{flex:1;min-width:0}
 .drow2 .din,.drow2 .chip.add{flex:none}
