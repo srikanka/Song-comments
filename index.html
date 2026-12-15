@@ -478,6 +478,12 @@ body[data-cm=list] .side{display:none}
 .t3msg button{margin-top:10px}
 .t3more{display:block;margin:-4px auto 12px;min-height:30px;padding:0 14px;border:0;background:none;color:var(--hi);font-size:14px}
 .t3more:hover:not(:disabled){background:rgb(255 255 255/.06)}
+/* Kaj (Dec 15): the card folds to its title line a few seconds after it shows, and right after you queue from it */
+.t3tog{flex:none;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:rgb(255 255 255/.07);border:0;color:var(--ink2);font-size:15px;line-height:1;transition:transform .3s}
+.top3.fold .t3tog{transform:rotate(180deg)}
+.top3.fold>:not(.thd),.top3.fold #t3All,.top3.fold #t3Sub{display:none!important}
+.top3.fold .thd{padding-bottom:14px;cursor:pointer}
+.top3:not(.fold) #t3Fn{display:none}
 /* The cover behind the page, stronger (Kaj, Dec 14): it fills the window and stays clear at the top. Text sits on
    darker frosted cards, and comments, About and lyrics get a soft shadow, so everything stays readable. */
 #bgArt{height:100vh;-webkit-mask-image:linear-gradient(180deg,#000 0%,rgb(0 0 0/.9) 45%,rgb(0 0 0/.5) 100%);mask-image:linear-gradient(180deg,#000 0%,rgb(0 0 0/.9) 45%,rgb(0 0 0/.5) 100%)}
@@ -676,7 +682,7 @@ body[data-cm=list] #list{background:color-mix(in srgb,rgb(10 8 12) calc(30% + va
       <div class="fbar" aria-hidden="true"><i id="fBar"></i></div>
     </section>
     <section class="top3" id="top3" hidden aria-label="More from this artist">
-      <div class="thd"><div><b id="t3Title">More from this artist</b><small id="t3Sub"></small></div><button id="t3All" class="primary" hidden>Queue all 3</button></div>
+      <div class="thd"><div><b id="t3Title">More from this artist</b><small id="t3Sub"></small><small id="t3Fn"></small></div><button id="t3All" class="primary" hidden>Queue all 3</button><button id="t3Tog" class="t3tog" aria-expanded="true" title="Hide these songs" aria-label="Hide these songs">▾</button></div>
       <div class="t3pick" id="t3Pick" hidden></div>
       <ol id="t3List"></ol>
       <p class="t3msg" id="t3Msg"></p>
@@ -3193,7 +3199,7 @@ function t3Reset(s) {
   Object.assign(t3, { sid: s?.id || null, ai: 0, list: [], rows: [], off: 0, queued: new Set(), ready: false, busy: false, at: Date.now(), name: '', wait: false }); t3.tok++;
   $('top3').hidden = !s?.uri; $('t3All').hidden = true; $('t3More').hidden = true; t3Msg('');
   $('t3Title').textContent = 'More from ' + (s?.anames?.[0] || 'this artist'); $('t3Sub').textContent = 'Their most popular songs you don’t have yet';
-  t3Skel(); t3Pick(s);
+  t3Skel(); t3Pick(s); t3Fold(false);
 }
 function t3Pick(s) {
   const pk = $('t3Pick'), n = Math.min(3, s?.aids?.length || 0); pk.textContent = ''; pk.hidden = n < 2;
@@ -3321,6 +3327,7 @@ async function t3Load(more) {
 function t3Pool() { const inQ = new Set(qItems.map(x => x?.uri).filter(Boolean)); return t3.list.filter(t => t3.queued.has(t.uri) || !inQ.has(t.uri)); }
 function t3Render(anim) {
   const pool = t3Pool(); if (t3.off >= pool.length) t3.off = 0;
+  if (anim) t3AutoFold();
   const rows = pool.slice(t3.off, t3.off + 3), ol = $('t3List'); ol.textContent = ''; t3.rows = rows;
   $('t3Title').textContent = 'More from ' + t3.name;
   $('t3Sub').textContent = !rows.length ? '' : t3.ranked ? 'Their most popular songs you don’t have yet' : 'Their newest songs you don’t have yet';
@@ -3353,7 +3360,7 @@ function t3Render(anim) {
   } else t3Msg(t3.nLive ? 'You have every studio song of theirs that Spotify lists. Their live recordings are in the artist list.' : 'You have every song of theirs that Spotify lists.');
 }
 // songs queued in Spotify itself drop out of the list when the queue is read again
-function t3Sync() { if (!t3.ready || !t3.list.length || t3.sid !== cur?.id) return; const p = t3Pool().slice(t3.off, t3.off + 3); if (p.map(t => t.uri).join() !== t3.rows.map(t => t.uri).join()) t3Render(false); }
+function t3Sync() { if (!t3.ready || !t3.list.length || t3.sid !== cur?.id) return; if (!t3.queued.size && !$('top3').classList.contains('fold') && qItems.some(x => t3Added.has(x?.uri))) t3Fold(true, 'inq'); const p = t3Pool().slice(t3.off, t3.off + 3); if (p.map(t => t.uri).join() !== t3.rows.map(t => t.uri).join()) t3Render(false); }
 async function t3Queue(ts) {
   if (!canPlay()) { t3Msg('Press Connect Spotify in Settings once so this app can add to your queue.', true); return; }
   const todo = ts.filter(t => !t3.queued.has(t.uri)); if (!todo.length) return;
@@ -3366,7 +3373,31 @@ async function t3Queue(ts) {
   $('t3All').disabled = false; t3Render(false);
   if (err) t3Msg(err);
   if (ok) { qToast(ok === 1 ? 'Added “' + todo[0].name + '” to your Spotify queue.' : 'Added ' + ok + ' songs to your Spotify queue.'); loadQueue(); }
+  if (ok) { for (const t of todo.slice(0, ok)) t3Added.add(t.uri); t3Arm(1800, 'queued'); } // long enough to see the tick
 }
+/* Folding (Kaj, Dec 15): a few seconds after the songs show, the card folds to its "More from …" line; queuing a song
+   from it folds it 2 s later; and when a song added from this card earlier is still waiting in Up next it starts folded.
+   The pointer resting on it (Mac) or a touch in the last 4 s (phone) holds it open. Clicking the line opens it again. */
+const T3_FOLD_MS = 10000, t3Added = new Set();
+let t3Tm = 0, t3TouchAt = 0;
+function t3Held() { return Date.now() - t3TouchAt < 4000 || (document.hasFocus() && $('top3').matches(':hover')); }
+function t3Fold(f, why) {
+  clearTimeout(t3Tm); const c = $('top3'); c.classList.toggle('fold', !!f);
+  const tg = $('t3Tog'); tg.setAttribute('aria-expanded', String(!f)); tg.title = tg.ariaLabel = f ? 'Show these songs' : 'Hide these songs';
+  if (!f) return;
+  const n = t3.queued.size, tap = matchMedia('(pointer: coarse)').matches ? 'tap' : 'click';
+  $('t3Fn').textContent = why === 'queued' || why === 'inq' ? (n ? 'Added ' + n + ' to your queue' : 'Already in your queue') + ' · ' + tap + ' to show more' : (tap === 'tap' ? 'Tap' : 'Click') + ' to show their songs';
+}
+function t3Arm(ms, why) { clearTimeout(t3Tm); t3Tm = setTimeout(function tick() { if (t3Held()) { t3Tm = setTimeout(tick, 1500); return; } t3Fold(true, why); }, ms); }
+function t3AutoFold() {
+  if ($('top3').classList.contains('fold')) return;
+  if (qItems.some(x => t3Added.has(x?.uri))) { t3Fold(true, 'inq'); return; }
+  t3Arm(T3_FOLD_MS, 'auto');
+}
+$('t3Tog').onclick = e => { e.stopPropagation(); const f = !$('top3').classList.contains('fold'); t3Fold(f, 'hand'); if (!f) t3Arm(T3_FOLD_MS, 'auto'); };
+$('top3').querySelector('.thd').addEventListener('click', e => { if ($('top3').classList.contains('fold') && !e.target.closest('button')) { t3Fold(false); t3Arm(T3_FOLD_MS, 'auto'); } });
+$('top3').addEventListener('touchstart', () => { t3TouchAt = Date.now(); }, { passive: true });
+$('top3').addEventListener('touchmove', () => { t3TouchAt = Date.now(); }, { passive: true });
 $('t3All').onclick = () => t3Queue(t3.rows);
 $('t3More').onclick = () => {
   t3.off += 3;
