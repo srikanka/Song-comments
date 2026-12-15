@@ -559,6 +559,28 @@ body:not(.docked) .bar .views{display:none}
 .spc.spf .spt{font-size:16.5px}
 .spc .rp .ct{font-size:15.5px}
 .spc .sps>.ctr{font-size:15px}
+/* Kaj (Dec 15): more room for the album art. The Comments / Lyrics / About switch and Refresh / Settings left the
+   bottom bar; they sit in a small menu behind the ⋯ button next to Dislike. */
+.dock .dvrow{display:none}
+.dock.menu .dvrow{display:flex;flex-wrap:wrap;position:absolute;right:10px;bottom:calc(100% + 8px);width:min(330px,calc(100vw - 20px));gap:8px;padding:10px;border-radius:20px;background:rgb(16 14 20/.94);border:1px solid var(--line);box-shadow:0 14px 40px rgb(0 0 0/.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:mnIn .22s cubic-bezier(.2,.8,.2,1) both}
+.dock.menu .dvrow .views{flex:1 1 100%}
+.dock.menu .dvrow .views button{min-height:40px;font-size:15.5px}
+.dock.menu .dvrow .dvi{flex:1;width:auto;height:42px;min-height:42px;gap:8px;display:flex;justify-content:center;font-size:15px;color:var(--ink)}
+.dock.menu .dvrow .dvi::after{content:attr(data-l)}
+@keyframes mnIn{from{opacity:0;transform:translateY(8px) scale(.97)}}
+.drow2>.dmenu svg{fill:currentColor;stroke:none}
+.dock.menu .dmenu{background:var(--grad);color:var(--onac)}
+/* "More from …" lives on the right edge: folded it's a small arrow tab; tap it or swipe it left to slide the songs out,
+   swipe the card right (or tap ▾) to put it back. */
+.top3.edge{position:fixed;z-index:6;right:8px;bottom:calc(var(--dockH,320px) + 12px);width:min(360px,calc(100vw - 16px));max-height:calc(100vh - var(--dockH,320px) - env(safe-area-inset-top) - 40px);overflow:auto;margin:0;background:rgb(16 14 20/.9);box-shadow:0 18px 50px rgb(0 0 0/.6);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s,visibility 0s}
+.top3.edge.fold{transform:translateX(calc(100% + 20px));opacity:0;visibility:hidden;pointer-events:none;transition:transform .4s cubic-bezier(.4,0,.6,1),opacity .3s,visibility 0s .4s}
+.top3.edge .t3tog{transform:rotate(-90deg)}
+body:not(.docked) .top3.edge,body:not([data-v=comments]) .top3.edge,body:not(.docked) .t3edge,body:not([data-v=comments]) .t3edge{display:none!important}
+.t3edge{position:fixed;z-index:6;right:0;bottom:calc(var(--dockH,320px) + 18px);display:flex;align-items:center;gap:2px;height:46px;min-height:0;padding:0 8px 0 6px;border-radius:23px 0 0 23px;border:1px solid var(--line);border-right:0;background:rgb(16 14 20/.78);color:var(--ink);box-shadow:0 8px 24px rgb(0 0 0/.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);touch-action:pan-y}
+.t3edge svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.t3edge span{font-size:17px;color:var(--hi)}
+.t3edge[hidden]{display:none}
+body.mnu .t3edge{opacity:0;pointer-events:none}
 .side{margin:0 12px 18px}
 .spot{margin-inline:12px}
 @media(min-width:700px){.gate{max-width:640px;margin:0 auto}}
@@ -703,6 +725,7 @@ body[data-cm=list] #list{background:color-mix(in srgb,rgb(10 8 12) calc(30% + va
   <div id="aview" hidden></div>
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
+<button id="t3Edge" class="t3edge" hidden aria-label="Show more songs from this artist" title="More from this artist"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>♪</span></button>
 <div class="dock" id="dock" hidden>
   <div class="dbgw" aria-hidden="true"><div class="dbg" id="dBg"></div></div>
   <div class="dprog" id="dprog"><i id="dBar"></i></div>
@@ -711,10 +734,10 @@ body[data-cm=list] #list{background:color-mix(in srgb,rgb(10 8 12) calc(30% + va
     <div class="dqb" id="upnBody"><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button></div>
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
-  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><div class="dinrow" id="dInW" hidden><button data-p="addPl" class="chip add">+ Playlist</button><p class="inlist din" id="dIn" hidden></p></div><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
+  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><div class="dinrow" id="dInW" hidden><button data-p="addPl" class="chip add">+ Playlist</button><p class="inlist din" id="dIn" hidden></p></div><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
-  <div class="dvrow"><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><button data-p="reload" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+  <div class="dvrow"><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 </div>
 
 <section class="sheet" id="settings" hidden>
@@ -2105,6 +2128,11 @@ const PLAY = '<path d="M7 4v16l13-8z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v
 function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; $('dppI').innerHTML = on ? PAUSE : PLAY; }
 // The pinned bar at the bottom appears once the main buttons scroll off screen, and just presses them.
 for (const b of $('dock').querySelectorAll('button[data-p]')) b.onclick = () => $(b.dataset.p).click();
+// ⋯ menu (Kaj, Dec 15): Comments / Lyrics / About, Refresh and Settings, out of the bar's way
+function dMenu(on) { $('dock').classList.toggle('menu', on); document.body.classList.toggle('mnu', on); $('dMenu').setAttribute('aria-expanded', String(on)); }
+$('dMenu').onclick = e => { e.stopPropagation(); dMenu(!$('dock').classList.contains('menu')); };
+$('dock').querySelector('.dvrow').addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => dMenu(false), 120); });
+document.addEventListener('click', e => { if ($('dock').classList.contains('menu') && !e.target.closest('.dvrow,#dMenu')) dMenu(false); }, true);
 // The pinned bar appears as soon as the song title or artist starts leaving the screen, so there's never a moment with neither showing.
 let topSeen = true;
 // The bottom bar is always on screen while a song is playing, and the top block with the same details is hidden (Kaj, Dec 14).
@@ -3207,7 +3235,7 @@ function t3Reset(s) {
   Object.assign(t3, { sid: s?.id || null, ai: 0, list: [], rows: [], off: 0, queued: new Set(), ready: false, busy: false, at: Date.now(), name: '', wait: false }); t3.tok++;
   $('top3').hidden = !s?.uri; $('t3All').hidden = true; $('t3More').hidden = true; t3Msg('');
   $('t3Title').textContent = 'More from ' + (s?.anames?.[0] || 'this artist'); $('t3Sub').textContent = 'Their most popular songs you don’t have yet';
-  t3Skel(); t3Pick(s); t3Fold(false);
+  t3Skel(); t3Pick(s); t3Fold(true, 'new'); // starts as the edge tab (Kaj, Dec 15); the songs load once it's opened
 }
 function t3Pick(s) {
   const pk = $('t3Pick'), n = Math.min(3, s?.aids?.length || 0); pk.textContent = ''; pk.hidden = n < 2;
@@ -3390,7 +3418,7 @@ const T3_FOLD_MS = 10000, t3Added = new Set();
 let t3Tm = 0, t3TouchAt = 0;
 function t3Held() { return Date.now() - t3TouchAt < 4000 || (document.hasFocus() && $('top3').matches(':hover')); }
 function t3Fold(f, why) {
-  clearTimeout(t3Tm); const c = $('top3'); c.classList.toggle('fold', !!f);
+  clearTimeout(t3Tm); const c = $('top3'); c.classList.toggle('fold', !!f); $('t3Edge').hidden = !f || c.hidden;
   const tg = $('t3Tog'); tg.setAttribute('aria-expanded', String(!f)); tg.title = tg.ariaLabel = f ? 'Show these songs' : 'Hide these songs';
   if (!f) return;
   const n = t3.queued.size, tap = matchMedia('(pointer: coarse)').matches ? 'tap' : 'click';
@@ -3405,6 +3433,18 @@ function t3AutoFold() {
 $('t3Tog').onclick = e => { e.stopPropagation(); const f = !$('top3').classList.contains('fold'); t3Fold(f, 'hand'); if (!f) t3Arm(T3_FOLD_MS, 'auto'); };
 $('top3').querySelector('.thd').addEventListener('click', e => { if ($('top3').classList.contains('fold') && !e.target.closest('button')) { t3Fold(false); t3Arm(T3_FOLD_MS, 'auto'); } });
 $('top3').addEventListener('touchstart', () => { t3TouchAt = Date.now(); }, { passive: true });
+// The card sits on the right edge (Kaj, Dec 15): tap the arrow tab or swipe it left to open, swipe the card right to close.
+document.body.append($('top3')); $('top3').classList.add('edge');
+const t3Open = () => { t3Fold(false); t3TouchAt = Date.now(); t3Arm(T3_FOLD_MS, 'auto'); };
+$('t3Edge').onclick = t3Open;
+{
+  let x0 = null, y0 = 0;
+  $('t3Edge').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $('t3Edge').addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; if (dx < -18 && Math.abs(dx) > Math.abs(e.touches[0].clientY - y0)) { x0 = null; t3Open(); } }, { passive: true });
+  let cx = null, cy = 0;
+  $('top3').addEventListener('touchstart', e => { cx = e.touches[0].clientX; cy = e.touches[0].clientY; }, { passive: true });
+  $('top3').addEventListener('touchend', e => { if (cx == null) return; const t = e.changedTouches[0], dx = t.clientX - cx; if (dx > 60 && Math.abs(dx) > Math.abs(t.clientY - cy) * 1.5) t3Fold(true, 'hand'); cx = null; }, { passive: true });
+}
 $('top3').addEventListener('touchmove', () => { t3TouchAt = Date.now(); }, { passive: true });
 $('t3All').onclick = () => t3Queue(t3.rows);
 $('t3More').onclick = () => {
