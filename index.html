@@ -666,10 +666,25 @@ body[data-v=lyrics] #bgArt.on{opacity:.9}
 .t3edge{height:60px;padding:0 13px 0 10px;border-radius:30px 0 0 30px}
 .t3edge svg{width:25px;height:25px}
 .t3edge span{font-size:21px}
+/* Kaj (Dec 16): the cover moves slowly, like Apple Music. A slow zoom and drift (Ken Burns) on the cover behind the page, a soft glow
+   of the cover's two colours drifting behind it, and in Lyrics the blurred cover slowly swirls. Colours stay exactly as the cover's
+   (transforms only, no filters), motion is slow so text stays readable, and it stops when the device asks for reduced motion. */
+#bgArt{will-change:transform;animation:artDrift 46s ease-in-out infinite alternate}
+@keyframes artDrift{0%{scale:1.06;translate:0 0}30%{scale:1.1;translate:-2% 1.2%}65%{scale:1.08;translate:1.8% -.8%}100%{scale:1.13;translate:-.8% 1.6%}}
+body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out infinite alternate}
+@keyframes artSwirl{0%{scale:1.42;rotate:-5deg;translate:-3% 2%}50%{scale:1.5;rotate:4deg;translate:3% -2%}100%{scale:1.44;rotate:-2deg;translate:-1% -3%}}
+#bgGlow{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;opacity:0;transition:opacity 1.2s ease}
+#bgGlow.on{opacity:.75}
+#bgGlow::before,#bgGlow::after{content:'';position:absolute;width:95vmax;height:95vmax;border-radius:50%;will-change:transform}
+#bgGlow::before{left:-35vmax;bottom:-40vmax;background:radial-gradient(closest-side,color-mix(in oklab,var(--ac) 70%,transparent),transparent);animation:glowA 31s ease-in-out infinite alternate}
+#bgGlow::after{right:-40vmax;top:10vh;background:radial-gradient(closest-side,color-mix(in oklab,var(--ac2) 70%,transparent),transparent);animation:glowB 37s ease-in-out infinite alternate}
+@keyframes glowA{0%{transform:translate(0,0) scale(1)}50%{transform:translate(22vmax,-14vmax) scale(1.15)}100%{transform:translate(8vmax,-30vmax) scale(.95)}}
+@keyframes glowB{0%{transform:translate(0,0) scale(1.05)}50%{transform:translate(-20vmax,18vmax) scale(.9)}100%{transform:translate(-6vmax,34vmax) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){#bgArt,body[data-v=lyrics] #bgArt,#bgGlow::before,#bgGlow::after{animation:none!important;scale:none;rotate:none;translate:none}}
 </style>
 </head>
 <body>
-<div id="bgArt" aria-hidden="true"></div>
+<div id="bgGlow" aria-hidden="true"></div><div id="bgArt" aria-hidden="true"></div>
 <header class="bar"><b class="brand">Song Comments</b><span class="sp"></span><button id="reload" class="ico" aria-label="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button id="gear" class="ico" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 
 <section class="gate" id="gate" hidden>
@@ -1170,7 +1185,7 @@ let bgAt = null;
 function setBgArt(u) {
   const b = $('bgArt'), d = $('dBg'); if (!b) return;
   b.classList.remove('on'); d.classList.remove('on'); clearTimeout(setBgArt.t);
-  if (u) setBgArt.t = setTimeout(() => { b.style.backgroundImage = d.style.backgroundImage = 'url("' + u + '")'; b.classList.add('on'); d.classList.add('on'); }, b.style.backgroundImage ? 500 : 0);
+  if (u) setBgArt.t = setTimeout(() => { b.style.backgroundImage = d.style.backgroundImage = 'url("' + u + '")'; b.classList.add('on'); d.classList.add('on'); $('bgGlow')?.classList.add('on'); }, b.style.backgroundImage ? 500 : 0);
 }
 function newSong(s) {
   if (cur?.uri && cur.uri !== s.uri) addHist(cur);
