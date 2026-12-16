@@ -702,6 +702,13 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
   -webkit-mask-image:linear-gradient(180deg,#000 0,#000 40vh,transparent max(100vw,74vh));mask-image:linear-gradient(180deg,#000 0,#000 40vh,transparent max(100vw,74vh))}
  #bgGlow.on{opacity:.4}
 }
+/* Kaj (Dec 16, evening): shift the cover lower so the comments card covers it less. While a song plays on a tall screen the sharp
+   cover now sits on top of the bottom bar (its bottom edge at the bar's top), fading softly at its top into the blurred copy behind. */
+@media (max-aspect-ratio:4/5){
+ body.docked:not([data-v=lyrics]) #bgArt{--cs:max(100vw,60vh);--cb:calc(100vh - var(--dockH,0px));background-size:var(--cs) auto;background-position:center calc(100% - var(--dockH,0px));transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,transparent calc(var(--cb) - var(--cs)),#000 calc(var(--cb) - var(--cs) + 28vh),#000 calc(var(--cb) - 10px),transparent calc(var(--cb) + 40px));
+  mask-image:linear-gradient(180deg,transparent 0,transparent calc(var(--cb) - var(--cs)),#000 calc(var(--cb) - var(--cs) + 28vh),#000 calc(var(--cb) - 10px),transparent calc(var(--cb) + 40px))}
+}
 @media (prefers-reduced-motion:reduce){#bgArt,body:not([data-v=lyrics]) #bgArt,body[data-v=lyrics] #bgArt,#bgGlow::before,#bgGlow::after{animation:none!important;scale:none;rotate:none;translate:none}}
 </style>
 </head>
