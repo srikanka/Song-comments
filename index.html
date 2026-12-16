@@ -643,6 +643,17 @@ body[data-cm=list] #list{background:color-mix(in srgb,rgb(10 8 12) calc(30% + va
 #dSong.mqr,#dWho.mqr{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 6px,#000 calc(100% - 14px),transparent)}
 .mqr>.mq{animation:mqGlide 10s ease-in-out infinite alternate}
 @keyframes mqGlide{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(var(--mqd,0))}}
+
+/* Kaj (Dec 16, later): Like, Dislike and the queue buttons bigger, easier to press */
+.drow2>#dLike,.drow2>#dDis{width:52px;height:52px}
+.drow2>#dLike svg,.drow2>#dDis svg{width:26px;height:26px}
+.drow2>#dDis[aria-pressed=true]{width:auto;padding:0 18px 0 15px}
+.t3q{width:54px;height:54px;min-height:54px}.t3q svg{width:24px;height:24px}
+#t3All{min-height:48px;padding:0 20px;font-size:16.5px}
+#ars input{width:28px;height:28px;border-radius:8px}
+#ars input:checked::after{width:13px;height:7px;margin-top:-4px}
+#ars .rdis{min-height:42px;padding:0 15px;font-size:15px}
+.pladd button{min-height:58px;font-size:18.5px}
 </style>
 </head>
 <body>
