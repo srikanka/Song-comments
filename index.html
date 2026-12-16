@@ -654,6 +654,14 @@ body[data-cm=list] #list{background:color-mix(in srgb,rgb(10 8 12) calc(30% + va
 #ars input:checked::after{width:13px;height:7px;margin-top:-4px}
 #ars .rdis{min-height:42px;padding:0 15px;font-size:15px}
 .pladd button{min-height:58px;font-size:18.5px}
+
+/* Kaj (Dec 16): album art behind the page brighter and more vibrant; cards keep their own tint and text halo so text stays readable */
+#bgArt.on{opacity:1}
+#bgArt{filter:saturate(1.65) brightness(1.28) contrast(1.08);-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgb(0 0 0/.7) 100%);mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgb(0 0 0/.7) 100%)}
+#bgArt::before{opacity:calc(var(--shade,0) * .35)}
+#bgArt::after{background:linear-gradient(180deg,transparent 0%,transparent 45%,color-mix(in oklab,var(--bg) 32%,transparent) 100%)}
+body[data-v=lyrics] #bgArt{filter:blur(34px) saturate(1.9) brightness(1.15)}
+body[data-v=lyrics] #bgArt.on{opacity:.9}
 </style>
 </head>
 <body>
