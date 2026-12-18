@@ -846,8 +846,7 @@ body[data-cm=spot] #story{display:none!important}
 @keyframes morphSweep{from{--sw:125%}to{--sw:-25%;transform:scale(1.05)}}
 #dArt.swap{animation:dArtIn .75s cubic-bezier(.2,.9,.25,1.15) both}
 @keyframes dArtIn{from{transform:perspective(300px) rotateY(-70deg) scale(.8);opacity:.2}to{transform:none;opacity:1}}
-/* beat: --beat goes 0→1 on each beat and decays; only the colour glow moves (Kaj, Dec 18: no pulse on the album art) */
-#bgGlow{scale:calc(1 + var(--beat,0) * .06)}
+/* Kaj (Dec 18): no beat pulse anywhere (cover, small cover or glow); only the visualiser waves follow the tempo */
 #viz{position:fixed;left:0;right:0;bottom:var(--dockH,0px);height:72px;width:100%;z-index:-1;pointer-events:none;opacity:0;transition:opacity .8s ease}
 #viz.on{opacity:1}
 body:not(.docked) #viz{bottom:0}
@@ -871,7 +870,7 @@ body:not(.docked) #viz{bottom:0}
 :root[data-tod=night] .spot{background:radial-gradient(120% 120% at 0% 0%,color-mix(in oklab,#ff9d4a 9%,transparent),transparent 60%),radial-gradient(100% 120% at 100% 100%,color-mix(in oklab,var(--ac2) 8%,transparent),transparent 62%),color-mix(in srgb,rgb(14 9 5) calc(36% + var(--shadeP,0%) * .7),transparent)}
 :root[data-tod=night] .dbgw::after{background:linear-gradient(180deg,rgb(18 9 2/.32),rgb(8 4 1/.62))}
 :root[data-tod=evening] .dbgw::after{background:linear-gradient(180deg,rgb(14 8 3/.22),rgb(8 5 2/.54))}
-@media (prefers-reduced-motion:reduce){.morph,#dArt.swap{animation:none!important}#bgGlow{scale:none}#viz{display:none}}
+@media (prefers-reduced-motion:reduce){.morph,#dArt.swap{animation:none!important}#viz{display:none}}
 /* Moving album covers (Kaj, Dec 18): Apple Music's motion cover plays inside #bgArt, laid out like the still cover in each layout */
 #bgVid{position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0;transition:opacity .8s ease;pointer-events:none}
 #bgVid.on{opacity:1}
@@ -2772,7 +2771,7 @@ async function tempoFor(s) {
   return bpmC[s.id];
 }
 const beat = { id: null, bpm: 0, act: 0, env: 0, last: 0, cols: null, colAt: 0, seed: 0 };
-const fxEls = () => [$('bgGlow')].filter(Boolean);
+const fxEls = () => [];
 function beatFrame(now) {
   requestAnimationFrame(beatFrame);
   if (now - beat.last < 33) return; // ~30 frames a second is plenty and easier on the battery
@@ -2857,9 +2856,9 @@ todSet(); setInterval(todSet, 60000); document.addEventListener('visibilitychang
     viz: '<path d="M2 15c2.5 0 2.5-6 5-6s2.5 8 5 8 2.5-10 5-10 2.5 8 5 8"/>',
     tod: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
   }, lab = { pulse: 'Beat pulse', viz: 'Visualiser', tod: 'Day & night look' };
-  for (const k of ['pulse', 'viz', 'tod']) {
+  for (const k of ['viz', 'tod']) {
     const btn = document.createElement('button');
-    btn.className = 'dvi dfx' + (k === 'tod' ? ' wide' : ''); btn.id = k + 'Btn'; btn.dataset.l = lab[k]; btn.title = lab[k]; btn.setAttribute('aria-label', lab[k]);
+    btn.className = 'dvi dfx wide'; btn.id = k + 'Btn'; btn.dataset.l = lab[k]; btn.title = lab[k]; btn.setAttribute('aria-label', lab[k]);
     btn.innerHTML = '<svg class="i" viewBox="0 0 24 24">' + ic[k] + '</svg>';
     const show = () => btn.setAttribute('aria-pressed', String(!!fxo[k])); show();
     btn.onclick = () => { fxo[k] = !fxo[k]; LS.set('fx', fxo); show(); if (k === 'tod') todSet(); };
