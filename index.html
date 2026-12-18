@@ -744,6 +744,33 @@ body:has(#stSheet:not([hidden])) .t3edge,body:has(#stSheet:not([hidden])) .top3.
 .skb{display:flex;flex-direction:column;gap:6px;flex:none}
 .skb button{min-height:40px;padding:0 14px;font-size:14.5px}
 .skb .rdis[aria-pressed=true]{color:var(--hi2);border-color:color-mix(in oklab,var(--hi2) 50%,transparent)}
+/* comments at the right moment */
+.dprog .heat{position:absolute;inset:0;pointer-events:none;border-radius:2px}
+.dprog .heat::after{content:'';position:absolute;left:0;right:0;bottom:100%;height:10px;background:inherit;filter:blur(5px);opacity:.55}
+.dprog i{z-index:1}
+.hpk{position:absolute;top:50%;z-index:2;width:10px;height:10px;min-height:0;padding:0;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid var(--hi);background:rgb(20 14 16/.9);box-shadow:0 0 8px color-mix(in oklab,var(--hi) 80%,transparent);cursor:pointer}
+.hpk.top{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:var(--hi)}
+.hpk::before{content:'';position:absolute;inset:-12px}
+.hpk:hover:not(:disabled){background:var(--hi);border-color:#fff}
+.hpk:active:not(:disabled){transform:scale(.9)}
+.tsc{display:inline-flex;align-items:center;gap:4px;min-height:0;line-height:1.5;font:inherit;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in oklab,var(--ac,#1db954) 45%,transparent);background:color-mix(in oklab,var(--ac,#1db954) 14%,transparent);color:color-mix(in oklab,var(--ac,#1db954) 55%,#fff);cursor:pointer;font-variant-numeric:tabular-nums}
+.tsc.tsn{background:var(--ac,#1db954);color:var(--onac,#000);border-color:transparent}
+.tsx{font-weight:700;color:color-mix(in oklab,var(--ac,#1db954) 50%,#fff)}
+.cf .tsc{margin-left:auto}
+/* Song story (Kaj, Dec 18): what the commenters say, in the One by one card and above the All list */
+#story{margin:6px 16px 14px;padding:16px 18px 12px}
+body[data-cm=spot] #story{display:none!important}
+#story .sph{padding-right:0}
+.stm{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.stc{position:relative;overflow:hidden;isolation:isolate;padding:5px 12px;border-radius:999px;font:700 14px/1.3 var(--ui);color:var(--ink);background:rgb(255 255 255/.08);border:1px solid var(--line)}
+.stc::before{content:'';position:absolute;inset:0 auto 0 0;width:var(--pc);z-index:-1;background:color-mix(in oklab,var(--hi) 38%,transparent)}
+.stt:not(.spt){margin:0;font:500 18px/1.55 var(--ui);color:var(--ink);text-wrap:pretty}
+.stq{margin:12px 0 4px;padding:2px 0 2px 14px;border-left:3px solid color-mix(in oklab,var(--hi) 70%,transparent)}
+.stq p{margin:0 0 4px;font:italic 500 16.5px/1.5 var(--ui);color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
+.stq small{font-size:13.5px;color:var(--mute)}
+#story .fsrc{display:block;margin-top:10px;font-size:13.5px;color:var(--mute)}
+#spStory{flex:none;min-height:26px;padding:0 11px;font-size:13.5px;color:var(--ink2)}
+#spStory[aria-pressed=true]{color:var(--hi2)}
 </style>
 </head>
 <body>
@@ -802,10 +829,11 @@ body:has(#stSheet:not([hidden])) .t3edge,body:has(#stSheet:not([hidden])) .top3.
         <button id="spNext" class="spb" aria-label="Next comment" title="Next comment (→)"><svg viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
       </div>
       <div class="spw" id="spw"></div>
-      <div class="spft"><span id="spPos"></span><span class="spsrc" id="spSrc" hidden></span><button id="spPace" title="How long each comment stays up">Pace: Normal</button></div>
+      <div class="spft"><span id="spPos"></span><span class="spsrc" id="spSrc" hidden></span><button id="spStory" hidden aria-pressed="false" title="Song story: what the commenters say">❋ Story</button><button id="spPace" title="How long each comment stays up">Pace: Normal</button></div>
       <div class="spbar" aria-hidden="true"><i id="spBar"></i></div>
     </section>
-  <ol id="list"></ol>
+  <section class="fact story" id="story" hidden aria-label="Song story: what the commenters say"></section>
+    <ol id="list"></ol>
   <p id="msg"></p>
   <button id="more" hidden>Load more comments</button>
   </div>
@@ -1629,7 +1657,7 @@ function msg(text, btn) {
   const m = $('msg'); m.textContent = text || ''; try { factsVis(); } catch {}
   if (btn) { const b = document.createElement('button'); b.className = 'primary'; b.textContent = btn.label; b.onclick = btn.fn; m.append(document.createElement('br'), b); }
 }
-function clearList() { $('list').textContent = ''; $('more').hidden = true; $('count').textContent = ''; st.shown = 0; st.items = []; st.lyrN = 0; spotEmpty(); }
+function clearList() { $('list').textContent = ''; $('more').hidden = true; $('count').textContent = ''; st.shown = 0; st.items = []; st.lyrN = 0; mom.vid = null; mom.list = []; mom.ret = null; spotEmpty(); story = null; storyUpdate(); }
 function fillSelect(c, pick) {
   const sel = $('vidSel'); sel.textContent = '';
   if (!pick) { const o = document.createElement('option'); o.value = ''; o.textContent = 'Choose a video…'; o.disabled = true; sel.append(o); }
@@ -1898,7 +1926,9 @@ function lyricSweep() {
 function addComment(c) {
   if (isLyricC(c)) { st.lyrN = (st.lyrN || 0) + 1; return; }
   st.items.push(c);
+  momAdd(c);
   const { el: li, f, p } = cnode(c); c.li = li;
+  if (c.ts != null) { f.append(tsChip(c)); tsMark(p); }
   if (c.r) {
     const rb = document.createElement('button'), lab = () => c.r + (c.r === 1 ? ' reply' : ' replies');
     rb.className = 'rbtn'; rb.textContent = lab(); rb.setAttribute('aria-expanded', 'false');
@@ -2024,8 +2054,9 @@ function swapIn(w, el, back) {
   w.style.height = h0 + 'px'; void w.offsetHeight; w.style.height = h1 + 'px';
   clearTimeout(w._t); w._t = setTimeout(() => { w.style.height = ''; }, 640);
 }
-function spotEmpty() { spot.i = -1; spot.c = null; spot.isFact = false; spot.steps = []; spot.more = false; spot.box = null; $('spw').textContent = ''; $('spw').style.height = ''; $('spot').hidden = true; factsVis(); }
+function spotEmpty() { spot.i = -1; spot.c = null; spot.isFact = false; spot.isStory = false; spot.steps = []; spot.more = false; spot.box = null; $('spw').textContent = ''; $('spw').style.height = ''; $('spot').hidden = true; factsVis(); }
 function spotLoaded(from) {
+  storyUpdate();
   $('spot').hidden = !st.items.length; factsVis();
   if (!st.items.length || cmode !== 'spot') return;
   if (!spot.c) spotGo(0);
@@ -2035,10 +2066,11 @@ function spotLoaded(from) {
 function spotPos() {
   const el = $('spPos');
   el.classList.toggle('hold', spot.hold === 'hover');
-  el.textContent = spot.hold === 'hover' ? 'Paused while you read' : spot.isFact ? 'Fact ' + spot.fShown.size + ' of ' + Math.max(spot.fShown.size, fx.seq.length) : spot.i < 0 ? '' : (spot.i + 1) + ' of ' + st.items.length + (st.next ? '+' : '');
+  el.textContent = spot.hold === 'hover' ? 'Paused while you read' : spot.isStory ? 'Song story' : spot.isFact ? 'Fact ' + spot.fShown.size + ' of ' + Math.max(spot.fShown.size, fx.seq.length) : spot.i < 0 ? '' : (spot.i + 1) + ' of ' + st.items.length + (st.next ? '+' : '');
 }
-function spotGo(i, back) {
+function spotGo(i, back, momAt) {
   const n = st.items.length; if (!n) return spotEmpty();
+  if (!back && momAt == null) i = momSkip(Math.max(0, i));
   if (i >= n) {
     // after the last one: the next page while music is playing, otherwise back to the first
     if (st.next && pos.playing && !moreBusy) {
@@ -2050,20 +2082,24 @@ function spotGo(i, back) {
     i = 0;
   }
   i = Math.max(0, i);
+  if (!back && momAt == null && momWaiting(st.items[i])) { const j = momSkip(i); if (j < n) i = j; }
   const c = st.items[i];
-  Object.assign(spot, { i, c, isFact: false, k: 0, el: 0, done: 0, wait: 0, box: null, shownR: new Set() });
+  Object.assign(spot, { i, c, isFact: false, isStory: false, isMom: momAt != null, k: 0, el: 0, done: 0, wait: 0, box: null, shownR: new Set() });
   const card = document.createElement('div'); card.className = 'spc';
   const hd = document.createElement('div'); hd.className = 'sph';
   const nm = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small'), w = document.createElement('span'), lk = document.createElement('span');
   b.textContent = c.a || 'Someone'; w.textContent = c.w || '';
   lk.innerHTML = HEART; lk.append(fmt(c.l || 0)); lk.title = 'Likes'; sm.append(w, lk);
   if (c.r) { const rr = document.createElement('span'); rr.className = 'rr'; rr.textContent = c.r + (c.r === 1 ? ' reply' : ' replies'); sm.append(rr); }
+  if (c.ts != null) sm.append(tsChip(c, momAt));
   nm.append(b, sm); hd.append(avatar(c.a), nm);
   const sc = document.createElement('div'); sc.className = 'sps';
   const tx = ctext(c.t, 'spt'), len = [...String(c.t || '')].length;
   if (words(c.t) <= 14 && len < 100) tx.classList.add('xl'); else if (len > 480) tx.classList.add('long');
+  if (c.ts != null) tsMark(tx);
+  if (momAt != null) card.classList.add('mom');
   sc.append(tx); card.append(hd, sc);
-  spot.card = card; spot.sc = sc; spot.rc = null; spot.steps = [{ node: tx, t: c.t, dur: readMs(c.t), box: sc }];
+  spot.card = card; spot.sc = sc; spot.rc = null; spot.steps = [{ node: tx, t: c.t, dur: readMs(c.t) + (momAt != null ? 1500 : 0), box: sc }];
   if (c.r) {
     spot.rc = document.createElement('div'); spot.rc.className = 'spr';
     spot.box = document.createElement('div'); spot.box.className = 'reps'; spot.rc.append(spot.box); card.append(spot.rc);
@@ -2074,7 +2110,7 @@ function spotGo(i, back) {
   swapIn($('spw'), card, back); trComment(card, tx, c.t);
   // the next comment's replies are fetched ahead from the backup servers, so they're ready when it comes up
   const nx = st.items[i + 1]; if (nx?.r && nx.src !== 'yt' && !nx.rTried && moreReplies(nx)) fetchReps(nx).catch(() => {});
-  spotPos(); spotBar();
+  spotPos(); spotBar(); storyBtn();
 }
 /* Did you know facts are mixed into the comment card (Kaj, Dec 15: one card, not enough room for two). Comments come
    first: a fact turns up after every 3 to 6 comments, at random, and each fact shows once per song. In the All view, or
@@ -2095,19 +2131,185 @@ function spotFact() {
   const src = document.createElement('small'); src.className = 'fsrc';
   if (/^https:\/\//.test(f.url || '')) { const a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = f.src + ' ↗'; src.append(a); } else src.textContent = f.src || '';
   sc.append(p, src); card.append(hd, sc);
-  Object.assign(spot, { isFact: true, card, sc, rc: null, box: null, k: 0, el: 0, done: 0, wait: 0, shownR: new Set() });
+  Object.assign(spot, { isFact: true, isStory: false, isMom: false, card, sc, rc: null, box: null, k: 0, el: 0, done: 0, wait: 0, shownR: new Set() });
   spot.steps = [{ node: p, t: f.t, dur: factMs(f.t), box: sc, fact: true }];
   sc.addEventListener('wheel', () => { spot.userAt = Date.now(); }, { passive: true }); sc.addEventListener('scroll', () => spFade(sc), { passive: true });
-  swapIn($('spw'), card); spotPos(); spotBar();
+  swapIn($('spw'), card); spotPos(); spotBar(); storyBtn();
   return true;
 }
 const factMs = t => Math.round(Math.min(26000, Math.max(9000, 3500 + words(t) * 330)) * PACES[paceI][1]);
 // when a comment's time is up: now and then a fact, otherwise the next comment
 function spotAuto() {
-  if (!spot.isFact && --spot.gap <= 0 && spotFact()) return;
+  if (spot.isMom && mom.ret != null) { const r = mom.ret; mom.ret = null; spotGo(r); return; }
+  if (!spot.isFact && --spot.gap <= 0 && ((!spot.storyShown && spotStory()) || spotFact())) return;
   spotGo(spot.i + 1);
 }
-const spotFwd = () => { if (spot.c) spotGo(spot.i + 1); };
+const spotFwd = () => { if (!spot.c) return; if (spot.isMom && mom.ret != null) { const r = mom.ret; mom.ret = null; spotGo(r); } else spotGo(spot.i + 1); };
+/* ---------- Song story (Kaj, Dec 18): a short summary of what the YouTube commenters say about the song: the mood,
+   the memories people share, when they first heard it, what they praise and the moment they mention most.
+   It's worked out right here from the loaded comments (plus their English lines when those are already cached) with
+   word lists in English, Tamil, Tanglish and Hindi, so it's free, needs no key and sends nothing anywhere.
+   In One by one it takes the first "Did you know" turn and the Story button brings it back; the All view shows it above the list. ---------- */
+const STORY_MIN = 8;
+const stx = (...a) => new RegExp(a.join('|'), 'iu');
+const ST_MOODS = [
+  ['nostalgic', stx('nostalgi', '\\bmemor(y|ies)\\b', '\\bremember', 'reminds? me', 'takes? me back', 'those (days|times|were)', '\\bold days', 'golden (days|era|times)', 'good old', 'back (then|in)\\b', '\\bevergreen', '\\btimeless', '\\b(80|90)s\\b', '\\b20(00|10)s\\b', '90s kid', '2k kid', 'நினைவு', 'ஞாபக', 'அந்த நாள', 'ninaiv', 'nyabag', 'gnabag', '\\byaad', 'याद', 'पुरान')],
+  ['emotional', stx('\\bcr(y|ying|ied)\\b', '\\btears?\\b', '\\bemotional', 'heart ?break', 'heartbroken', '\\bsad\\b', '\\bpain\\b', '\\bhurts?\\b', '\\bbroken\\b', 'heart ?touching', 'கண்ணீர்', 'அழுத', 'அழுகை', 'kanneer', 'aansu', 'आंसू', 'दर्द', '😭', '😢', '🥺', '💔')],
+  ['joyful', stx('\\bbeautiful', '\\bamazing', '\\bhappy', '\\bsmil(e|ing)', '\\blovely', 'masterpiece', '\\bperfect', 'wonderful', 'best song', 'favou?rite', '\\bgem\\b', '\\blegend', '\\bmagic', '\\blove (this|it|the)\\b', 'அழகு', 'அருமை', '\\bsemma\\b', '\\bsema\\b', 'vera level', '\\barumai', 'superb', 'खूबसूरत', '❤', '😍', '🥰', '💕', '♥')],
+  ['hyped', stx('goosebump', '\\bchills\\b', '\\bfire\\b', 'banger', '\\bhype', '\\benergy', '\\bmass\\b', '\\bdanc(e|ing)', '\\bvibes?\\b', 'adrenaline', '\\bgym\\b', 'workout', 'on repeat', 'addict', 'மாஸ்', 'thalaiva', '\\bjosh\\b', '🔥', '💥', '⚡')],
+  ['calm', stx('\\bpeace', '\\bcalm', '\\brelax', 'sooth', '\\bsleep', '\\bheal', 'therapy', 'meditat', '\\bsoul', '\\bdivine', 'heavenly', 'அமைதி', 'நிம்மதி', 'nimmadhi', 'nimmathi', 'sukoon', 'सुकून', '😌', '🙏')],
+  ['romantic', stx('romant', 'love song', '\\bcrush', 'my love', '\\bwife\\b', '\\bhusband', 'first love', 'girlfriend', 'boyfriend', 'காதல', 'kadhal', 'kaadhal', 'pyaar', 'प्यार', 'इश्क', '\\bishq', '💑', '😘')]
+];
+const ST_MOOD_WORD = { nostalgic: 'nostalgic', emotional: 'emotional', joyful: 'joyful', hyped: 'hyped up', calm: 'calm', romantic: 'romantic' };
+const ST_MEM = [
+  ['childhood', stx('childhood', 'as a (kid|child)', 'when i was (a kid|young|little|small|\\d)', 'growing up', 'grew up', '90s kid', '2k kid', 'சிறு ?வயது', 'சின்ன வயசு', 'குழந்தை', 'chinna vayas', 'bachpan', 'बचपन')],
+  ['school and college', stx('\\bschool', '\\bcollege', 'universit', '\\bhostel', '\\bexams?\\b', 'classmate', 'teenage', '\\bteens?\\b', 'பள்ளி', 'கல்லூரி', '\\bskool')],
+  ['family', stx('\\bm(om|um|other|ummy|ommy)\\b', '\\bd(ad|addy)\\b', '\\bfather', '\\bpapa\\b', '\\bamma\\b', '\\bappa\\b', 'grand(ma|pa|mother|father)', '\\bpaati', '\\bthatha', '\\bbrother', '\\bsister', '\\bmy (son|daughter|kids|baby|parents)\\b', '\\bfamily', 'அம்மா', 'அப்பா', 'தாத்தா', 'பாட்டி', 'माँ', 'मां', 'पापा')],
+  ['love and partners', stx('\\bwife\\b', '\\bhusband', 'girlfriend', 'boyfriend', '\\bcrush', '\\bwedding', '\\bmarried', 'first love', '\\bproposed', 'honeymoon', '\\bmy (love|girl)\\b', 'காதலி', 'காதலன்')],
+  ['people they lost', stx('\\brip\\b', 'rest in peace', 'passed away', '\\bmiss (you|him|her)\\b', 'in heaven', 'no longer with', 'lost my', '\\blate (father|mother|dad|mom|husband|wife|brother|sister)', '\\bfuneral', 'இழந்த', 'மறைந்த')],
+  ['hard times', stx('depress', 'anxiety', '(tough|hard|dark|difficult) (time|times|days|phase)', 'saved my life', 'helped me (through|get)', '\\blonely', '\\bcancer', '\\bhospital', 'break ?up', 'broke up')],
+  ['living far from home', stx('far from home', 'homesick', 'miss(ing)? (my )?(home|country|hometown|india|village)', '\\babroad', '\\bnri\\b', '\\bgulf\\b', '\\bdubai', 'living in (the )?(usa|us|uk|canada|australia|germany|singapore)')],
+  ['travel and long drives', stx('road ?trip', 'long drive', '\\bdriving', '\\bjourney', '\\bbus\\b', '\\btrain\\b', '\\btravel', 'பயண')],
+  ['radio, cassettes and TV', stx('\\bradio', 'cassette', '\\btapes?\\b', 'walkman', 'doordarshan', 'sun ?(tv|music)', '\\bfm\\b', '\\bipod', '\\bmp3', '\\bcd\\b')]
+];
+const ST_PRAISE = [
+  ['the singing', stx('\\bvoice', '\\bvocals?\\b', '\\bsinging', '\\bsinger', '\\bsang\\b', 'குரல்', '\\bkural', 'आवाज़', 'awaaz')],
+  ['the lyrics', stx('\\blyric', 'வரிகள்', 'varigal', 'varikal', '\\bpoetry', 'kavithai', 'கவிதை')],
+  ['the music', stx('\\bmusic\\b', '\\bbgm\\b', '\\bcomposition', '\\bcomposer', '\\bmelod', '\\btune\\b', '\\borchestra', '\\binterlude', 'இசை', '\\bisai\\b', 'संगीत')],
+  ['the beat', stx('\\bbeats?\\b', '\\bbass\\b', '\\bthe drop\\b', '\\brhythm', '\\bgroove')],
+  ['the video', stx('\\bvideo\\b', '\\bvisuals?\\b', 'cinematograph', '\\bacting\\b', 'choreograph')],
+  ['the flute', /\bflute|புல்லாங்குழல்/iu], ['the violin', /\bviolin/iu], ['the guitar', /\bguitar/iu], ['the piano', /\bpiano/iu], ['the saxophone', /\bsax(ophone)?\b/iu], ['the veena', /\bveena/iu]
+];
+// well-known names people credit in comments, besides the song's own artists
+const ST_NAMES = [['Ilaiyaraaja', /ilaiyaraa?ja|ilayaraa?ja|raja sir|isaignani|இளையராஜா|இசைஞானி/iu], ['A. R. Rahman', /\ba\.? ?r\.? ?rahman|\barr\b|rahman sir|இசைப்புயல்|ரஹ்மான்/iu], ['SPB', /\bspb\b|balasubrah?mani?yam|எஸ்\.?பி\.?பி/iu], ['Yuvan', /\byuvan|யுவன்/iu], ['Harris Jayaraj', /\bharris/iu], ['Anirudh', /anirudh|அனிருத்/iu], ['Yesudas', /yesudas|jesudas/iu], ['S. Janaki', /\bjanaki/iu], ['Chithra', /\bchith?ra\b/iu], ['Vairamuthu', /vairamuthu|வைரமுத்து/iu], ['Kishore Kumar', /\bkishore/iu], ['Arijit Singh', /\barijit/iu]];
+const stList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const stRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function storyTextOf(c) {
+  const k = String(c.t || '').trim(), tr = ctrMem?.[k.slice(0, 200) + '|' + k.length]?.t || '';
+  return k + (tr ? '\n' + tr : '');
+}
+function buildStory() {
+  const items = st.items.slice(0, 200); if (items.length < STORY_MIN) return null;
+  const n = items.length, yNow = new Date().getFullYear(), durS = (pos.dur || 0) / 1000;
+  const tally = () => ({}), mood = tally(), mem = tally(), praise = tally(), names = tally(), memBest = tally(), stamps = tally(), decades = tally();
+  let memN = 0, still = 0;
+  const own = (cur?.anames?.length ? cur.anames : String(cur?.artist || '').split(/,\s*|\s+&\s+/)).filter(a => a.length > 2).map(a => {
+    const p = a.split(/\s+/), last = p.length > 1 && p[p.length - 1].length > 3 ? p[p.length - 1] : '';
+    return [a, new RegExp('(^|[^\\p{L}])(' + stRe(a) + (last ? '|' + stRe(last) : '') + ')($|[^\\p{L}])', 'iu')];
+  });
+  const add = (o, k, w) => { o[k] = (o[k] || 0) + w; };
+  for (const c of items) {
+    const t = storyTextOf(c), w = 1 + Math.log10(1 + (c.l || 0)) / 2;
+    for (const [k, re] of ST_MOODS) if (re.test(t)) add(mood, k, w);
+    let hasMem = false;
+    for (const [k, re] of ST_MEM) if (re.test(t)) { add(mem, k, w); hasMem = true; const b = memBest[k]; if (c.t.length >= 25 && c.t.length <= 260 && (!b || (c.l || 0) > (b.l || 0))) memBest[k] = c; }
+    for (const [k, re] of ST_PRAISE) if (re.test(t)) add(praise, k, w);
+    for (const [k, re] of own.concat(ST_NAMES)) if (re.test(t)) add(names, k, 1);
+    // "who's still listening in 2026"
+    if (new RegExp('(who|anyone|anybody|still|here|listening)[^\\n]{0,40}\\b(' + yNow + '|' + (yNow - 1) + ')\\b', 'iu').test(t)) still++;
+    else {
+      // years they remember it from, like "back in 2009" or "my 90s"
+      const ys = new Set();
+      for (const m of t.matchAll(/(?:^|[^\d:])((?:19[5-9]|20[0-2])\d)(?!\d)/g)) { const y = +m[1]; if (y <= yNow - 3) ys.add(Math.floor(y / 10) * 10); }
+      for (const m of t.matchAll(/\b(?:19)?([5-9]0)'?s\b/g)) ys.add(1900 + +m[1]);
+      if (/\b(?:20)?00'?s\b|2k kid/i.test(t)) ys.add(2000);
+      for (const d of ys) add(decades, d, 1);
+    }
+    // moments: "2:31 gives me chills"
+    const seen = new Set();
+    for (const m of t.matchAll(/(?:^|[^\d:])(\d{1,2}):([0-5]\d)(?![\d:])/g)) {
+      const s = +m[1] * 60 + +m[2]; if (!s || (durS && s > durS + 2)) continue;
+      const b = Math.round(s / 5) * 5; if (seen.has(b)) continue; seen.add(b);
+      const o = stamps[b] || (stamps[b] = { n: 0, at: s }); o.n++;
+    }
+    if (hasMem) memN++;
+  }
+  const top = (o, min) => Object.entries(o).filter(([, v]) => (v.n ?? v) >= min).sort((a, b) => (b[1].n ?? b[1]) - (a[1].n ?? a[1]));
+  const moods = top(mood, 0), mTot = moods.reduce((a, [, v]) => a + v, 0);
+  const lines = [];
+  // the mood, from the word lists
+  let chips = [];
+  if (mTot >= 2) {
+    chips = moods.slice(0, 3).map(([k, v]) => ({ k, pc: Math.round(v / mTot * 100) })).filter((x, i) => i === 0 || x.pc >= 12);
+    const w = chips.map(x => ST_MOOD_WORD[x.k]);
+    lines.push(chips[0].pc >= 55 || w.length === 1 ? 'The comments feel mostly ' + w[0] + (w[1] ? ', with some ' + stList(w.slice(1)) + ' ones.' : '.') : 'The comments feel ' + stList(w) + '.');
+  } else lines.push('The comments don’t show one clear mood.');
+  // the memories
+  const mems = top(mem, 1).map(([k]) => k), share = memN / n;
+  if (memN >= 2 && share >= 0.06) {
+    const r = share >= 0.45 ? 'Almost half the comments share' : share >= 0.3 ? 'About 1 in 3 comments shares' : share >= 0.18 ? 'About 1 in 5 comments shares' : 'A few people share';
+    lines.push(r + ' a memory, most often about ' + stList(mems.slice(0, 3)) + '.');
+  } else lines.push('Few people share personal memories here. Most just react to the song.');
+  const dec = top(decades, Math.max(2, Math.round(n * 0.05)))[0];
+  if (dec) lines.push('Many remember it from the ' + dec[0] + 's.');
+  if (still >= 2) lines.push(still + ' people say they’re still listening in ' + yNow + '.');
+  // what they praise, and who they credit
+  const pr = top(praise, 1.5).map(([k]) => k).slice(0, 2), nm = top(names, 2).map(([k]) => k).slice(0, 2);
+  if (pr.length || nm.length) lines.push((pr.length ? 'People praise ' + stList(pr) + ' most' : 'People credit ' + stList(nm) + ' a lot') + (pr.length && nm.length ? ', and ' + stList(nm) + (nm.length > 1 ? ' come' : ' comes') + ' up a lot.' : '.'));
+  const mo = top(stamps, 2)[0];
+  if (mo) lines.push('The moment mentioned most is ' + Math.floor(mo[1].at / 60) + ':' + String(mo[1].at % 60).padStart(2, '0') + ' (' + mo[1].n + ' comments).');
+  const q = mems.map(k => memBest[k]).find(Boolean) || null;
+  return { n, chips, text: lines.join(' '), quote: q, sid: cur?.id, vid: st.vid };
+}
+let story = null;
+function storyNow() {
+  if (story && story.sid === cur?.id && story.vid === st.vid && story.n === Math.min(200, st.items.length)) return story;
+  return (story = buildStory());
+}
+// the card's insides, for the One by one card and the All view
+function storyBody(s, big) {
+  const sc = document.createElement('div'); sc.className = big ? 'sps' : 'stb';
+  if (s.chips.length) {
+    const ch = document.createElement('div'); ch.className = 'stm';
+    for (const x of s.chips) { const sp = document.createElement('span'); sp.className = 'stc'; sp.style.setProperty('--pc', x.pc + '%'); sp.textContent = ST_MOOD_WORD[x.k][0].toUpperCase() + ST_MOOD_WORD[x.k].slice(1) + ' ' + x.pc + '%'; ch.append(sp); }
+    sc.append(ch);
+  }
+  const p = document.createElement('p'); p.className = big ? 'spt stt' : 'stt'; p.textContent = s.text; sc.append(p);
+  if (s.quote) {
+    const bq = document.createElement('blockquote'); bq.className = 'stq';
+    const qt = document.createElement('p'); qt.textContent = '“' + String(s.quote.t).trim() + '”';
+    const by = document.createElement('small'); by.textContent = (s.quote.a || 'Someone') + (s.quote.l ? ' · ' + fmt(s.quote.l) + ' likes' : '');
+    bq.append(qt, by); sc.append(bq);
+  }
+  const src = document.createElement('small'); src.className = 'fsrc'; src.textContent = 'From ' + s.n + ' YouTube comments · worked out on this device, no AI service'; sc.append(src);
+  return { sc, p };
+}
+function storyHead(s) {
+  const hd = document.createElement('div'); hd.className = 'sph';
+  const ic = document.createElement('span'), nm = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
+  ic.className = 'fic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = '❋';
+  b.textContent = 'Song story'; sm.textContent = 'What ' + s.n + ' commenters say';
+  nm.append(b, sm); hd.append(ic, nm);
+  return hd;
+}
+// One by one: the story as a turn in the card
+function spotStory() {
+  const s = storyNow(); if (!s) return false;
+  spot.storyShown = true; spot.gap = spotGap();
+  const card = document.createElement('div'); card.className = 'spc spf sps2';
+  const { sc, p } = storyBody(s, true);
+  card.append(storyHead(s), sc);
+  Object.assign(spot, { isFact: true, isStory: true, card, sc, rc: null, box: null, k: 0, el: 0, done: 0, wait: 0, shownR: new Set() });
+  const t = s.text + ' ' + (s.quote?.t || '');
+  spot.steps = [{ node: p, t, dur: storyMs(t), box: sc, fact: true, story: true }];
+  sc.addEventListener('wheel', () => { spot.userAt = Date.now(); }, { passive: true }); sc.addEventListener('scroll', () => spFade(sc), { passive: true });
+  swapIn($('spw'), card); spotPos(); spotBar(); storyBtn();
+  return true;
+}
+const storyMs = t => Math.round(Math.min(45000, Math.max(12000, 3000 + words(t) * 330)) * PACES[paceI][1]);
+function storyBtn() { const b = $('spStory'); if (b) { b.hidden = !storyNow(); b.setAttribute('aria-pressed', String(!!spot.isStory)); } }
+// All view: the story sits above the list
+function storyList() {
+  const box = $('story'); if (!box) return;
+  const s = storyNow();
+  if (!s) { box.hidden = true; box.textContent = ''; return; }
+  if (box._s === s && !box.hidden) return;
+  box._s = s; box.textContent = '';
+  const { sc } = storyBody(s, false);
+  box.append(storyHead(s), sc); box.hidden = false;
+}
+function storyUpdate() { clearTimeout(storyUpdate.t); storyUpdate.t = setTimeout(() => { storyList(); storyBtn(); }, 600); }
+
 const spotBack = () => { if (spot.c) spotGo(spot.isFact ? spot.i : Math.max(0, spot.i - 1), true); };
 // The separate facts card shows only in the All view, or when this song has no comments to show.
 function factsVis() {
@@ -2195,12 +2397,132 @@ function spotTick(now) {
   spotBar();
 }
 requestAnimationFrame(spotTick);
+/* ---------- comments at the right moment (Kaj, Dec 18): a comment that names a time in the video, like "2:31 gives me chills",
+   comes up in the one-by-one card just before the song reaches that time. The time is in the music video, so it's moved by the
+   video's offset from the Spotify song where the app knows it. Until its moment a timed comment is left out of the normal turn;
+   once the moment has passed (or if it was missed) it takes its turn like any other. ---------- */
+const TS_RE = /(^|[^\d:.\/\w])(?:(\d{1,2}):)?(\d{1,2}):([0-5]\d)(?![\d:])(?!\s*(?:am|pm|a\.m|p\.m)\b)/gi;
+// The times a comment names, in seconds of the video. Chapter lists (more than 3 times) are left alone.
+function cTimes(t) {
+  const out = []; let m; TS_RE.lastIndex = 0;
+  while ((m = TS_RE.exec(String(t || '')))) { const s = (+m[2] || 0) * 3600 + (+m[3]) * 60 + (+m[4]); if (!out.includes(s)) out.push(s); }
+  return out.length > 3 ? [] : out;
+}
+// The video's length in seconds, when the app has it.
+function vidDur() {
+  const c = cur && cache[norm(cur.name) + '|' + norm(cur.artist)];
+  return (c?.cands || []).find(x => x.id === st.vid)?.d || 0;
+}
+// A time in the video, as a time in the Spotify song (ms), or null if it falls outside the song (an intro, a talking part).
+function vidToSong(v) {
+  const sd = (pos.dur || 0) / 1000, vd = vidDur();
+  if (!sd || (vd && v > vd + 1)) return null;
+  const tl = momTL(st.vid);
+  if (tl) {
+    for (let i = 0; i < tl.length; i++) { const t = v - tl[i][1]; if (t >= (i ? tl[i][0] : -1) && (i + 1 >= tl.length || t < tl[i + 1][0])) return t >= 0 && t <= sd ? t * 1000 : null; }
+    return null;
+  }
+  // no measured timeline: the same first guess as the video window, the length difference when the video is longer
+  const off = vd && vd - sd > 4 ? vd - sd : 0, t = v - off;
+  return t >= 0 && t <= sd ? t * 1000 : null;
+}
+const mom = { vid: null, list: [], lastAt: -1, ret: null };
+const MOM_LEAD = 1800; // shows up a moment early, so you're reading it as the part plays
+function momAdd(c) {
+  const ts = cTimes(c.t); if (!ts.length) return;
+  if (mom.vid !== st.vid) { mom.vid = st.vid; mom.list = []; mom.lastAt = -1; mom.ret = null; }
+  c.ts = ts[0]; c.tsAll = ts; mom.list.push({ c, v: ts[0], shown: false });
+}
+const songNow = () => pos.ms + (pos.playing ? Date.now() - pos.at : 0);
+// A timed comment whose moment is still ahead waits for it (when the song is playing).
+function momWaiting(c) {
+  if (c.ts == null || mom.vid !== st.vid || !pos.dur) return false;
+  const m = mom.list.find(x => x.c === c); if (!m || m.shown) return false;
+  const at = vidToSong(m.v); return at != null && at - MOM_LEAD > songNow();
+}
+// The next comment from i on that isn't waiting for its moment.
+function momSkip(i) {
+  const n = st.items.length;
+  for (let k = 0; k < n && i + k < n; k++) if (!momWaiting(st.items[i + k])) return i + k;
+  return i >= n ? i : n;
+}
+function momTick() {
+  if (mom.vid !== st.vid || !mom.list.length || !pos.dur || cmode !== 'spot' || !spot.c) return;
+  const now = songNow(), jumped = mom.lastAt >= 0 && (now < mom.lastAt - 3000 || now > mom.lastAt + 8000); mom.lastAt = now;
+  for (const m of mom.list) {
+    const at = vidToSong(m.v); if (at == null) continue;
+    if (m.shown && now < at - 15000) m.shown = false; // went back before it (or the song started again): it can come up again
+    if (m.shown || jumped || now < at - MOM_LEAD || now > at + 4000) continue;
+    m.shown = true;
+    if (!st.items.includes(m.c) || spot.c === m.c) continue;
+    const hold = spotHold(); if (hold === 'user' || hold === 'away') continue; // paused or not on screen: it waits for its normal turn
+    // where to come back to: the comment it interrupted (again if you'd read less than half of it), or after a fact
+    const s = spot.steps[spot.k], half = s && spot.k === 0 && spot.el < s.dur / 2;
+    mom.ret = spot.isMom ? mom.ret : spot.isFact ? spot.i + 1 : half ? spot.i : spot.i + 1;
+    spotGo(st.items.indexOf(m.c), false, at);
+    return;
+  }
+}
+// the time chip on a timed comment: tap it to jump the song there (a couple of seconds early)
+function tsChip(c, at) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'tsc' + (at != null ? ' tsn' : '');
+  b.textContent = '⏱ ' + (at != null ? 'Now · ' : '') + fmtT(c.ts * 1000); b.title = 'Jump the song to this moment';
+  b.onclick = e => { e.stopPropagation(); const ms = vidToSong(c.ts); if (ms != null) { const m = mom.list.find(x => x.c === c); if (m) m.shown = true; seek(Math.max(0, ms - 2500)); } };
+  return b;
+}
+// picks the times out in the comment's text
+function tsMark(p) {
+  for (const n of [...p.childNodes]) {
+    if (n.nodeType !== 3) continue;
+    const t = n.nodeValue; TS_RE.lastIndex = 0; if (!TS_RE.test(t)) continue;
+    const f = document.createDocumentFragment(); let last = 0, m; TS_RE.lastIndex = 0;
+    while ((m = TS_RE.exec(t))) { const a = m.index + m[1].length, e = TS_RE.lastIndex; f.append(t.slice(last, a)); const s = document.createElement('span'); s.className = 'tsx'; s.textContent = t.slice(a, e); f.append(s); last = e; }
+    f.append(t.slice(last)); n.replaceWith(f);
+  }
+}
+// the phone has no video window, so no measured timeline: the length difference is the guess
+const momTL = () => null;
+setInterval(momTick, 300);
+/* ---------- most-mentioned moments on the progress bar (Kaj, Dec 18): the times comments name glow on the bar at the bottom,
+   brighter where more (and better-liked) comments point, and the top spots get a dot you can tap to jump there. ---------- */
+let heatKey = '';
+function heatDraw() {
+  const bar = $('dprog'); if (!bar) return;
+  const pts = [];
+  if (pos.dur && mom.vid === st.vid) for (const m of mom.list) for (const v of m.c.tsAll || [m.v]) { const at = vidToSong(v); if (at != null) pts.push([at, 1 + Math.log10(1 + (m.c.l || 0)) / 2]); }
+  const key = st.vid + '|' + pos.dur + '|' + pts.length;
+  if (key === heatKey) return; heatKey = key;
+  bar.querySelectorAll('.heat,.hpk').forEach(x => x.remove());
+  if (pts.length < 2) return;
+  const N = 120, dur = pos.dur, d = new Array(N).fill(0), sg = Math.max(1, 3000 / dur * N);
+  for (const [at, w] of pts) { const c = at / dur * N; for (let i = Math.max(0, Math.floor(c - 3 * sg)); i < Math.min(N, Math.ceil(c + 3 * sg)); i++) d[i] += w * Math.exp(-(((i + 0.5 - c) / sg) ** 2) / 2); }
+  const mx = Math.max(...d); if (!mx) return;
+  const stops = d.map((x, i) => { const a = x / mx < 0.04 ? 0 : Math.round(25 + 75 * (x / mx) ** 0.8); return 'color-mix(in oklab,var(--hi) ' + a + '%,transparent) ' + ((i + 0.5) / N * 100).toFixed(2) + '%'; });
+  const h = document.createElement('div'); h.className = 'heat'; h.style.background = 'linear-gradient(90deg,' + stops.join(',') + ')'; bar.prepend(h);
+  // the top spots: local peaks at least half as strong as the strongest, kept apart
+  const pk = [];
+  for (let i = 0; i < N; i++) if (d[i] >= mx * 0.5 && d[i] >= (d[i - 1] || 0) && d[i] > (d[i + 1] || 0)) pk.push(i);
+  pk.sort((a, b) => d[b] - d[a]);
+  const keep = []; for (const i of pk) if (keep.length < 3 && keep.every(j => Math.abs(j - i) >= N * 0.08)) keep.push(i);
+  keep.forEach((i, r) => {
+    // the peak's time: the mentions near it, weighted
+    let s = 0, ws = 0; for (const [at, w] of pts) if (Math.abs(at / dur * N - (i + 0.5)) <= 2 * sg) { s += at * w; ws += w; }
+    const ms = ws ? s / ws : (i + 0.5) / N * dur, n = pts.filter(([at]) => Math.abs(at - ms) <= 4000).length;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hpk' + (r ? '' : ' top'); b.style.left = (ms / dur * 100).toFixed(2) + '%';
+    b.title = b.ariaLabel = (r ? 'Much-mentioned moment' : 'Most-mentioned moment') + ' · ' + fmtT(ms) + (n > 1 ? ' (' + n + ' comments)' : '');
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    b.onclick = e => { e.stopPropagation(); seek(Math.max(0, ms - 2500)); };
+    bar.append(b);
+  });
+}
+setInterval(heatDraw, 1000);
 function spotPlayBtn() { const b = $('spPlay'); b.innerHTML = '<svg viewBox="0 0 24 24">' + (spot.paused ? PLAY : PAUSE) + '</svg>'; b.title = b.ariaLabel = spot.paused ? 'Play: the next comment comes up on its own' : 'Pause on this comment'; }
 function showPace() { $('spPace').textContent = 'Pace: ' + PACES[paceI][0]; }
 $('spPlay').onclick = () => { spot.paused = !spot.paused; spotPlayBtn(); };
 $('spPrev').onclick = spotBack;
 $('spNext').onclick = spotFwd;
-$('spPace').onclick = () => { paceI = (paceI + 1) % PACES.length; LS.set('spPace', paceI); showPace(); for (const s of spot.steps) s.dur = s.fact ? factMs(s.t) : readMs(s.t, s.rep); };
+$('spStory').onclick = () => { if (!spot.c) return; spot.touchAt = 0; if (spot.isStory) spotGo(Math.max(0, spot.i)); else spotStory(); };
+$('spPace').onclick = () => { paceI = (paceI + 1) % PACES.length; LS.set('spPace', paceI); showPace(); for (const s of spot.steps) s.dur = s.story ? storyMs(s.t) : s.fact ? factMs(s.t) : readMs(s.t, s.rep); };
 // touching the card holds it (4 s after the last touch); a sideways swipe goes to the next or previous comment
 let swX = null, swY = 0;
 $('spot').addEventListener('touchstart', e => { spot.touchAt = Date.now(); const t = e.touches[0]; swX = e.touches.length === 1 && !e.target.closest('button') ? t.clientX : null; swY = t.clientY; }, { passive: true });
@@ -3278,7 +3600,7 @@ const FX_G = ['song', 'artist', 'more'];
 function factNote(t, busy) { const el = document.createElement('div'), p = document.createElement('p'); el.className = 'fc fload' + (busy ? ' busy' : ''); p.textContent = t; el.append(p); swapIn($('fw'), el); }
 function factsReset(s) {
   Object.assign(fx, { sid: s?.id || null, on: !!s?.uri, seq: [], pool: [], i: -1, el: 0, t0: Date.now(), wait: false });
-  spot.fShown = new Set(); spot.gap = 2 + Math.floor(Math.random() * 3); factsVis(); $('fPos').textContent = ''; $('fBar').style.transform = 'scaleX(0)'; $('fPrev').disabled = $('fNext').disabled = true;
+  spot.fShown = new Set(); spot.storyShown = false; spot.gap = 2 + Math.floor(Math.random() * 3); factsVis(); $('fPos').textContent = ''; $('fBar').style.transform = 'scaleX(0)'; $('fPrev').disabled = $('fNext').disabled = true;
   if (s?.uri) factNote('Looking for something interesting about this song…', true);
 }
 function factPos() { $('fPos').textContent = fx.seq.length && fx.i >= 0 ? (fx.i + 1) + ' / ' + fx.seq.length : ''; $('fPrev').disabled = $('fNext').disabled = fx.seq.length < 2; }
