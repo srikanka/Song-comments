@@ -771,6 +771,50 @@ body[data-cm=spot] #story{display:none!important}
 #story .fsrc{display:block;margin-top:10px;font-size:13.5px;color:var(--mute)}
 #spStory{flex:none;min-height:26px;padding:0 11px;font-size:13.5px;color:var(--ink2)}
 #spStory[aria-pressed=true]{color:var(--hi2)}
+/* Comment bubbles (Kaj, Dec 18): One by one shows chat bubbles with each person's picture, not a fixed card */
+#spot{overflow:visible;background:none!important;border:0;box-shadow:none;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;isolation:auto}
+#spot::before{display:none}
+#spot .spw{overflow:visible}
+.av{position:relative;overflow:hidden}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.spc.bub{display:flex;align-items:flex-end;gap:10px;padding:8px 2px 4px}
+.spc.bub .bav{width:44px;height:44px;font-size:19px;flex:none;margin-bottom:2px;box-shadow:0 0 0 2px color-mix(in oklab,var(--hi) 55%,transparent),0 6px 18px rgb(0 0 0/.35)}
+.spc.bub .bav.fic{font-size:19px}
+.bb{position:relative;min-width:0;max-width:100%;width:fit-content;padding:12px 16px 10px;border-radius:24px 24px 24px 8px;
+ background:linear-gradient(150deg,color-mix(in oklab,hsl(var(--h,200) 55% 45%) 16%,transparent),transparent 70%),color-mix(in oklab,var(--ac) 10%,rgb(12 10 16/calc(.46 + var(--shadeP,0%) * .006)));
+ -webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgb(255 255 255/.12);box-shadow:inset 0 1px 0 rgb(255 255 255/.08),0 12px 34px rgb(0 0 0/.3)}
+.spc.bub .sph{padding-right:0;margin-bottom:4px}
+.spc.bub .sph b{font-size:14.5px;color:color-mix(in oklab,hsl(var(--h,200) 70% 75%) 55%,var(--ink))}
+.spc.bub .sph small{font-size:13px}
+.spc.spf .bb{background:linear-gradient(150deg,color-mix(in oklab,var(--ac2) 26%,transparent),transparent 75%),color-mix(in oklab,var(--ac2) 12%,rgb(12 10 16/.5));border-color:color-mix(in oklab,var(--ac2) 40%,rgb(255 255 255/.1))}
+.spc.spf .fsrc{margin-bottom:4px}
+.spc.bub.mom .bb{border-color:color-mix(in oklab,var(--hi) 70%,transparent);box-shadow:0 0 0 1px color-mix(in oklab,var(--hi) 40%,transparent),0 0 26px color-mix(in oklab,var(--ac) 45%,transparent),0 12px 34px rgb(0 0 0/.3)}
+/* replies are smaller bubbles under the comment */
+.spc.bub .reps{border-left:0;padding-left:0;margin-left:0}
+.spc.bub .rp{padding:8px 12px 8px 8px;border-radius:18px 18px 18px 6px;background:rgb(255 255 255/.07);border:1px solid rgb(255 255 255/.06)}
+.spc.bub .rpw:not(.on) .rp{padding-block:0;border-width:0}
+.spc.bub .rp{transition:padding .6s cubic-bezier(.2,.8,.2,1)}
+.spc.bub .rp .av{width:28px;height:28px}
+/* the new bubble rises from below, the old one floats up and fades */
+.spc.bub.in{animation:bubIn .7s cubic-bezier(.2,1.25,.35,1) both;transform-origin:22px 100%}
+.spc.bub.in .bav{animation:bubAv .5s cubic-bezier(.2,1.4,.4,1) both}
+.spc.bub.in.back{animation-name:bubInBack}
+.spc.bub.out{animation:bubUp 1.3s cubic-bezier(.3,.1,.5,1) both;transform-origin:22px 100%}
+.spc.bub.out.back{animation:bubDown .5s cubic-bezier(.4,0,.6,1) both}
+@keyframes bubIn{from{opacity:0;transform:translateY(46px) scale(.86)}60%{opacity:1}to{opacity:1;transform:none}}
+@keyframes bubInBack{from{opacity:0;transform:translateY(-30px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes bubAv{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes bubUp{0%{opacity:1;transform:none}35%{opacity:.5;transform:translateY(var(--up,-60px)) scale(.94)}to{opacity:0;transform:translateY(calc(var(--up,-60px) - 70px)) scale(.86);filter:blur(4px)}}
+@keyframes bubDown{to{opacity:0;transform:translateY(30px) scale(.94)}}
+/* the buttons, count and timer sit in one slim pill under the bubble */
+#spot .spft{position:relative;overflow:hidden;margin:6px 0 0 54px;padding:4px 10px 4px 6px;min-height:0;gap:8px;border-radius:999px;background:rgb(12 10 16/.34);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgb(255 255 255/.08);width:fit-content;max-width:calc(100% - 54px);flex-wrap:nowrap}
+#spot #spPace,#spot #spStory{white-space:nowrap}
+#spot .spctl{position:static;order:-1;gap:4px}
+#spot .spctl .spb{width:32px;height:32px;min-height:32px}
+#spot .spctl .spp{width:34px;height:34px}
+#spot #spPace{margin-left:0}
+#spot .spbar{height:2px}
+@media (prefers-reduced-motion:reduce){.spc.bub.in,.spc.bub.out,.spc.bub.in .bav{animation-duration:.01s}}
 /* Moving album covers (Kaj, Dec 18): Apple Music's motion cover plays inside #bgArt, laid out like the still cover in each layout */
 #bgVid{position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0;transition:opacity .8s ease;pointer-events:none}
 #bgVid.on{opacity:1}
@@ -1819,10 +1863,10 @@ const altSearch = q => altTry(async sv => {
 });
 function altPage(sv, id, next) {
   if (sv.k === 'inv') return tfetch(sv.u + '/api/v1/comments/' + id + '?sort_by=' + (st.order === 'time' ? 'new' : 'top') + (next ? '&continuation=' + encodeURIComponent(next) : '')).then(j => ({
-    next: j.continuation || null, items: (j.comments || []).map(c => ({ a: c.author, w: c.publishedText || '', t: c.content || '', l: c.likeCount || 0, r: c.replies?.replyCount || 0, src: 'inv', rtok: c.replies?.continuation || null })) }));
+    next: j.continuation || null, items: (j.comments || []).map(c => ({ a: c.author, p: invPic(c.authorThumbnails), w: c.publishedText || '', t: c.content || '', l: c.likeCount || 0, r: c.replies?.replyCount || 0, src: 'inv', rtok: c.replies?.continuation || null })) }));
   return tfetch(sv.u + (next ? '/nextpage/comments/' + id + '?nextpage=' + encodeURIComponent(next) : '/comments/' + id)).then(j => {
     const tmp = document.createElement('div');
-    return { next: j.nextpage || null, items: (j.comments || []).map(c => { tmp.innerHTML = (c.commentText || '').replace(/<br\s*\/?>/g, '\n'); return { a: (c.author || '').replace(/^@?/, '@'), w: c.commentedTime || '', t: tmp.textContent, l: c.likeCount || 0, r: c.replyCount || 0, src: 'piped', rtok: c.repliesPage || null }; }) };
+    return { next: j.nextpage || null, items: (j.comments || []).map(c => { tmp.innerHTML = (c.commentText || '').replace(/<br\s*\/?>/g, '\n'); return { a: (c.author || '').replace(/^@?/, '@'), p: c.thumbnail || '', w: c.commentedTime || '', t: tmp.textContent, l: c.likeCount || 0, r: c.replyCount || 0, src: 'piped', rtok: c.repliesPage || null }; }) };
   });
 }
 async function altComments(id, fresh, t) {
@@ -1856,10 +1900,17 @@ async function altLoadSong(t, od) {
 // replies come from (tid: YouTube thread id; rtok: a backup server's replies page) and reps: the replies loaded so far.
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2l-1.4-1.3C5.4 15.3 2 12.2 2 8.4 2 5.3 4.4 3 7.4 3c1.7 0 3.4.8 4.6 2.1C13.2 3.8 14.9 3 16.6 3 19.6 3 22 5.3 22 8.4c0 3.8-3.4 6.9-8.6 11.5z"/></svg>';
 // a round initial in album-matched colours stands in for the commenter's picture (no extra downloads)
-function avatar(author) {
+// the person's YouTube picture when the source sends one (the letter stays underneath if it doesn't load)
+const invPic = a => (Array.isArray(a) ? (a.find(x => x.width >= 48) || a[a.length - 1]) : null)?.url || '';
+function avatar(author, pic) {
   const name = String(author || 'Someone'), av = document.createElement('span'); av.className = 'av'; av.setAttribute('aria-hidden', 'true');
   av.textContent = (name.replace(/^@/, '').match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
   let hh = 0; for (const ch of name) hh = (hh * 31 + ch.codePointAt(0)) % 360; av.style.setProperty('--h', hh);
+  if (/^https:\/\//.test(pic || '')) {
+    const im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.decoding = 'async';
+    im.onload = () => av.classList.add('pic'); im.onerror = () => im.remove();
+    im.src = pic.replace(/=s\d+(-[^/?]*)?$/, '=s96$1'); av.append(im);
+  }
   return av;
 }
 // the text, with a reply's leading @name picked out
@@ -1878,7 +1929,7 @@ function cnode(c, reply) {
   const f = document.createElement('div'); f.className = 'cf';
   const l = document.createElement('span'); l.innerHTML = HEART; l.append(fmt(c.l || 0)); l.title = 'Likes'; f.append(l);
   const p = ctext(c.t, 'ct');
-  el.append(avatar(c.a), h, p, f);
+  el.append(avatar(c.a, c.p), h, p, f);
   return { el, f, p };
 }
 /* ---------- comments that are only the song's lyrics are skipped (Kaj, Dec 14) ---------- */
@@ -1973,7 +2024,7 @@ function showReps(c, box) {
   draw();
   if (!c.rTried && (c.reps || []).length < c.r && moreReplies(c)) load();
 }
-const ytRep = s => ({ a: s.authorDisplayName, w: ago(s.publishedAt), t: s.textDisplay || s.textOriginal || '', l: s.likeCount || 0, at: Date.parse(s.publishedAt) || 0 });
+const ytRep = s => ({ a: s.authorDisplayName, p: s.authorProfileImageUrl || '', w: ago(s.publishedAt), t: s.textDisplay || s.textOriginal || '', l: s.likeCount || 0, at: Date.parse(s.publishedAt) || 0 });
 // Loads the next batch of a comment's replies into c.reps and returns the new ones.
 function fetchReps(c) {
   if (c.rBusy) return c.rBusy;
@@ -1987,10 +2038,10 @@ function fetchReps(c) {
       got = (j.items || []).map(x => ytRep(x.snippet)); c.rpg = j.nextPageToken || null; c.rDone = !c.rpg;
     } else if (c.src === 'inv') {
       const j = await tfetch(c.sv.u + '/api/v1/comments/' + c.vid + '?continuation=' + encodeURIComponent(c.rtok));
-      got = (j.comments || []).map(x => ({ a: x.author, w: x.publishedText || '', t: x.content || '', l: x.likeCount || 0, at: (x.published || 0) * 1000 })); c.rtok = j.continuation || null;
+      got = (j.comments || []).map(x => ({ a: x.author, p: invPic(x.authorThumbnails), w: x.publishedText || '', t: x.content || '', l: x.likeCount || 0, at: (x.published || 0) * 1000 })); c.rtok = j.continuation || null;
     } else {
       const j = await tfetch(c.sv.u + '/nextpage/comments/' + c.vid + '?nextpage=' + encodeURIComponent(c.rtok));
-      got = (j.comments || []).map(x => ({ a: (x.author || '').replace(/^@?/, '@'), w: x.commentedTime || '', t: dec((x.commentText || '').replace(/<br\s*\/?>/g, '\n')), l: x.likeCount || 0, at: 0 })); c.rtok = j.nextpage || null;
+      got = (j.comments || []).map(x => ({ a: (x.author || '').replace(/^@?/, '@'), p: x.thumbnail || '', w: x.commentedTime || '', t: dec((x.commentText || '').replace(/<br\s*\/?>/g, '\n')), l: x.likeCount || 0, at: 0 })); c.rtok = j.nextpage || null;
     }
     const key = r => (r.a || '') + '|' + (r.t || '').slice(0, 80), seen = new Set((c.reps || []).map(key));
     const add = got.filter(r => !seen.has(key(r)) && seen.add(key(r)));
@@ -2018,7 +2069,7 @@ async function loadComments(id, fresh, t = tok) {
   if (t !== tok || id !== st.vid) return 'stale';
   if (fresh) $('spSrc').hidden = true;
   const from = st.items.length;
-  for (const it of j.items || []) { const s = it.snippet.topLevelComment.snippet; addComment({ a: s.authorDisplayName, w: ago(s.publishedAt), t: s.textDisplay || s.textOriginal || '', l: s.likeCount || 0, r: it.snippet.totalReplyCount || 0, src: 'yt', tid: it.id || it.snippet.topLevelComment.id, reps: (it.replies?.comments || []).map(x => ytRep(x.snippet)).sort((x, y) => x.at - y.at) }); }
+  for (const it of j.items || []) { const s = it.snippet.topLevelComment.snippet; addComment({ a: s.authorDisplayName, p: s.authorProfileImageUrl || '', w: ago(s.publishedAt), t: s.textDisplay || s.textOriginal || '', l: s.likeCount || 0, r: it.snippet.totalReplyCount || 0, src: 'yt', tid: it.id || it.snippet.topLevelComment.id, reps: (it.replies?.comments || []).map(x => ytRep(x.snippet)).sort((x, y) => x.at - y.at) }); }
   st.next = j.nextPageToken || null;
   $('more').hidden = !st.next; $('tabs').hidden = false;
   showCount();
@@ -2048,15 +2099,25 @@ function setCmode(m) {
 for (const b of $('cmode').children) b.onclick = () => setCmode(b.dataset.m);
 document.body.dataset.cm = cmode;
 // Swaps in the next card: the old one drifts up and fades out, the new one rises in, and the box eases to its new height.
+/* Comment bubbles (Kaj, Dec 18): each turn in One by one is a chat bubble with the person's picture beside it. The new
+   bubble rises in from below and the one before floats up and fades away above it, instead of one fixed card. */
+function bubble(card) {
+  const hd = card.querySelector(':scope>.sph'); if (!hd || card.querySelector(':scope>.bb')) return;
+  const bb = document.createElement('div'); bb.className = 'bb';
+  const av = hd.firstElementChild; av.classList.add('bav');
+  bb.append(...card.childNodes); card.prepend(av, bb); card.classList.add('bub');
+}
 function swapIn(w, el, back) {
+  if (w.id === 'spw') bubble(el);
   const h0 = w.offsetHeight;
   for (const o of [...w.children]) {
     if (o.classList.contains('out')) { o.remove(); continue; }
     o.classList.remove('in', 'back'); o.classList.add('out'); if (back) o.classList.add('back');
-    setTimeout(() => o.remove(), 480);
+    setTimeout(() => o.remove(), w.id === 'spw' && !back ? 1300 : 480);
   }
   el.classList.add('in'); if (back) el.classList.add('back');
   w.append(el);
+  if (w.id === 'spw' && !back) { const up = -(el.offsetHeight + 14) + 'px'; for (const o of w.querySelectorAll(':scope>.out:not(.back)')) o.style.setProperty('--up', up); }
   if (!h0 || reduced()) return;
   const h1 = el.offsetHeight;
   if (Math.abs(h1 - h0) < 2) return;
@@ -2101,7 +2162,7 @@ function spotGo(i, back, momAt) {
   lk.innerHTML = HEART; lk.append(fmt(c.l || 0)); lk.title = 'Likes'; sm.append(w, lk);
   if (c.r) { const rr = document.createElement('span'); rr.className = 'rr'; rr.textContent = c.r + (c.r === 1 ? ' reply' : ' replies'); sm.append(rr); }
   if (c.ts != null) sm.append(tsChip(c, momAt));
-  nm.append(b, sm); hd.append(avatar(c.a), nm);
+  nm.append(b, sm); hd.append(avatar(c.a, c.p), nm); card.style.setProperty('--h', hd.firstChild.style.getPropertyValue('--h'));
   const sc = document.createElement('div'); sc.className = 'sps';
   const tx = ctext(c.t, 'spt'), len = [...String(c.t || '')].length;
   if (words(c.t) <= 14 && len < 100) tx.classList.add('xl'); else if (len > 480) tx.classList.add('long');
@@ -2531,6 +2592,7 @@ $('spPlay').onclick = () => { spot.paused = !spot.paused; spotPlayBtn(); };
 $('spPrev').onclick = spotBack;
 $('spNext').onclick = spotFwd;
 $('spStory').onclick = () => { if (!spot.c) return; spot.touchAt = 0; if (spot.isStory) spotGo(Math.max(0, spot.i)); else spotStory(); };
+{ const ft = document.querySelector('#spot .spft'); ft.prepend(document.querySelector('#spot .spctl')); ft.append(document.querySelector('#spot .spbar')); } // bubbles: controls and timer in the pill under the bubble
 $('spPace').onclick = () => { paceI = (paceI + 1) % PACES.length; LS.set('spPace', paceI); showPace(); for (const s of spot.steps) s.dur = s.story ? storyMs(s.t) : s.fact ? factMs(s.t) : readMs(s.t, s.rep); };
 // touching the card holds it (4 s after the last touch); a sideways swipe goes to the next or previous comment
 let swX = null, swY = 0;
