@@ -771,6 +771,45 @@ body[data-cm=spot] #story{display:none!important}
 #story .fsrc{display:block;margin-top:10px;font-size:13.5px;color:var(--mute)}
 #spStory{flex:none;min-height:26px;padding:0 11px;font-size:13.5px;color:var(--ink2)}
 #spStory[aria-pressed=true]{color:var(--hi2)}
+
+/* Kaj (Dec 18): beat pulse, song-change sweep, live visualiser and day/night look. No filters on the cover: its colours stay as
+   the artist made them. The pulse and the waves follow the song's tempo (Deezer's BPM) and the play position, so no microphone
+   or recording permission is needed. All of it stops when the device asks for reduced motion. */
+@property --sw{syntax:'<percentage>';inherits:false;initial-value:120%}
+.morph{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:inherit;background-position:inherit;
+ -webkit-mask-image:linear-gradient(118deg,#000 calc(var(--sw) - 22%),transparent calc(var(--sw) + 22%));mask-image:linear-gradient(118deg,#000 calc(var(--sw) - 22%),transparent calc(var(--sw) + 22%));
+ animation:morphSweep 1.5s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes morphSweep{from{--sw:125%}to{--sw:-25%;transform:scale(1.05)}}
+#dArt.swap{animation:dArtIn .75s cubic-bezier(.2,.9,.25,1.15) both}
+@keyframes dArtIn{from{transform:perspective(300px) rotateY(-70deg) scale(.8);opacity:.2}to{transform:none;opacity:1}}
+/* beat: --beat goes 0→1 on each beat and decays; only the glow, the small cover and a hair of the big cover move */
+#bgGlow{scale:calc(1 + var(--beat,0) * .06)}
+body:not([data-v=lyrics]) #bgArt{transform:scale(calc(1 + var(--beat,0) * .012))}
+#dArt{scale:calc(1 + var(--beat,0) * .045);box-shadow:0 10px 26px rgb(0 0 0/.5),0 0 0 1px rgb(255 255 255/.1),0 0 calc(4px + var(--beat,0) * 26px) calc(var(--beat,0) * 4px) color-mix(in oklab,var(--ac) 75%,transparent)}
+#viz{position:fixed;left:0;right:0;bottom:var(--dockH,0px);height:72px;width:100%;z-index:-1;pointer-events:none;opacity:0;transition:opacity .8s ease}
+#viz.on{opacity:1}
+body:not(.docked) #viz{bottom:0}
+.dock.menu .dvrow .dfx{flex:1 1 40%;font-size:14.5px}
+.dock.menu .dvrow .dfx.wide{flex:1 1 100%}
+.dfx[aria-pressed=true]{border-color:color-mix(in oklab,var(--ac) 55%,transparent);color:var(--hi)}
+/* day and night: only the app's own colours and the shade over the cover change, never the cover's colours */
+:root[data-tod]{transition:--ac 1.4s ease,--ac2 1.4s ease}
+:root[data-tod=day]{--bg:color-mix(in oklab,var(--ac) 16%,#17151b);--solid:color-mix(in oklab,var(--ac) 20%,#1d1a21);--ink:color-mix(in oklab,var(--ac) 4%,#fffcf8);--ink2:rgb(255 255 255/.82);--mute:rgb(255 255 255/.6)}
+:root[data-tod=morning]{--bg:color-mix(in oklab,var(--ac) 13%,#111015);--ink2:rgb(255 255 255/.78)}
+:root[data-tod=evening]{--bg:color-mix(in oklab,var(--ac) 9%,#0a0807);--ink:color-mix(in oklab,#ffc98a 9%,#f8f1ea);--ink2:rgb(255 244 230/.74)}
+:root[data-tod=night]{--bg:color-mix(in oklab,var(--ac) 6%,#050403);--solid:color-mix(in oklab,var(--ac) 10%,#0e0a08);--ink:color-mix(in oklab,#ffc37e 16%,#f1e8de);--ink2:rgb(255 236 214/.68);--mute:rgb(255 232 205/.46);--line:rgb(255 225 190/.08)}
+:root[data-tod=day] #bgArt::before{opacity:calc(var(--shade,0) * .2)}
+:root[data-tod=evening] #bgArt::before{opacity:calc(var(--shade,0) * .35 + .07)}
+:root[data-tod=night] #bgArt::before{opacity:calc(var(--shade,0) * .35 + .17)}
+:root[data-tod=night] #bgFill.on{opacity:.72}
+:root[data-tod=day] #bgGlow.on{opacity:.6}
+:root[data-tod=day] .fact,:root[data-tod=day] .top3,:root[data-tod=day] .vid,:root[data-tod=day] #aview .facts{background:color-mix(in srgb,rgb(10 8 12) calc(14% + var(--shadeP,0%) * .7),transparent)}
+:root[data-tod=day] .spot{background:radial-gradient(120% 120% at 0% 0%,color-mix(in oklab,var(--ac) 14%,transparent),transparent 60%),radial-gradient(100% 120% at 100% 100%,color-mix(in oklab,var(--ac2) 12%,transparent),transparent 62%),color-mix(in srgb,rgb(10 8 12) calc(16% + var(--shadeP,0%) * .7),transparent)}
+:root[data-tod=night] .fact,:root[data-tod=night] .top3,:root[data-tod=night] .vid,:root[data-tod=night] #aview .facts{background:color-mix(in srgb,rgb(14 9 5) calc(34% + var(--shadeP,0%) * .7),transparent)}
+:root[data-tod=night] .spot{background:radial-gradient(120% 120% at 0% 0%,color-mix(in oklab,#ff9d4a 9%,transparent),transparent 60%),radial-gradient(100% 120% at 100% 100%,color-mix(in oklab,var(--ac2) 8%,transparent),transparent 62%),color-mix(in srgb,rgb(14 9 5) calc(36% + var(--shadeP,0%) * .7),transparent)}
+:root[data-tod=night] .dbgw::after{background:linear-gradient(180deg,rgb(18 9 2/.32),rgb(8 4 1/.62))}
+:root[data-tod=evening] .dbgw::after{background:linear-gradient(180deg,rgb(14 8 3/.22),rgb(8 5 2/.54))}
+@media (prefers-reduced-motion:reduce){.morph,#dArt.swap{animation:none!important}#bgGlow,#dArt{scale:none}body:not([data-v=lyrics]) #bgArt{transform:none}#viz{display:none}}
 </style>
 </head>
 <body>
@@ -2611,6 +2650,123 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) wake
 document.addEventListener('pointerdown', wakeGet, { passive: true });
 wakeShow(); wakeGet();
 // ⋯ menu (Kaj, Dec 15): Comments / Lyrics / About, Refresh and Settings, out of the bar's way
+/* ---------- Kaj (Dec 18): beat pulse, song-change sweep, live visualiser, day/night look ----------
+   The tempo comes from Deezer (track BPM, kept per song in LS bpmC). The beat is placed from the play position, so it keeps
+   the song's pace but can't hear the music: no microphone or recording permission. Songs Deezer has no BPM for get a slow
+   breathing glow instead. Switches in the ⋯ menu (LS fx). */
+const fxo = Object.assign({ pulse: true, viz: true, tod: true }, LS.get('fx', {}));
+const bpmC = LS.get('bpmC', {});
+function tempoSave(id, b) {
+  if (!id) return;
+  bpmC[id] = b > 40 && b < 220 ? Math.round(b * 10) / 10 : 0;
+  const ks = Object.keys(bpmC); if (ks.length > 600) for (const k of ks.slice(0, ks.length - 500)) delete bpmC[k];
+  LS.set('bpmC', bpmC);
+}
+async function tempoFor(s) {
+  if (s.id in bpmC) return bpmC[s.id];
+  const artist = s.anames?.[0] || s.artist, core = coreTitle(s.name) || s.name, want = [normName(s.name), normName(core)], d = (pos.dur || 0) / 1000;
+  const sr = await dz('search?limit=10&q=' + encodeURIComponent('artist:"' + artist + '" track:"' + core + '"'));
+  const t = (sr?.data || []).filter(x => want.includes(normName(x.title || '')) || want.includes(normName(x.title_short || ''))).sort((x, y) => Math.abs((x.duration || 0) - d) - Math.abs((y.duration || 0) - d))[0];
+  const tr = t ? await dz('track/' + t.id) : null;
+  if (s.id in bpmC) return bpmC[s.id]; // the facts card may have saved it meanwhile
+  tempoSave(s.id, tr?.bpm || 0);
+  return bpmC[s.id];
+}
+const beat = { id: null, bpm: 0, act: 0, env: 0, last: 0, cols: null, colAt: 0, seed: 0 };
+const fxEls = () => [$('bgGlow'), $('bgArt'), $('dArt')].filter(Boolean);
+function beatFrame(now) {
+  requestAnimationFrame(beatFrame);
+  if (now - beat.last < 33) return; // ~30 frames a second is plenty and easier on the battery
+  const dt = Math.min(.2, (now - beat.last) / 1000); beat.last = now;
+  if (cur?.id !== beat.id) {
+    beat.id = cur?.id || null; beat.bpm = 0; beat.seed = Math.random() * 100;
+    const s = cur; if (s?.id) setTimeout(() => { if (cur === s) tempoFor(s).then(b => { if (cur === s) beat.bpm = b || 0; }).catch(() => {}); }, 3500);
+  }
+  const still = reduced();
+  beat.act += ((pos.playing && cur && !still ? 1 : 0) - beat.act) * Math.min(1, dt * 3);
+  const ms = pos.ms + (pos.playing ? Date.now() - pos.at : 0);
+  let e;
+  if (beat.bpm) { const ph = (ms / 1000 * beat.bpm / 60) % 1; e = Math.exp(-ph * 4.2) * .9 + .1 * Math.exp(-((ph - .5 + 1) % 1) * 6); }
+  else e = .35 * (1 - Math.cos(ms / 4800 * Math.PI * 2)) / 2; // no tempo known: slow breath
+  beat.env = e * beat.act;
+  const b = fxo.pulse ? beat.env.toFixed(3) : '0';
+  for (const el of fxEls()) if (el.style.getPropertyValue('--beat') !== b) el.style.setProperty('--beat', b);
+  vizDraw(now / 1000, ms / 1000);
+}
+let vizC = null, vizX = null;
+function vizDraw(t, songT) {
+  const on = fxo.viz && !reduced() && !!cur && !$('app').hidden;
+  if (!vizC) { vizC = document.createElement('canvas'); vizC.id = 'viz'; vizC.setAttribute('aria-hidden', 'true'); ($('bgArt') || document.body.firstChild).after(vizC); vizX = vizC.getContext('2d'); }
+  vizC.classList.toggle('on', on);
+  if (!on) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = vizC.clientWidth, H = vizC.clientHeight;
+  if (!W || !H) return;
+  if (vizC.width !== Math.round(W * dpr) || vizC.height !== Math.round(H * dpr)) { vizC.width = Math.round(W * dpr); vizC.height = Math.round(H * dpr); }
+  if (t - beat.colAt > .3 || !beat.cols) { const cs = getComputedStyle(document.documentElement); beat.cols = [cs.getPropertyValue('--ac').trim() || '#888', cs.getPropertyValue('--ac2').trim() || '#666']; beat.colAt = t; }
+  const g = vizX; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, beat.cols[0]); gr.addColorStop(.5, beat.cols[1]); gr.addColorStop(1, beat.cols[0]);
+  g.fillStyle = gr;
+  const lift = .1 + .9 * beat.act, kick = beat.env, sp = beat.bpm ? beat.bpm / 120 : .6, sd = beat.seed;
+  for (let k = 0; k < 3; k++) {
+    const amp = H * (.12 + .1 * k + kick * (.38 - .08 * k)) * lift, base = H * (.18 + .1 * k) * lift;
+    g.globalAlpha = [.6, .42, .3][k];
+    g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W + 6; x += 6) {
+      const u = x / W;
+      const y = .5 + .3 * Math.sin(u * (5 + k * 2.3) + t * sp * (1.1 + k * .37) + sd + k) + .2 * Math.sin(u * (11 - k * 2) - t * sp * (.8 + k * .21) + sd * 1.7);
+      g.lineTo(x, H - base - amp * Math.max(0, y) * (.55 + .45 * Math.sin(u * Math.PI)));
+    }
+    g.lineTo(W, H); g.closePath(); g.fill();
+    if (k === 0) { g.globalAlpha = .45; g.strokeStyle = 'rgb(255 255 255 / .55)'; g.lineWidth = 1.2; g.stroke(); }
+  }
+  g.globalAlpha = 1;
+}
+requestAnimationFrame(beatFrame);
+// song change: the old cover sweeps away diagonally while the new one (and its colours) take over, instead of a fade to black
+{
+  const fade = setBgArt;
+  setBgArt = function (u) {
+    const b = $('bgArt'), url = u ? 'url("' + u + '")' : '';
+    if (!u || !b || !b.style.backgroundImage || !b.classList.contains('on') || reduced()) return fade(u);
+    clearTimeout(setBgArt.t);
+    for (const el of [b, $('bgFill'), $('dBg')]) {
+      if (!el) continue;
+      const old = el.style.backgroundImage;
+      if (old && old !== url) {
+        for (const m of el.querySelectorAll(':scope > .morph')) m.remove();
+        const m = document.createElement('div'); m.className = 'morph'; m.style.backgroundImage = old;
+        m.addEventListener('animationend', () => m.remove(), { once: true }); setTimeout(() => m.remove(), 2500);
+        el.append(m);
+      }
+      el.style.backgroundImage = url; el.classList.add('on');
+    }
+    $('bgGlow')?.classList.add('on');
+    const a = $('dArt'); if (a && !reduced()) { a.classList.remove('swap'); void a.offsetWidth; a.classList.add('swap'); }
+  };
+}
+// day and night look: brighter app colours by day, darker and warmer at night (the cover's own colours are never changed)
+function todSet() {
+  const h = new Date().getHours(), r = document.documentElement;
+  const t = !fxo.tod ? '' : h >= 21 || h < 5 ? 'night' : h < 9 ? 'morning' : h < 17 ? 'day' : 'evening';
+  if (t) r.dataset.tod = t; else delete r.dataset.tod;
+}
+todSet(); setInterval(todSet, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) todSet(); });
+// switches in the ⋯ menu
+{
+  const row = $('dock')?.querySelector('.dvrow'), ic = {
+    pulse: '<path d="M3 12h3l2.5-6 4 12 3-9 2 3H21"/>',
+    viz: '<path d="M2 15c2.5 0 2.5-6 5-6s2.5 8 5 8 2.5-10 5-10 2.5 8 5 8"/>',
+    tod: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
+  }, lab = { pulse: 'Beat pulse', viz: 'Visualiser', tod: 'Day & night look' };
+  for (const k of ['pulse', 'viz', 'tod']) {
+    const btn = document.createElement('button');
+    btn.className = 'dvi dfx' + (k === 'tod' ? ' wide' : ''); btn.id = k + 'Btn'; btn.dataset.l = lab[k]; btn.title = lab[k]; btn.setAttribute('aria-label', lab[k]);
+    btn.innerHTML = '<svg class="i" viewBox="0 0 24 24">' + ic[k] + '</svg>';
+    const show = () => btn.setAttribute('aria-pressed', String(!!fxo[k])); show();
+    btn.onclick = () => { fxo[k] = !fxo[k]; LS.set('fx', fxo); show(); if (k === 'tod') todSet(); };
+    row?.append(btn);
+  }
+}
 function dMenu(on) { $('dock').classList.toggle('menu', on); document.body.classList.toggle('mnu', on); $('dMenu').setAttribute('aria-expanded', String(on)); }
 $('dMenu').onclick = e => { e.stopPropagation(); dMenu(!$('dock').classList.contains('menu')); };
 $('dock').querySelector('.dvrow').addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => dMenu(false), 120); });
@@ -3831,6 +3987,7 @@ async function deezerFacts(s) {
     const t = (sr?.data || []).filter(x => want.includes(normName(x.title || '')) || want.includes(normName(x.title_short || ''))).sort((x, y) => Math.abs((x.duration || 0) - d) - Math.abs((y.duration || 0) - d))[0];
     if (t) {
       const tr = await dz('track/' + t.id);
+      tempoSave(s.id, tr?.bpm || 0);
       if (tr?.bpm > 40 && tr.bpm < 220) hit.push({ t: 'It moves at about ' + Math.round(tr.bpm) + ' beats per minute, ' + bpmLike(tr.bpm) + '.', src: 'Deezer', g: 'song', p: 4 });
       const al = tr?.album?.id ? await dz('album/' + tr.album.id).catch(() => null) : null;
       if (al?.label && !/^\[?(no label|independent|self[- ]released)\]?$/i.test(al.label.trim()) && normName(al.label) !== normName(artist)) hit.push({ t: 'It came out on the ' + al.label.trim() + ' label.', src: 'Deezer', g: 'more', p: 2 });
