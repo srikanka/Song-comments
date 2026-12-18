@@ -874,6 +874,15 @@ body:not(.docked) #viz{bottom:0}
 :root[data-tod=night] .dbgw::after{background:linear-gradient(180deg,rgb(18 9 2/.32),rgb(8 4 1/.62))}
 :root[data-tod=evening] .dbgw::after{background:linear-gradient(180deg,rgb(14 8 3/.22),rgb(8 5 2/.54))}
 @media (prefers-reduced-motion:reduce){.morph,#dArt.swap{animation:none!important}#bgGlow,#dArt{scale:none}body:not([data-v=lyrics]) #bgArt{transform:none}#viz{display:none}}
+/* Moving album covers (Kaj, Dec 18): Apple Music's motion cover plays inside #bgArt, laid out like the still cover in each layout */
+#bgVid{position:absolute;z-index:-1;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0;transition:opacity .8s ease;pointer-events:none}
+#bgVid.on{opacity:1}
+@media (max-aspect-ratio:4/5){
+ body:not([data-v=lyrics]) #bgVid{left:50%;width:max(100vw,74vh);height:auto;aspect-ratio:1;translate:-50% 0}
+ body.docked:not([data-v=lyrics]) #bgVid{width:var(--cs,max(100vw,60vh));top:auto;bottom:var(--dockH,0px)}
+}
+#dVid{position:absolute;display:none;cursor:pointer;z-index:1}
+#dVid.on{display:block}
 </style>
 </head>
 <body>
@@ -4577,6 +4586,145 @@ paceI = (+LS.get('spPace', 1) || 0) % PACES.length; showPace(); spotPlayBtn(); s
   if (q.has('code') || q.has('error')) { if (!(await finishSignIn(q))) return; }
   if (auth?.rt) startApp(); else showGate('');
 })();
+/* ---------- Moving album covers (Kaj, Dec 18): Apple Music's motion artwork for the song playing on Spotify, where the album has one ----------
+   Free, no developer account: the iTunes Search API finds the Apple Music album, the album's public web page names its square
+   motion cover (an HLS stream), and every quality of that stream is one fragmented MP4 file that a <video> plays directly.
+   The video (#bgVid) sits inside #bgArt under its shade layers (z-index -1), so the cover's drift, blur in Lyrics and the
+   song-change morph still apply to it; a small canvas (#dVid) copies its frames over the bottom bar's cover (#dArt), following
+   #dArt's size, corners and transform. Muted and looping, it plays while the song plays and holds still when paused, stays off
+   with reduced motion, and has a switch in the ⋯ menu (LS mcov). What was found is kept per album (found 60 days, none 14 days). */
+const mcIsOn = () => LS.get('mcov', true) !== false;
+const mcRM = matchMedia('(prefers-reduced-motion: reduce)');
+const mcNorm = x => String(x || '').toLowerCase().replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
+const mcKey = s => mcNorm(s.anames?.[0] || s.artist) + '|' + mcNorm(s.album || s.name);
+let mcFor = null, mcLoop = 0;
+async function mcJSON(u) { try { return JSON.parse(await mcText(u)); } catch { return null; } }
+// the Apple Music album: the song's own album when its name matches Spotify's, else the album by name, else any release of the song
+async function mcAlbum(s) {
+  const a = s.anames?.[0] || s.artist || '', na = mcNorm(a), al = mcNorm(s.album);
+  if (!na || !s.name) return null;
+  const byArtist = r => { const n = mcNorm(r.artistName); return n && (n.includes(na) || na.includes(n)); };
+  const j = await mcJSON('https://itunes.apple.com/search?media=music&entity=song&limit=15&term=' + encodeURIComponent(a + ' ' + s.name));
+  const rs = (j?.results || []).filter(r => r.collectionId && byArtist(r));
+  let hit = al && (rs.find(r => mcNorm(r.collectionName) === al) || rs.find(r => { const c = mcNorm(r.collectionName); return c && (c.startsWith(al) || al.startsWith(c)); }));
+  if (!hit && al) { const j2 = await mcJSON('https://itunes.apple.com/search?media=music&entity=album&limit=10&term=' + encodeURIComponent(a + ' ' + s.album)); hit = (j2?.results || []).find(r => r.collectionId && byArtist(r) && mcNorm(r.collectionName) === al); }
+  hit = hit || rs.find(r => mcNorm(r.trackName) === mcNorm(s.name));
+  if (!hit) return null;
+  const u = String(hit.collectionViewUrl || '').split('?')[0];
+  return /^https:\/\/music\.apple\.com\//.test(u) ? u : 'https://music.apple.com/us/album/' + hit.collectionId;
+}
+// the square motion cover's stream named in the album page
+function mcFromPage(h) {
+  h = String(h || '').replace(/\\u002F/gi, '/');
+  const m = h.match(/"motionDetailSquare"[\s\S]{0,3000}?"video"\s*:\s*"(https:\/\/[^"]+?\.m3u8)"/) || h.match(/"motionSquareVideo1x1"[\s\S]{0,3000}?"video"\s*:\s*"(https:\/\/[^"]+?\.m3u8)"/)
+    || h.match(/<amp-ambient-video[^>]*editorial-video--cover[^>]*src="(https:\/\/[^"]+?\.m3u8)"/);
+  return m ? m[1] : '';
+}
+// the stream lists qualities; each is one MP4 file played in byte ranges, so the file itself plays as is
+async function mcMp4(master) {
+  const L = (await mcText(master)).split('\n'), v = [];
+  for (let i = 0; i < L.length; i++) {
+    if (!L[i].startsWith('#EXT-X-STREAM-INF')) continue;
+    const l = L[i], c = (l.match(/CODECS="([^"]+)"/) || [])[1] || '', w = +((l.match(/RESOLUTION=(\d+)x/) || [])[1] || 0), b = +((l.match(/[,:]BANDWIDTH=(\d+)/) || [])[1] || 0), u = (L[i + 1] || '').trim();
+    if (/^avc1/.test(c) && w && u && u[0] !== '#') v.push({ w, b, u: new URL(u, master).href });
+  }
+  if (!v.length) return '';
+  const fit = v.filter(x => x.w <= MC_MAXW && x.b <= MC_MAXB), pick = (fit.length ? fit : v.slice().sort((x, y) => x.b - y.b).slice(0, 1)).sort((x, y) => y.w - x.w || y.b - x.b)[0];
+  const P = (await mcText(pick.u)).split('\n'), map = P.join('\n').match(/#EXT-X-MAP:URI="([^"]+)"/);
+  if (!map) return '';
+  const files = new Set(P.map(x => x.trim()).filter(x => x && x[0] !== '#'));
+  if (files.size !== 1 || !files.has(map[1])) return '';
+  return new URL(map[1], pick.u).href;
+}
+async function mcFind(s) {
+  const k = mcKey(s), all = LS.get('mcovMap', {}), c = all[k];
+  if (c && Date.now() - c.at < (c.u ? 60 : 14) * 864e5) return c.u;
+  let u = '';
+  try {
+    const al = await mcAlbum(s);
+    if (al) { const m3 = mcFromPage(await mcPage(al)); if (m3) u = await mcMp4(m3); }
+  } catch { return ''; } // a failed lookup is tried again next time
+  const m = LS.get('mcovMap', {}); m[k] = { u, at: Date.now() };
+  const ks = Object.keys(m); if (ks.length > 500) for (const x of ks.sort((p, q) => m[p].at - m[q].at).slice(0, ks.length - 400)) delete m[x];
+  LS.set('mcovMap', m);
+  return u;
+}
+function mcEls() {
+  const art = $('bgArt'); if (!art) return [];
+  let v = $('bgVid');
+  if (!v) {
+    v = document.createElement('video'); v.id = 'bgVid'; v.muted = v.defaultMuted = v.loop = v.playsInline = true; v.preload = 'auto';
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true;
+    v.addEventListener('playing', () => { if (v.dataset.k) { v.classList.add('on'); mcDraw(); } });
+    v.addEventListener('error', () => { if (v.dataset.k && v.getAttribute('src')) mcFail(v); });
+  }
+  if (v.parentNode !== art) art.append(v);
+  let c = $('dVid'); const a = $('dArt');
+  if (!c && a) { c = document.createElement('canvas'); c.id = 'dVid'; c.width = c.height = 128; c.setAttribute('aria-hidden', 'true'); c.title = a.title || ''; c.onclick = e => { e.stopPropagation(); a.click(); }; }
+  if (c && a && c.previousElementSibling !== a) a.after(c);
+  return [v, c];
+}
+function mcHide() {
+  const v = $('bgVid'), c = $('dVid');
+  if (c) c.classList.remove('on');
+  if (v) { v.dataset.k = ''; v.classList.remove('on'); setTimeout(() => { if (!v.dataset.k) { v.pause(); v.removeAttribute('src'); v.load(); } }, 900); }
+}
+async function mcShow(s) {
+  mcFor = s; mcHide();
+  if (!s?.name || !mcIsOn() || mcRM.matches) return;
+  const u = await mcFind(s).catch(() => ''); if (mcFor !== s || !u || !mcIsOn()) return;
+  const src = await mcSrc(u).catch(() => ''); if (mcFor !== s || !src) return;
+  const [v] = mcEls(); if (!v) return;
+  v.dataset.k = String(Date.now()); v.src = src; v.load(); mcSync();
+}
+function mcSync() {
+  const v = $('bgVid'); if (!v || !v.dataset.k) return;
+  const want = !!pos.playing && !document.hidden;
+  if (want && v.paused) v.play().catch(() => {}); else if (!want && !v.paused) v.pause();
+}
+setInterval(mcSync, 1000);
+document.addEventListener('visibilitychange', mcSync);
+// the bottom bar's small cover shows the same frames, about 20 a second, laid exactly over #dArt
+function mcDraw() {
+  cancelAnimationFrame(mcLoop);
+  let last = 0, drawn = 0;
+  const f = t => {
+    const v = $('bgVid'), c = $('dVid'), a = $('dArt');
+    if (!v || !v.dataset.k || !c) return;
+    mcLoop = requestAnimationFrame(f);
+    if (t - last < 50 || document.hidden) return; last = t;
+    if (!a || !a.offsetWidth) { c.classList.remove('on'); return; }
+    const cs = getComputedStyle(a);
+    Object.assign(c.style, { left: a.offsetLeft + 'px', top: a.offsetTop + 'px', width: a.offsetWidth + 'px', height: a.offsetHeight + 'px', borderRadius: cs.borderRadius, boxShadow: cs.boxShadow, transform: cs.transform === 'none' ? '' : cs.transform, scale: cs.scale === 'none' ? '' : cs.scale, filter: cs.filter === 'none' ? '' : cs.filter });
+    if (v.readyState >= 2 && (!v.paused || drawn < 2)) { c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); drawn++; c.classList.add('on'); }
+    if (!v.paused) drawn = 0;
+  };
+  mcLoop = requestAnimationFrame(f);
+}
+function mcBtnShow() {
+  const b = $('mcBtn'); if (!b) return;
+  b.setAttribute('aria-pressed', String(mcIsOn()));
+  b.dataset.l = mcRM.matches ? 'Moving covers: off (reduce motion is on)' : mcIsOn() ? 'Moving covers on' : 'Moving covers off';
+}
+{
+  const w = $('wakeBtn');
+  if (w && !$('mcBtn')) {
+    const b = document.createElement('button'); b.id = 'mcBtn'; b.className = 'dvi dwake'; b.type = 'button';
+    b.setAttribute('aria-label', "Moving album covers from Apple Music"); b.title = "Moving album covers from Apple Music, where the album has one";
+    b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M10 8.6v6.8l5.4-3.4z"/></svg>';
+    b.onclick = () => { LS.set('mcov', !mcIsOn()); mcBtnShow(); mcShow(cur); };
+    w.after(b);
+  }
+  mcBtnShow(); setTimeout(mcBtnShow, 3000);
+}
+// phone: Apple's search and the streams answer the page directly; the album page doesn't, so it's read through the free
+// r.jina.ai reader. The video plays straight from Apple (a ~4 MB loop at 486 px, about 1 Mbit/s).
+const MC_MAXW = 500, MC_MAXB = 1200000;
+async function mcText(u) { const r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return r.text(); }
+async function mcPage(u) { const r = await fetch('https://r.jina.ai/' + u, { headers: { 'X-Return-Format': 'html' } }); if (!r.ok) throw new Error(String(r.status)); return r.text(); }
+async function mcSrc(u) { return u; }
+function mcFail() { mcHide(); }
+{ const ns0 = newSong; newSong = function (s) { const r = ns0.apply(this, arguments); mcShow(cur); return r; }; }
 }
 </script>
 </body>
