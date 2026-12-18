@@ -711,6 +711,14 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
 }
 @media (prefers-reduced-motion:reduce){#bgArt,body:not([data-v=lyrics]) #bgArt,body[data-v=lyrics] #bgArt,#bgGlow::before,#bgGlow::after{animation:none!important;scale:none;rotate:none;translate:none}}
 /* comments at the right moment */
+.dprog .heat{position:absolute;inset:0;pointer-events:none;border-radius:2px}
+.dprog .heat::after{content:'';position:absolute;left:0;right:0;bottom:100%;height:10px;background:inherit;filter:blur(5px);opacity:.55}
+.dprog i{z-index:1}
+.hpk{position:absolute;top:50%;z-index:2;width:10px;height:10px;min-height:0;padding:0;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid var(--hi);background:rgb(20 14 16/.9);box-shadow:0 0 8px color-mix(in oklab,var(--hi) 80%,transparent);cursor:pointer}
+.hpk.top{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:var(--hi)}
+.hpk::before{content:'';position:absolute;inset:-12px}
+.hpk:hover:not(:disabled){background:var(--hi);border-color:#fff}
+.hpk:active:not(:disabled){transform:scale(.9)}
 .tsc{display:inline-flex;align-items:center;gap:4px;min-height:0;line-height:1.5;font:inherit;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in oklab,var(--ac,#1db954) 45%,transparent);background:color-mix(in oklab,var(--ac,#1db954) 14%,transparent);color:color-mix(in oklab,var(--ac,#1db954) 55%,#fff);cursor:pointer;font-variant-numeric:tabular-nums}
 .tsc.tsn{background:var(--ac,#1db954);color:var(--onac,#000);border-color:transparent}
 .tsx{font-weight:700;color:color-mix(in oklab,var(--ac,#1db954) 50%,#fff)}
@@ -2375,7 +2383,7 @@ const MOM_LEAD = 1800; // shows up a moment early, so you're reading it as the p
 function momAdd(c) {
   const ts = cTimes(c.t); if (!ts.length) return;
   if (mom.vid !== st.vid) { mom.vid = st.vid; mom.list = []; mom.lastAt = -1; mom.ret = null; }
-  c.ts = ts[0]; mom.list.push({ c, v: ts[0], shown: false });
+  c.ts = ts[0]; c.tsAll = ts; mom.list.push({ c, v: ts[0], shown: false });
 }
 const songNow = () => pos.ms + (pos.playing ? Date.now() - pos.at : 0);
 // A timed comment whose moment is still ahead waits for it (when the song is playing).
@@ -2427,6 +2435,39 @@ function tsMark(p) {
 // the phone has no video window, so no measured timeline: the length difference is the guess
 const momTL = () => null;
 setInterval(momTick, 300);
+/* ---------- most-mentioned moments on the progress bar (Kaj, Dec 18): the times comments name glow on the bar at the bottom,
+   brighter where more (and better-liked) comments point, and the top spots get a dot you can tap to jump there. ---------- */
+let heatKey = '';
+function heatDraw() {
+  const bar = $('dprog'); if (!bar) return;
+  const pts = [];
+  if (pos.dur && mom.vid === st.vid) for (const m of mom.list) for (const v of m.c.tsAll || [m.v]) { const at = vidToSong(v); if (at != null) pts.push([at, 1 + Math.log10(1 + (m.c.l || 0)) / 2]); }
+  const key = st.vid + '|' + pos.dur + '|' + pts.length;
+  if (key === heatKey) return; heatKey = key;
+  bar.querySelectorAll('.heat,.hpk').forEach(x => x.remove());
+  if (pts.length < 2) return;
+  const N = 120, dur = pos.dur, d = new Array(N).fill(0), sg = Math.max(1, 3000 / dur * N);
+  for (const [at, w] of pts) { const c = at / dur * N; for (let i = Math.max(0, Math.floor(c - 3 * sg)); i < Math.min(N, Math.ceil(c + 3 * sg)); i++) d[i] += w * Math.exp(-(((i + 0.5 - c) / sg) ** 2) / 2); }
+  const mx = Math.max(...d); if (!mx) return;
+  const stops = d.map((x, i) => { const a = x / mx < 0.04 ? 0 : Math.round(25 + 75 * (x / mx) ** 0.8); return 'color-mix(in oklab,var(--hi) ' + a + '%,transparent) ' + ((i + 0.5) / N * 100).toFixed(2) + '%'; });
+  const h = document.createElement('div'); h.className = 'heat'; h.style.background = 'linear-gradient(90deg,' + stops.join(',') + ')'; bar.prepend(h);
+  // the top spots: local peaks at least half as strong as the strongest, kept apart
+  const pk = [];
+  for (let i = 0; i < N; i++) if (d[i] >= mx * 0.5 && d[i] >= (d[i - 1] || 0) && d[i] > (d[i + 1] || 0)) pk.push(i);
+  pk.sort((a, b) => d[b] - d[a]);
+  const keep = []; for (const i of pk) if (keep.length < 3 && keep.every(j => Math.abs(j - i) >= N * 0.08)) keep.push(i);
+  keep.forEach((i, r) => {
+    // the peak's time: the mentions near it, weighted
+    let s = 0, ws = 0; for (const [at, w] of pts) if (Math.abs(at / dur * N - (i + 0.5)) <= 2 * sg) { s += at * w; ws += w; }
+    const ms = ws ? s / ws : (i + 0.5) / N * dur, n = pts.filter(([at]) => Math.abs(at - ms) <= 4000).length;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'hpk' + (r ? '' : ' top'); b.style.left = (ms / dur * 100).toFixed(2) + '%';
+    b.title = b.ariaLabel = (r ? 'Much-mentioned moment' : 'Most-mentioned moment') + ' · ' + fmtT(ms) + (n > 1 ? ' (' + n + ' comments)' : '');
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    b.onclick = e => { e.stopPropagation(); seek(Math.max(0, ms - 2500)); };
+    bar.append(b);
+  });
+}
+setInterval(heatDraw, 1000);
 function spotPlayBtn() { const b = $('spPlay'); b.innerHTML = '<svg viewBox="0 0 24 24">' + (spot.paused ? PLAY : PAUSE) + '</svg>'; b.title = b.ariaLabel = spot.paused ? 'Play: the next comment comes up on its own' : 'Pause on this comment'; }
 function showPace() { $('spPace').textContent = 'Pace: ' + PACES[paceI][0]; }
 $('spPlay').onclick = () => { spot.paused = !spot.paused; spotPlayBtn(); };
