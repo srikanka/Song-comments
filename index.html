@@ -610,6 +610,7 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 /* Kaj (Dec 18): how often you've played the song and when you last did, one small line under the time */
 .dpc{font:600 12px/1.2 var(--ui);color:rgb(255 255 255/.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;cursor:pointer}
 .dpc b{color:var(--hi);font-weight:700}.dpc[hidden]{display:none}
+.dpc .pskip{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 90 80/.3);color:#ffd7d2;font-weight:700;font-size:.9em;line-height:1.5}
 .dpc .ptop{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 255 255/.16);color:#fff;font-weight:700;font-size:.9em;line-height:1.5}
 .dctl.dmini{flex:none;gap:4px;padding:0}
 /* Kaj (Dec 15): bigger play buttons, easier to press; they fit the song row, so the bar stays the same height */
@@ -4084,9 +4085,9 @@ function pcShow(s) {
   if (!e) return;
   const b = document.createElement('b');
   if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); }
-  else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.top) { const t = document.createElement('span'); t.className = 'ptop'; t.textContent = 'Top ' + e.top.pct + '%'; el.append(t); } el.append(e.prev ? ' · ' + pcAgo(e.prev) : ''); }
+  else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.top) { const t = document.createElement('span'); t.className = 'ptop'; t.textContent = 'Top ' + e.top.pct + '%'; el.append(t); } if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } el.append(e.prev ? ' · ' + pcAgo(e.prev) : ''); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
-  el.title = 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '');
+  el.title = 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
 }
 $('dPc')?.addEventListener('click', () => { const t = $('dPc').title; if (t) qToast(t, 5000); });
 /* ---------- One play log for both apps (Kaj, Dec 19): same count on the Mac and the phone, kept forever ----------
@@ -4155,7 +4156,12 @@ function pcGet(s) {
   if (!n) return null;
   const before = mine.filter(t => Math.abs(t - nowT) > 60000);
   const prev = Math.max(before.length ? before[before.length - 1] : 0, e ? e[2] * 1000 : 0, ap ? ap.last : 0);
-  return { n, first: e ? e[1] * 1000 : mine[0] || 0, prev, all: true, apple: ap ? ap.n : 0, top: psTop(n, d.dist) };
+  // Skips, all time (Kaj, Dec 19): the log's skips + this device's own: plays after the log's newest one, and songs
+  // changed in under 30 s, which Spotify never lists. Often skipped = at least 3 skips, in at least half of 4+ plays.
+  let sk = e && e.length > 5 ? e[4] : 0, kn = e && e.length > 5 ? e[5] : 0;
+  for (const x of stLog()) if (x.u === s.uri && x.sk != null && (x.t > cut || (x.h < 30000 && x.sk === 1))) { kn++; sk += x.sk; }
+  const skip = kn >= 4 && sk >= 3 && sk / kn >= 0.5 ? { sk, kn } : null;
+  return { n, first: e ? e[1] * 1000 : mine[0] || 0, prev, all: true, apple: ap ? ap.n : 0, top: psTop(n, d.dist), skip };
 }
 function playFacts(s) {
   const e = pcGet(s);
