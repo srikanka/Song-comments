@@ -4134,12 +4134,13 @@ function psApple(s) {
   return { n: m.reduce((k, x) => k + x[1], 0), last: Math.max(...m.map(x => x[2])) * 1000 };
 }
 // Top 20% badge (Kaj, Dec 19): the log's "dist" lists every song's total plays (Spotify + Apple), highest first.
-// Rank = songs with more plays + 1. "Top 10%" or "Top 20%" of all songs you've played; nothing below that.
+// Rank = songs with more plays + 1. "Top 1%", "Top 5%", "Top 10%" or "Top 20%" of all songs you've played; nothing below.
 function psTop(n, L) {
   if (!Array.isArray(L) || L.length < 20 || n < 2) return null;
   let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m] > n) lo = m + 1; else hi = m; }
   const rank = lo + 1, of = Math.max(L.length, rank), f = rank / of;
-  return f <= 0.1 ? { rank, of, pct: 10 } : f <= 0.2 ? { rank, of, pct: 20 } : null; // Top 10% or Top 20% (Kaj)
+  const pct = [1, 5, 10, 20].find(x => f <= x / 100); // the highest tier that applies: Top 1%, 5%, 10% or 20% (Kaj)
+  return pct ? { rank, of, pct } : null;
 }
 // {n, first, prev, all, apple, top}: all = from the shared log (every device), else this device's own count.
 function pcGet(s) {
