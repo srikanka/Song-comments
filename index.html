@@ -47,6 +47,7 @@ button:disabled{opacity:.5;cursor:default}
 .primary:hover:not(:disabled){filter:brightness(1.07)}
 a{color:var(--hi);text-decoration-color:color-mix(in oklab,var(--hi) 40%,transparent);text-underline-offset:3px}
 [hidden]{display:none!important}
+#ghMsg.err{color:#ff9e8f}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
@@ -1004,6 +1005,15 @@ body:not(.docked) #viz{bottom:0}
   <p id="lfMsg"></p>
   </div>
   <div class="card">
+    <h3>Play counts on every device</h3>
+    <p>With this, the play count shows every play of the song on Spotify (Mac, phone or anywhere else), from the Genres Mix play log on GitHub, which logs plays every hour and keeps them forever. The Mac and phone apps then show the same number.</p>
+    <p>Paste a GitHub token that can only read the spotify-genres-mix repository: on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Fine-grained tokens</a> pick <b>Only select repositories › spotify-genres-mix</b>, Expiration <b>No expiration</b>, and Repository permissions › <b>Contents: Read-only</b>. Use the same token on both apps. It stays on this device.</p>
+    <label for="ghTok" class="vh">GitHub token</label>
+    <input id="ghTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+    <div class="row"><button class="primary" id="saveGh">Save token</button></div>
+    <p id="ghMsg"></p>
+  </div>
+  <div class="card">
   <h3>Lyrics translation</h3>
   <p>Lyrics in other languages are translated to English automatically with Google Translate's free web service (or a free Lingva mirror if Google doesn't answer). No key or billing needed.</p>
   </div>
@@ -1416,7 +1426,7 @@ function setBgArt(u) {
 function newSong(s) {
   const same = stSong(s);
   if (cur?.uri && cur.uri !== s.uri) addHist(cur);
-  cur = { ...s }; countPlay(cur, same); pcShow(cur); factsReset(cur); t3Reset(cur);
+  cur = { ...s }; countPlay(cur, same); pcShow(cur); psFetch().catch(() => {}); factsReset(cur); t3Reset(cur);
   if (s.art) artGlow(s.art); if (!cur.art || cur.art !== bgAt) { bgAt = cur.art; setBgArt(s.art); }
   $('song').textContent = s.name || 'Unknown song';
   $('who').textContent = [s.artist, s.album].filter(Boolean).join(' · ');
@@ -3981,7 +3991,7 @@ setInterval(() => { rrRun().catch(() => {}); }, 30 * 60000);
 /* ---------- settings ---------- */
 
 function openSettings() {
-  $('key').value = cfg.apiKey || ''; $('cid').value = cfg.cid || ''; $('keyMsg').textContent = ''; $('impMsg').textContent = ''; $('lfKey').value = cfg.lfKey || ''; $('lfMsg').textContent = '';
+  $('key').value = cfg.apiKey || ''; $('cid').value = cfg.cid || ''; $('keyMsg').textContent = ''; $('impMsg').textContent = ''; $('lfKey').value = cfg.lfKey || ''; $('lfMsg').textContent = ''; $('ghTok').value = cfg.ghTok || ''; psShowStatus();
   $('spMsg').textContent = auth?.rt ? (canEdit() ? 'Connected, with liking and playlists.' : 'Connected for now playing only. Tap Connect again to allow liking and adding to playlists.') : 'Not connected.'; $('spMsg').className = auth?.rt ? 'ok' : '';
   $('where').textContent = REDIR; $('sqn').textContent = searchesToday() + ' (on this phone)';
   $('settings').hidden = false;
@@ -4099,13 +4109,9 @@ function countPlay(s, same) {
   const ks = Object.keys(P); if (ks.length > 4000) { ks.sort((a, b) => P[a].last - P[b].last); for (const k of ks.slice(0, ks.length - 4000)) delete P[k]; }
   LS.set('plays', P);
 }
-function playFacts(s) {
-  const e = LS.get('plays', {})[s.uri];
-  return e?.n >= 3 ? [{ t: 'You’ve played this ' + e.n + ' times on this phone since ' + new Date(e.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + '.', src: 'This phone', g: 'more', p: e.n >= 10 ? 4 : 2 }] : [];
-}
 /* Your plays and last played (Kaj, Dec 18): from the same count, no extra requests. The count includes the play now,
    and songs Spotify says you played while the app was closed (its recently played list, already read for Your week). */
-const PC_WHERE = ' on this phone';
+const PC_WHERE = ' on this phone', PC_SRC = 'This phone';
 function pcAddPlay(u, t) { // a play the app didn't see, started at t
   const P = LS.get('plays', {}), e = P[u] || { n: 0, first: t, last: 0, prev: 0 };
   e.n++; e.first = Math.min(e.first || t, t);
@@ -4126,16 +4132,88 @@ function pcAgo(t, long) { // "12d ago" in the bar, "12 days ago" in the full lin
 }
 function pcShow(s) {
   const el = $('dPc'); if (!el) return;
-  const e = s?.uri && LS.get('plays', {})[s.uri];
+  const e = pcGet(s);
   el.textContent = ''; el.hidden = !e;
   if (!e) return;
   const b = document.createElement('b');
   if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); }
   else { b.textContent = pcOrd(e.n) + ' play'; el.append(b, e.prev ? ' · ' + pcAgo(e.prev) : ''); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
-  el.title = 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + ' since ' + dt(e.first) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + '. Counted by this app' + PC_WHERE + '.';
+  el.title = 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + ' since ' + dt(e.first) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your Spotify play log, every device.' : '. Counted by this app' + PC_WHERE + '.');
 }
 $('dPc')?.addEventListener('click', () => { const t = $('dPc').title; if (t) qToast(t, 5000); });
+/* ---------- One play log for both apps (Kaj, Dec 19): same count on the Mac and the phone, kept forever ----------
+   The Genres Mix job on GitHub (private repo srikanka/spotify-genres-mix) copies Spotify's recently played list
+   into data/plays.csv every hour, for every device, whether these apps are open or not, and never trims it.
+   It also writes a summary, data/play_counts.json ({t: {track id: [plays, first, last, prev]}, through}), which
+   this app reads with a read-only GitHub token typed into Settings (kept on this device only, never in the code).
+   Count = the log's plays + plays this app saw (or got from recently played) that started after the log's newest
+   play, which covers the up-to-an-hour lag. The same song under another Spotify ID shares one count.
+   Read at most every 15 minutes (a 304 "unchanged" answer when nothing is new). No Spotify requests. */
+const PS_URL = 'https://api.github.com/repos/srikanka/spotify-genres-mix/contents/data/play_counts.json?ref=main';
+let psMem;
+const psData = () => psMem || (psMem = LS.get('psLog', null));
+const psOn = () => !!(cfg.ghTok && psData()?.t);
+async function psFetch(force) {
+  if (!cfg.ghTok || !stOnline()) return false;
+  if (!force && Date.now() - (+LS.get('psAt', 0) || 0) < 15 * 60000) return false;
+  LS.set('psAt', Date.now());
+  let r; try { r = await psGet(cfg.ghTok, psData() ? LS.get('psTag', '') : ''); } catch (e) { LS.set('psErr', 'Couldn’t reach GitHub: ' + e.message); return false; }
+  if (r.status === 304) { LS.set('psErr', ''); return false; }
+  if (r.status === 401) { LS.set('psErr', 'GitHub didn’t accept the token (it may have expired or been deleted).'); return false; }
+  if (r.status === 403 || r.status === 404) { LS.set('psErr', 'The token can’t read the spotify-genres-mix repository. Give it Contents: Read-only on that repository.'); return false; }
+  if (r.status !== 200) { LS.set('psErr', 'GitHub answered ' + r.status + '.'); return false; }
+  let j; try { j = JSON.parse(r.text); } catch {}
+  if (!j?.t) { LS.set('psErr', 'The play log summary looks broken.'); return false; }
+  psMem = j; LS.set('psLog', j); LS.set('psTag', r.etag || ''); LS.set('psErr', '');
+  if (cur) pcShow(cur);
+  return true;
+}
+setInterval(() => { psFetch().catch(() => {}); }, 5 * 60000);
+setTimeout(() => { psFetch().catch(() => {}); }, 4000);
+// {n, first, prev, all}: all = from the shared log (every device), else this device's own count.
+function pcGet(s) {
+  if (!s?.uri) return null;
+  const loc = LS.get('plays', {})[s.uri], d = psData();
+  if (!cfg.ghTok || !d?.t) return loc ? { n: loc.n, first: loc.first, prev: loc.prev || 0, all: false } : null;
+  const e = d.t[s.id || s.uri.split(':').pop()], cut = (d.through || 0) * 1000 - 20000;
+  const nowT = stNow && stNow.u === s.uri ? stNow.t : 0;
+  const ts = stLog().filter(x => x.u === s.uri && x.t > cut).map(x => x.t);
+  if (nowT > cut) ts.push(nowT);
+  ts.sort((a, b) => a - b);
+  const mine = ts.filter((t, i) => !i || t - ts[i - 1] > 60000); // the same play logged twice counts once
+  const n = (e ? e[0] : 0) + mine.length;
+  if (!n) return null;
+  const before = mine.filter(t => Math.abs(t - nowT) > 60000);
+  const prev = Math.max(before.length ? before[before.length - 1] : 0, e ? e[2] * 1000 : 0);
+  return { n, first: e ? e[1] * 1000 : mine[0], prev, all: true };
+}
+function playFacts(s) {
+  const e = pcGet(s);
+  return e?.n >= 3 ? [{ t: 'You’ve played this ' + e.n + ' times' + (e.all ? '' : PC_WHERE) + ' since ' + new Date(e.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + '.', src: e.all ? 'Your play log' : PC_SRC, g: 'more', p: e.n >= 10 ? 4 : 2 }] : [];
+}
+function psStatus() {
+  const d = psData(), err = LS.get('psErr', '');
+  if (!cfg.ghTok) return ['Not set up. Counts are from this device only.', ''];
+  if (err) return [err + (d?.t ? ' Showing the copy from ' + new Date(d.updated * 1000).toLocaleString() + '.' : ''), 'err'];
+  if (!d?.t) return ['Saved. Reading the log…', ''];
+  return ['Working. ' + Object.keys(d.t).length.toLocaleString() + ' songs in the log, newest play ' + pcAgo(d.through * 1000, 1) + '.', 'ok'];
+}
+function psShowStatus() { const [t, c] = psStatus(); $('ghMsg').textContent = t; $('ghMsg').className = c; }
+$('saveGh').onclick = async () => {
+  const v = $('ghTok').value.trim();
+  if (v && !/^(github_pat_|ghp_)[\w]{20,}$/.test(v)) { $('ghMsg').textContent = 'That doesn’t look like a GitHub token (it starts with github_pat_).'; $('ghMsg').className = 'err'; return; }
+  cfg.ghTok = v; await saveCfg(); LS.set('psErr', ''); LS.set('psTag', '');
+  if (!v) { psMem = null; LS.set('psLog', null); psShowStatus(); if (cur) pcShow(cur); return; }
+  $('ghMsg').textContent = 'Checking…'; $('ghMsg').className = '';
+  await psFetch(true).catch(() => {}); psShowStatus(); if (cur) pcShow(cur);
+};
+async function psGet(tok, tag) {
+  const h = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  if (tag) h['If-None-Match'] = tag;
+  const r = await fetch(PS_URL, { headers: h, cache: 'no-store' });
+  return { status: r.status, text: r.status === 200 ? await r.text() : '', etag: r.headers.get('etag') || '' };
+}
 function dateFacts(s, a) {
   const rel = a?.cred?.first && (!s.released || a.cred.first < s.released) ? a.cred.first : s.released, m = /^(\d{4})(?:-(\d\d)-(\d\d))?/.exec(rel || '');
   if (!m) return [];
