@@ -1006,7 +1006,7 @@ body:not(.docked) #viz{bottom:0}
   </div>
   <div class="card">
     <h3>Play counts on every device</h3>
-    <p>With this, the play count shows every play of the song on Spotify (Mac, phone or anywhere else), from the Genres Mix play log on GitHub, which logs plays every hour and keeps them forever. The Mac and phone apps then show the same number.</p>
+    <p>With this, the play count shows every play of the song on Spotify (Mac, phone or anywhere else), from the Genres Mix play log on GitHub, which logs plays every hour and keeps them forever, plus your Apple Music plays from before you moved. The Mac and phone apps then show the same number.</p>
     <p>Paste a GitHub token that can only read the spotify-genres-mix repository: on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Fine-grained tokens</a> pick <b>Only select repositories › spotify-genres-mix</b>, Expiration <b>No expiration</b>, and Repository permissions › <b>Contents: Read-only</b>. Use the same token on both apps. It stays on this device.</p>
     <label for="ghTok" class="vh">GitHub token</label>
     <input id="ghTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
@@ -4139,7 +4139,7 @@ function pcShow(s) {
   if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); }
   else { b.textContent = pcOrd(e.n) + ' play'; el.append(b, e.prev ? ' · ' + pcAgo(e.prev) : ''); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
-  el.title = 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + ' since ' + dt(e.first) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your Spotify play log, every device.' : '. Counted by this app' + PC_WHERE + '.');
+  el.title = 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music, ' + (e.n - e.apple) + ' on Spotify since Dec 1)' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.');
 }
 $('dPc')?.addEventListener('click', () => { const t = $('dPc').title; if (t) qToast(t, 5000); });
 /* ---------- One play log for both apps (Kaj, Dec 19): same count on the Mac and the phone, kept forever ----------
@@ -4171,7 +4171,20 @@ async function psFetch(force) {
 }
 setInterval(() => { psFetch().catch(() => {}); }, 5 * 60000);
 setTimeout(() => { psFetch().catch(() => {}); }, 4000);
-// {n, first, prev, all}: all = from the shared log (every device), else this device's own count.
+// Apple Music plays from before the move to Spotify (Kaj, Dec 19): the log's "a" part, matched by title + a shared
+// artist, the same rule as the Genres Mix build (title without brackets or " - …", letters and digits only).
+const psClean = x => (x || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function psApple(s) {
+  const a = psData()?.a; if (!a || !s?.name) return null;
+  const t = psClean(s.name.toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g, '').split(' - ')[0]), c = t && a[t];
+  if (!c) return null;
+  const sp = (s.anames?.length ? s.anames : [s.artist || '']).flatMap(x => x.split(/,\s*|\s+&\s+/)).map(psClean).filter(Boolean);
+  let m = c.filter(x => sp.some(y => y.includes(x[0]) || x[0].includes(y)));
+  if (!m.length && t.length >= 12 && new Set(c.map(x => x[0])).size === 1) m = c; // artist spelled differently on Apple
+  if (!m.length) return null;
+  return { n: m.reduce((k, x) => k + x[1], 0), last: Math.max(...m.map(x => x[2])) * 1000 };
+}
+// {n, first, prev, all, apple}: all = from the shared log (every device), else this device's own count.
 function pcGet(s) {
   if (!s?.uri) return null;
   const loc = LS.get('plays', {})[s.uri], d = psData();
@@ -4182,15 +4195,15 @@ function pcGet(s) {
   if (nowT > cut) ts.push(nowT);
   ts.sort((a, b) => a - b);
   const mine = ts.filter((t, i) => !i || t - ts[i - 1] > 60000); // the same play logged twice counts once
-  const n = (e ? e[0] : 0) + mine.length;
+  const ap = psApple(s), n = (e ? e[0] : 0) + mine.length + (ap ? ap.n : 0);
   if (!n) return null;
   const before = mine.filter(t => Math.abs(t - nowT) > 60000);
-  const prev = Math.max(before.length ? before[before.length - 1] : 0, e ? e[2] * 1000 : 0);
-  return { n, first: e ? e[1] * 1000 : mine[0], prev, all: true };
+  const prev = Math.max(before.length ? before[before.length - 1] : 0, e ? e[2] * 1000 : 0, ap ? ap.last : 0);
+  return { n, first: e ? e[1] * 1000 : mine[0] || 0, prev, all: true, apple: ap ? ap.n : 0 };
 }
 function playFacts(s) {
   const e = pcGet(s);
-  return e?.n >= 3 ? [{ t: 'You’ve played this ' + e.n + ' times' + (e.all ? '' : PC_WHERE) + ' since ' + new Date(e.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + '.', src: e.all ? 'Your play log' : PC_SRC, g: 'more', p: e.n >= 10 ? 4 : 2 }] : [];
+  return e?.n >= 3 ? [{ t: 'You’ve played this ' + e.n + ' times' + (e.apple ? ', ' + e.apple + ' of them on Apple Music' : (e.all ? '' : PC_WHERE) + ' since ' + new Date(e.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })) + '.', src: e.all ? 'Your play log' : PC_SRC, g: 'more', p: e.n >= 10 ? 4 : 2 }] : [];
 }
 function psStatus() {
   const d = psData(), err = LS.get('psErr', '');
