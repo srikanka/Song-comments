@@ -4103,9 +4103,10 @@ const psData = () => psMem || (psMem = LS.get('psLog', null));
 const psOn = () => !!(cfg.ghTok && psData()?.t);
 async function psFetch(force) {
   if (!cfg.ghTok || !stOnline()) return false;
-  if (!force && Date.now() - (+LS.get('psAt', 0) || 0) < 15 * 60000) return false;
+  const old = psData() && !Array.isArray(psData().dist); // a copy read before the Top 10%/20% list existed: read again now
+  if (!force && !old && Date.now() - (+LS.get('psAt', 0) || 0) < 15 * 60000) return false;
   LS.set('psAt', Date.now());
-  let r; try { r = await psGet(cfg.ghTok, psData() ? LS.get('psTag', '') : ''); } catch (e) { LS.set('psErr', 'Couldn’t reach GitHub: ' + e.message); return false; }
+  let r; try { r = await psGet(cfg.ghTok, psData() && !old ? LS.get('psTag', '') : ''); } catch (e) { LS.set('psErr', 'Couldn’t reach GitHub: ' + e.message); return false; }
   if (r.status === 304) { LS.set('psErr', ''); return false; }
   if (r.status === 401) { LS.set('psErr', 'GitHub didn’t accept the token (it may have expired or been deleted).'); return false; }
   if (r.status === 403 || r.status === 404) { LS.set('psErr', 'The token can’t read the spotify-genres-mix repository. Give it Contents: Read-only on that repository.'); return false; }
