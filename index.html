@@ -611,6 +611,7 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 .dpc{font:600 12px/1.2 var(--ui);color:rgb(255 255 255/.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;cursor:pointer}
 .dpc b{color:var(--hi);font-weight:700}.dpc[hidden]{display:none}
 .dpc .pskip{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 90 80/.3);color:#ffd7d2;font-weight:700;font-size:.9em;line-height:1.5}
+.dpc .ptop.pnew{background:rgb(90 200 140/.28);color:#d4ffe6}.dpc .ptop.phot{background:rgb(255 140 60/.3);color:#ffe1cc}.dpc .ptop.phit{background:rgb(255 70 110/.32);color:#ffd6e0}.dpc .ptop.pmega{background:linear-gradient(90deg,#ffcf4a,#ff7a3d);color:#241200}
 .dpc .ptop{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 255 255/.16);color:#fff;font-weight:700;font-size:.9em;line-height:1.5}
 .dctl.dmini{flex:none;gap:4px;padding:0}
 /* Kaj (Dec 15): bigger play buttons, easier to press; they fit the song row, so the bar stays the same height */
@@ -4084,8 +4085,10 @@ function pcShow(s) {
   el.textContent = ''; el.hidden = !e;
   if (!e) return;
   const b = document.createElement('b');
-  if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); }
-  else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.top) { const t = document.createElement('span'); t.className = 'ptop'; t.textContent = 'Top ' + e.top.pct + '%'; el.append(t); } if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } el.append(e.prev ? ' · ' + pcAgo(e.prev) : ''); }
+  // Pills (Kaj, Dec 19): New under 10 plays; Hot = top 20%, Hit = top 10% (5% too), Massive Hit = top 1%.
+  const pill = (c, txt) => { const t = document.createElement('span'); t.className = 'ptop ' + c; t.textContent = txt; el.append(t); };
+  if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); pill('pnew', 'New'); }
+  else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.n < 10) pill('pnew', 'New'); else if (e.top) pill(e.top.pct === 1 ? 'pmega' : e.top.pct <= 10 ? 'phit' : 'phot', e.top.pct === 1 ? 'Massive Hit' : e.top.pct <= 10 ? 'Hit' : 'Hot'); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } el.append(e.prev ? ' · ' + pcAgo(e.prev) : ''); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
   el.title = 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
 }
