@@ -4111,7 +4111,7 @@ function pcShow(s) {
   // Pills (Kaj, Dec 19): New under 10 plays; Hot = top 20%, Hit = top 10% (5% too), Massive Hit = top 1%.
   const pill = (c, txt) => { const t = document.createElement('span'); t.className = 'ptop ' + c; t.textContent = txt; el.append(t); };
   if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); pill('pnew', 'New'); }
-  else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.n < 10) pill('pnew', 'New'); else if (e.top?.pct) pill(e.top.pct === 1 ? 'pmega' : e.top.pct <= 10 ? 'phit' : 'phot', e.top.pct === 1 ? 'Massive Hit' : e.top.pct <= 10 ? 'Hit' : 'Hot'); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top && e.n >= 10) el.append(' · Top ' + e.top.step + '%'); el.append(e.prev ? ' · ' + pcAgo(e.prev) : ''); }
+  else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.n < 10) pill('pnew', 'New'); else if (e.top?.pct) pill(e.top.pct === 1 ? 'pmega' : e.top.pct <= 10 ? 'phit' : 'phot', e.top.pct === 1 ? 'Massive Hit' : e.top.pct <= 10 ? 'Hit' : 'Hot'); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) el.append(' · Top ' + e.top.pct + '%'); /* only the tiers, Top 1/5/10/20% (Kaj) */ el.append(e.prev ? ' · ' + pcAgo(e.prev) : ''); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
   el.title = 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
 }
@@ -4166,8 +4166,7 @@ function psTop(n, L) {
   let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m] > n) lo = m + 1; else hi = m; }
   const rank = lo + 1, of = Math.max(L.length, rank), f = rank / of;
   const pct = [1, 5, 10, 20].find(x => f <= x / 100) || 0; // pill tier: 1 Massive Hit, 5/10 Hit, 20 Hot (Kaj)
-  const step = f <= 0.01 ? 1 : Math.min(100, Math.ceil(f * 20) * 5); // every song's own "Top X%": 1%, then 5% steps (Kaj)
-  return { rank, of, pct, step };
+  return { rank, of, pct };
 }
 // {n, first, prev, all, apple, top}: all = from the shared log (every device), else this device's own count.
 function pcGet(s) {
