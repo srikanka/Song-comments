@@ -3274,7 +3274,9 @@ function tvOver() {
   if (!pos.playing) { tvc.end += 400; tvc.next += 400; return; }
   if (tvc.el && now >= tvc.end) tvDrop();
   const ms = songNow(), fit = c => !tvc.seen.has(c) && String(c.t || '').trim().length > 3 && c.t.length <= 200 && !/https?:|www\./i.test(c.t) && (c.tsAll || []).length < 3, L = (st.items.length ? st.items.slice(0, 60) : tvNoCm()).filter(c => fit(c) || (c.fact && !tvc.seen.has(c)));
-  const at = c => c.ts != null ? vidToSong(c.ts) : null, hit = L.find(c => { const x = at(c); return x != null && ms >= x - 1500 && ms < x + 3000; });
+  // a time is the video's own when the comment was written on the video that's showing (Kaj, Dec 22)
+  const own = on && tv.v === st.vid && tv.p?.getVideoData?.()?.video_id === tv.v, vt = own ? tv.p.getCurrentTime() * 1000 : 0;
+  const at = c => c.ts == null ? null : own ? ms + c.ts * 1000 - vt : vidToSong(c.ts), hit = L.find(c => { const x = at(c); return x != null && ms >= x - 1500 && ms < x + 3000; });
   if (hit) return tvPop(hit); // it names this moment of the video
   if (tvc.el || now < tvc.next || pos.dur - ms < 8000) return;
   const n = L.find(c => { const x = at(c); return x == null || x < ms; }); if (n) tvPop(n);
