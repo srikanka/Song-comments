@@ -3256,6 +3256,14 @@ function tvPop(c) {
   d.append(b); $('tvCm').append(d); tvc.el = d;
   tvc.end = Date.now() + Math.max(6000, Math.min(14000, 3000 + (t + ' ' + tr).split(/\s+/).length * 330)); tvc.next = tvc.end + 6000;
 }
+// a song without any comments on YouTube says so, and shows its Did you know facts instead (Kaj, Dec 22)
+function tvNoCm() {
+  if (!cur || tvc.noFor !== tv.tok) { tvc.noFor = tv.tok; tvc.noAt = Date.now(); tvc.no = []; }
+  if (Date.now() - tvc.noAt < 10000) return [];
+  if (!tvc.no.length) tvc.no.push({ fact: 1, a: 'Song Comments', t: 'No YouTube comments found for this song.' });
+  if (fx.sid === cur?.id) for (const f of fx.pool.slice(0, 8)) if (!tvc.no.some(x => x.t === f.t)) tvc.no.push({ fact: 1, a: 'Did you know · ' + f.src, t: f.t });
+  return tvc.no;
+}
 function tvOver() {
   const on = $('tvs').classList.contains('tvon') && !tv.bad, l = on && LS.get('tvLyOn', true) && lyrOn >= 0 ? lyr?.lines[lyrOn] : null, now = Date.now();
   const a = l?.text && l.text !== '♪' && songNow() - l.t < 14000 ? l.text : '', b = a && l.tr || '', e = $('tvLy');
@@ -3265,7 +3273,7 @@ function tvOver() {
   if (!(on || cov) || !LS.get('tvCmOn', true)) return tvDrop();
   if (!pos.playing) { tvc.end += 400; tvc.next += 400; return; }
   if (tvc.el && now >= tvc.end) tvDrop();
-  const ms = songNow(), fit = c => !tvc.seen.has(c) && String(c.t || '').trim().length > 3 && c.t.length <= 200 && !/https?:|www\./i.test(c.t) && (c.tsAll || []).length < 3, L = st.items.slice(0, 60).filter(fit);
+  const ms = songNow(), fit = c => !tvc.seen.has(c) && String(c.t || '').trim().length > 3 && c.t.length <= 200 && !/https?:|www\./i.test(c.t) && (c.tsAll || []).length < 3, L = (st.items.length ? st.items.slice(0, 60) : tvNoCm()).filter(c => fit(c) || (c.fact && !tvc.seen.has(c)));
   const at = c => c.ts != null ? vidToSong(c.ts) : null, hit = L.find(c => { const x = at(c); return x != null && ms >= x - 1500 && ms < x + 3000; });
   if (hit) return tvPop(hit); // it names this moment of the video
   if (tvc.el || now < tvc.next || pos.dur - ms < 8000) return;
