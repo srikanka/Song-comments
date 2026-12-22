@@ -3104,7 +3104,7 @@ $('caYt').onclick = () => window.open($('ytLink').href, '_blank', 'noopener');
 const MVRE = /official (music )?video|music video|\bm\/?v\b|full video|video song|official film|performance video/i;
 const fitsLen = (x, sec) => !x.d || !sec || (x.d >= sec * 0.6 && x.d <= sec * 2 + 120); // not a short clip, not hours of it
 const isMV = (x, s) => !x.st && !x.no && titleOK(x, s.name) && !/ - topic$/i.test(x.ch) && !/lyric|\baudio\b|visuali[sz]er/i.test(x.t) && !(BAD.test(x.t) && !BAD.test(s.name)) && !(VER.test(x.t) && !VER.test(s.name)) && (MVRE.test(x.t) || byArtist(x, s.artist));
-const tv = { p: null, ready: false, w: null, z: null, nx: null, sid: null, v: null, bad: false, tok: 0, t: null, hideT: null, hist: [], seekAt: 0 };
+const tv = { p: null, ready: false, w: null, z: null, nx: null, sid: null, v: null, bad: false, tok: 0, t: null, hideT: null, hist: [], seekAt: 0, gap: 0, lead: 0.6, land: false };
 /* Parts of a music video that aren't the song (talking, intros), as marked by SponsorBlock's users (sponsor.ajay.app, free, CC BY-NC-SA), so
    the picture follows the song through them. Only the first 4 characters of the video id's fingerprint are sent. Kept 60 days, 14 if none. */
 const sbBusy = new Set();
@@ -3239,8 +3239,8 @@ async function tvSong(again) {
   if (my !== tv.tok || $('tvs').hidden) return;
   tv.v = v; tvSay('');
   const at = Math.max(0, tvPos());
-  if (tv.w) { if (tv.ready) { tv.w.v = v; sndMark('video'); tv.p.mute(); tv.p.loadVideoById({ videoId: v, startSeconds: at }); } return; }
-  tv.w = tvMk(v, at, false); tv.p = tv.w.p;
+  if (tv.w) { if (tv.ready) { tv.w.v = v; sndMark('video'); tv.p.mute(); tv.seekAt = 0; tv.land = true; tv.p.loadVideoById({ videoId: v, startSeconds: at + tv.lead }); } return; }
+  tv.seekAt = 0; tv.land = true; tv.w = tvMk(v, at + tv.lead, false); tv.p = tv.w.p;
 }
 /* Over the video (Kaj, Dec 22): the line being sung, and the top comments as bubbles. Both use only what the app has loaded already. */
 const tvc = { el: null, end: 0, next: 0, side: 0, seen: new Set() };
@@ -3362,7 +3362,18 @@ function tvNoVid() {
   Object.assign(tv, { p: null, ready: false, w: null, z: null, v: null, look: false }); $('tvs').classList.remove('tvon');
   tvSay('Videos stop Spotify on this phone, so covers are shown instead.');
 }
-const tvPos = () => (pos.ms + (pos.playing ? Date.now() - pos.at : 0)) / 1000;
+/* The TV's own song clock. Each answer from Spotify is up to half a second off, and following every one of them kept nudging the video.
+   The middle of the last seven is used; a real jump in the song (over 1.5 s) counts at once. */
+const tvClk = { at: 0, id: null, l: [], ms: 0 };
+const tvPos = () => {
+  if (!pos.playing) { tvClk.l = []; tvClk.at = 0; return pos.ms / 1000; }
+  if (tvClk.at !== pos.at || tvClk.id !== cur?.id) {
+    const x = pos.ms - pos.at; if (tvClk.id !== cur?.id || Math.abs(x - tvClk.ms) > 1500) tvClk.l = [];
+    tvClk.at = pos.at; tvClk.id = cur?.id; tvClk.l.push(x); if (tvClk.l.length > 7) tvClk.l.shift();
+    tvClk.ms = [...tvClk.l].sort((a, b) => a - b)[tvClk.l.length >> 1];
+  }
+  return (tvClk.ms + Date.now()) / 1000;
+};
 function tvTick() {
   if ($('tvs').hidden || document.hidden) return;
   if (cur?.id !== tv.sid) { tvWrEnd(); tvSong(); return; }
@@ -3377,15 +3388,24 @@ function tvTick() {
   if (p.getVideoData?.()?.video_id && p.getVideoData().video_id !== tv.v) return;
   if (d && exp >= d - 0.5) { if (st === 1) p.pauseVideo(); $('tvs').classList.remove('tvon'); return; } // the video is shorter than the song
   if (!pos.playing) { if (st === 1) p.pauseVideo(); return; }
-  if (st !== 1) { if (st !== 3) { kick(); p.playVideo(); } return; }
+  if (st !== 1) { tv.hist = []; if (st !== 3) { kick(); p.playVideo(); } return; }
   $('tvs').classList.add('tvon'); if (!tv.w.box.classList.contains('on')) { tv.z?.box.classList.remove('on'); tv.w.box.classList.add('on'); }
   const diff = p.getCurrentTime() - exp;
-  if (Math.abs(diff) > 1.5) { if (now - tv.seekAt > 2500) { tv.seekAt = now; tv.hist = []; p.setPlaybackRate(1); p.seekTo(exp, true); } return; }
-  // small slips: the middle of the last readings decides whether to run a little fast or slow
-  tv.hist.push(diff); if (tv.hist.length > 5) tv.hist.shift();
-  const m = [...tv.hist].sort((a, b) => a - b)[tv.hist.length >> 1], r = p.getPlaybackRate();
-  const want = tv.hist.length < 5 ? r : r === 1 ? (m > 0.15 ? 0.75 : m < -0.15 ? 1.25 : 1) : (r < 1 ? diff > 0.03 : diff < -0.03) ? r : 1;
-  if (want !== r) { tv.hist = []; p.setPlaybackRate(want); }
+  /* On an iPhone every jump reloads the video for about a second, and every speed change freezes it for a moment (WebKit bug 163433),
+     so both are rare (Kaj, Dec 22: the video kept stopping). Jumps that follow each other wait longer each time. */
+  const off = tvOff(), moved = tv.off && tv.off.v === tv.v && Math.abs(tv.off.o - off) > 1; tv.off = { v: tv.v, o: off };
+  if (moved) tv.gap = 0;
+  if (Math.abs(diff) > 3) {
+    if (now - tv.seekAt < (tv.gap || (moved ? 0 : 4000))) return;
+    tv.gap = !moved && now - tv.seekAt < 45000 ? Math.min(60000, (tv.gap || 4000) * 2) : 4000;
+    tv.seekAt = now; tv.hist = []; tv.land = true; if (p.getPlaybackRate() !== 1) p.setPlaybackRate(1); p.seekTo(exp + tv.lead, true); return;
+  }
+  const r = p.getPlaybackRate(); tv.hist.push(diff); if (tv.hist.length > 13) tv.hist.shift();
+  if (r !== 1) { const l = tv.hist.slice(-3), a = l.reduce((x, y) => x + y, 0) / l.length; if (r < 1 ? a <= 0.03 : a >= -0.03) { tv.hist = []; tv.rateAt = now; p.setPlaybackRate(1); } return; }
+  if (tv.hist.length < 13) return; // about 5 seconds of readings
+  const m = [...tv.hist].sort((a, b) => a - b)[6];
+  if (tv.land) { tv.land = false; tv.lead = Math.max(0, Math.min(2.5, tv.lead - m * 0.7)); } // how long this phone takes to load after a jump: the next one aims that far ahead
+  if (Math.abs(m) > 0.35 && (Math.abs(m) > 1 || now - (tv.rateAt || 0) > 30000)) { tv.hist = []; p.setPlaybackRate(m > 0 ? 0.75 : 1.25); }
 }
 let tvNote = '';
 function tvSay(t) { tvNote = t; tvHint(); }
