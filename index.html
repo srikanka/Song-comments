@@ -739,6 +739,22 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
 #stBtn,#rrBtn{flex:1 1 40%!important;white-space:nowrap}
 #dMenu{position:relative}
 #dMenu.rrdot::after{content:'';position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--hi2);box-shadow:0 0 0 2px rgb(0 0 0/.55)}
+/* play on a TV or speaker (Kaj, Dec 22) */
+.drow2>#dCast{width:46px;height:52px}
+.drow2>#dCast svg{width:25px;height:25px}
+.drow2{gap:5px}
+.drow2>#dCast[aria-pressed=true]{background:var(--grad);color:var(--onac);box-shadow:0 6px 20px color-mix(in oklab,var(--ac) 40%,transparent)}
+
+body:has(#castSheet:not([hidden])) .t3edge,body:has(#castSheet:not([hidden])) .top3.edge{display:none!important}
+#castSheet .card{margin-bottom:12px}
+#castSheet .sub{font-size:14.5px;color:var(--mute);margin:6px 0 0}
+.casl{list-style:none;padding:0!important;margin:0!important}
+.casl li+li{margin-top:8px}
+.casl button{width:100%;min-height:58px;display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:16px;text-align:left;font-size:17px;font-weight:600}
+.casl svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.casl span{flex:1;min-width:0;overflow-wrap:anywhere}
+.casl small{flex:none;font-size:14px;font-weight:600;opacity:.8}
+.casl button[aria-current=true]{background:var(--grad);color:var(--onac);border-color:transparent;opacity:1}
 body:has(#rrSheet:not([hidden])) .t3edge,body:has(#rrSheet:not([hidden])) .top3.edge{display:none!important}
 #rrSheet .card{margin-bottom:12px}
 #rrSheet .sub{font-size:14.5px;color:var(--mute);margin:6px 0 0}
@@ -1002,7 +1018,7 @@ body[data-v=lyrics] #bgArt{scale:1.42}
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
   <div class="dpc" id="dPc" hidden role="button" tabindex="0"></div>
-  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><div class="dinrow" id="dInW" hidden><button data-p="addPl" class="chip add">+ Playlist</button><p class="inlist din" id="dIn" hidden></p></div><button id="dRep" class="dl drep" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
+  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><div class="dinrow" id="dInW" hidden><button data-p="addPl" class="chip add">+ Playlist</button><p class="inlist din" id="dIn" hidden></p></div><button id="dRep" class="dl drep" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dl dcast" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
   <div class="dvrow"><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
@@ -1087,6 +1103,14 @@ body[data-v=lyrics] #bgArt{scale:1.42}
   <p class="sub" id="stFoot"></p>
 </section>
 
+<section class="sheet" id="castSheet" hidden>
+  <div class="shead"><h2>Play on</h2><button id="caClose" class="primary">Done</button></div>
+  <div class="card"><ul class="casl" id="caList"></ul><p class="sub" id="caMsg" role="status"></p></div>
+  <div class="card"><h3>Google Cast</h3><p>If the TV isn’t listed above, open Spotify, tap its devices icon at the bottom and choose the TV. It then shows up here too.</p><button id="caSp">Open Spotify</button></div>
+  <div class="card"><h3>AirPlay</h3><p>iPhone only lets you start AirPlay outside this app. Swipe down from the top right corner, tap the AirPlay icon on the music tile and choose the TV or speaker. The buttons here keep working while it plays there.</p></div>
+  <div class="card"><h3>Music video on the TV</h3><p>Opens the video in YouTube. Tap the Cast button there and choose the TV (it offers AirPlay as well).</p><button id="caYt">Open the video</button></div>
+</section>
+
 <section class="sheet" id="rrSheet" hidden>
   <div class="shead"><h2>New releases</h2><button id="rrClose" class="primary">Done</button></div>
   <div id="rrHead"><p>New music from the artists you play most, from the last 30 days and coming soon.</p><button id="rrNow">Check now</button></div>
@@ -1130,7 +1154,7 @@ const canEdit = () => /user-library-modify/.test(auth?.sc || '') && /playlist-mo
 /* ---------- song matching (same rules as the Mac app) ---------- */
 const dec = s => new DOMParser().parseFromString(s || '', 'text/html').documentElement.textContent;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const sheetOpen = () => !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden;
+const sheetOpen = () => !$('castSheet').hidden || !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden;
 const getJSON = (url, sec = 10) => tfetch(url, sec * 1000);
 const norm = s => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ऀ-෿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const BAD = /lyric|lyrical|\baudio only\b|visuali[sz]er|slowed|reverb|\b8d\b|lo-?fi|sped up|speed ?up|karaoke|\bcover\b|1 hour|nightcore|bass boosted|mashup|fan ?made|\bamv\b|whatsapp|status/i;
@@ -1327,7 +1351,18 @@ async function sp(path, method = 'GET', body, retried) {
 }
 
 /* ---------- now playing ---------- */
-function status(text, on) { $('stat').textContent = text; $('dot').classList.toggle('on', !!on); $('dSt').textContent = /^(Playing on Spotify|Paused)$/.test(text) ? '' : text; }
+// The TV or speaker Spotify is playing on, or null while it plays on this device (Kaj, Dec 22).
+let cast = null;
+const CAST_TYPES = /^(tv|speaker|castvideo|castaudio|avr|stb|audiodongle|gameconsole)$/i;
+function castSeen(d, picked) {
+  const on = d && d.id && (CAST_TYPES.test(d.type || '') || picked || (cast && cast.id === d.id)) && !/^computer$/i.test(d.type || '');
+  const was = cast; cast = on ? { id: d.id, name: d.name || 'another device', type: d.type } : null;
+  if (was?.id === cast?.id) return;
+  const b = $('dCast'); b.setAttribute('aria-pressed', String(!!cast));
+  b.ariaLabel = b.title = cast ? 'Playing on ' + cast.name + ', tap to change' : 'Play on a TV or speaker';
+  if (/^(On .*)?$/.test($('dSt').textContent)) $('dSt').textContent = cast ? 'On ' + cast.name : '';
+}
+function status(text, on) { $('stat').textContent = text; $('dot').classList.toggle('on', !!on); $('dSt').textContent = /^(Playing on Spotify|Paused)$/.test(text) ? (cast ? 'On ' + cast.name : '') : text; }
 let pollT = null, pollBusy = false;
 function schedule(ms) { clearTimeout(pollT); pollT = setTimeout(poll, ms); }
 async function poll() {
@@ -1336,6 +1371,7 @@ async function poll() {
   try {
     const j = await sp('me/player?additional_types=episode'); // same as currently-playing plus repeat_state
     if (j && j.repeat_state && !repBusy) setRep(j.repeat_state === 'track');
+    castSeen(j?.device);
     if (!j || !j.item) {
       pos.playing = false;
       status(j ? 'Nothing playing' : 'Nothing is playing on Spotify right now.');
@@ -1446,6 +1482,7 @@ function setBgArt(u) {
   if (u) setBgArt.t = setTimeout(() => { b.style.backgroundImage = d.style.backgroundImage = 'url("' + u + '")'; { const f = $('bgFill'); if (f) { f.style.backgroundImage = b.style.backgroundImage; f.classList.add('on'); } } b.classList.add('on'); d.classList.add('on'); $('bgGlow')?.classList.add('on'); }, b.style.backgroundImage ? 500 : 0);
 }
 function newSong(s) {
+  $('ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.name + ' ' + s.artist); // until this song's video is found
   const same = stSong(s);
   if (cur?.uri && cur.uri !== s.uri) addHist(cur);
   cur = { ...s }; countPlay(cur, same); pcShow(cur); psFetch().catch(() => {}); factsReset(cur); t3Reset(cur);
@@ -2900,6 +2937,58 @@ $('dRep').onclick = async () => {
   catch (e) { setRep(!on); amsg(/404/.test(e.message) ? 'Spotify has no active device right now. Start playing on a device first.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Repeat needs Premium.' : e.message); }
   b.disabled = false; setTimeout(() => { repBusy = false; poll(); }, 700);
 };
+/* ---------- play on a TV or speaker (Kaj, Dec 22): Spotify Connect moves the song to any device Spotify lists ----------
+   Spotify's Web API only lists devices that are awake in Spotify. A Cast TV shows once it has been picked in the Spotify
+   app, and AirPlay devices never do, so the page also says how to reach those. */
+let caT = null, caTok = 0, caDevs = null;
+const caIcon = t => /tv|video|stb|console/i.test(t) ? '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>'
+  : /phone|tablet/i.test(t) ? '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>'
+  : /computer/i.test(t) ? '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 19h19"/>'
+  : '<rect x="6" y="3" width="12" height="18" rx="2.5"/><circle cx="12" cy="14.5" r="3"/><path d="M12 7h.01"/>';
+function caRender(busyId) {
+  $('caList').replaceChildren(...(caDevs || []).map(d => {
+    const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('span'), m = document.createElement('small');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + caIcon(d.type || '') + '</svg>';
+    n.textContent = d.name || 'Unnamed device';
+    m.textContent = busyId === d.id ? 'Connecting…' : d.is_active ? 'Playing here' : d.is_restricted || !d.id ? 'Spotify app only' : '';
+    b.setAttribute('aria-current', String(!!d.is_active)); b.disabled = !!busyId || d.is_active || d.is_restricted || !d.id;
+    b.onclick = () => caGo(d); b.append(n, m); li.append(b); return li;
+  }));
+}
+async function caLoad() {
+  clearTimeout(caT); const my = ++caTok;
+  if ($('castSheet').hidden || document.hidden) return;
+  try {
+    const j = await sp('me/player/devices'); if (my !== caTok) return;
+    caDevs = j?.devices || []; caRender();
+    const act = caDevs.find(d => d.is_active); if (act) castSeen(act);
+    $('caMsg').textContent = caDevs.length ? 'Not seeing the TV? Open Spotify on it, and it shows up here in a few seconds.' : 'Spotify doesn’t see any device yet. Open Spotify on the TV, and it shows up here in a few seconds.';
+  } catch (e) { if (my !== caTok) return; $('caMsg').textContent = e.message; if (!e.code || e.code !== 'net') return; }
+  caT = setTimeout(caLoad, 8000);
+}
+async function caGo(d) {
+  clearTimeout(caT); const my = ++caTok; caRender(d.id); $('caMsg').textContent = '';
+  try {
+    await sp('me/player', 'PUT', { device_ids: [d.id], play: true });
+    castSeen(d);
+    if (my === caTok) { $('castSheet').hidden = true; qToast('Playing on ' + (d.name || 'the other device')); }
+    amsg(''); setTimeout(poll, 1500);
+  } catch (e) {
+    if (my !== caTok) return;
+    caRender();
+    $('caMsg').textContent = /404/.test(e.message) ? (d.name || 'That device') + ' isn’t answering. Open Spotify on it and try again.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Moving the music needs Premium.' : e.message;
+    caT = setTimeout(caLoad, 8000);
+  }
+}
+$('dCast').onclick = () => {
+  $('castSheet').hidden = false; caDevs = null; caRender();
+  if (!canPlay()) { $('caMsg').textContent = 'To move the music from here, tap Settings › Connect again once (it needs one more Spotify permission).'; return; }
+  $('caMsg').textContent = 'Looking for devices…'; caLoad();
+};
+$('caClose').onclick = () => { caTok++; clearTimeout(caT); $('castSheet').hidden = true; };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('castSheet').hidden && canPlay()) caLoad(); });
+$('caSp').onclick = openSpotify;
+$('caYt').onclick = () => window.open($('ytLink').href, '_blank', 'noopener');
 $('prev').onclick = () => control('previous');
 $('next').onclick = () => control('next');
 $('pp').onclick = () => control('pp');
