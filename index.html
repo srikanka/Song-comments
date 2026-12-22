@@ -747,12 +747,13 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
 .tvs .tvv iframe,.tvs .tvv>div{position:absolute;inset:0;width:100%;height:100%;border:0}
 .tvs .tvc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5vmin;padding:6vmin max(6vmin,env(safe-area-inset-right)) 6vmin max(6vmin,env(safe-area-inset-left));background:radial-gradient(90% 90% at 25% 20%,color-mix(in oklab,var(--ac) 42%,transparent),transparent 70%),radial-gradient(90% 90% at 85% 90%,color-mix(in oklab,var(--ac2) 40%,transparent),transparent 70%),#0b0a0d;transition:opacity .6s}
 .tvs.tvon .tvc{opacity:0}
-.tvc img{flex:none;width:min(56vmin,40vw);aspect-ratio:1;object-fit:cover;border-radius:3vmin;box-shadow:0 2vmin 8vmin rgb(0 0 0/.55)}
-.tvc div{min-width:0;max-width:46vw}
+.tvp{flex:none;position:relative;width:min(62vmin,42vw);aspect-ratio:1;border-radius:3vmin;overflow:hidden;box-shadow:0 2vmin 8vmin rgb(0 0 0/.55)}
+.tvp img,.tvp video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tvp video{opacity:0;transition:opacity .8s}.tvp video.on{opacity:1}
+.tvc .tvt{min-width:0;max-width:46vw}
 .tvc b{display:block;font:800 7vmin/1.12 var(--disp);overflow-wrap:anywhere}
 .tvc span{display:block;font-size:4vmin;color:rgb(255 255 255/.75);margin-top:1.4vmin}
 .tvc p{margin:4vmin 0 0;font:700 5vmin/1.25 var(--disp);color:color-mix(in oklab,var(--ac) 55%,#fff);overflow-wrap:anywhere}.tvc p:empty{display:none}
-@media (orientation:portrait){.tvs .tvc{flex-direction:column;text-align:center}.tvc img{width:64vw}.tvc div{max-width:86vw}}
+@media (orientation:portrait){.tvs .tvc{flex-direction:column;text-align:center}.tvc .tvp{width:64vw}.tvc .tvt{max-width:86vw}}
 .tvb{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);padding:10px;border-radius:22px;background:rgb(10 9 12/.8);transition:opacity .3s}
 .tvb button{min-height:44px;min-width:44px;padding:0 14px}
 .tvb p{flex-basis:100%;margin:0;text-align:center;font-size:14.5px;color:rgb(255 255 255/.8)}
@@ -1135,7 +1136,7 @@ body[data-v=lyrics] #bgArt{scale:1.42}
 </section>
 
 <div class="tvs" id="tvs" hidden>
-  <div class="tvc"><img id="tvArt" alt=""><div><b id="tvSong"></b><span id="tvWho"></span><p id="tvLyr"></p></div></div>
+  <div class="tvc"><div class="tvp"><img id="tvArt" alt=""><video id="tvMov" muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video></div><div class="tvt"><b id="tvSong"></b><span id="tvWho"></span><p id="tvLyr"></p></div></div>
   <div class="tvv" id="tvv"></div>
   <div class="tvb" id="tvb"><p id="tvMsg"></p><button id="tvPrev">Previous</button><button id="tvPP">Pause</button><button id="tvNext">Next</button><button id="tvEarly" aria-label="Video is behind the song: move it forward">Video late</button><button id="tvLate" aria-label="Video is ahead of the song: move it back">Video early</button><button id="tvX" class="primary">Close</button></div>
 </div>
@@ -3081,14 +3082,14 @@ function tvApi() {
   });
 }
 async function tvSong() {
-  const s = cur, my = ++tv.tok; tv.sid = s?.id; tv.v = null; tv.bad = false; tv.hist = []; $('tvs').classList.remove('tvon');
+  const s = cur, my = ++tv.tok; tv.sid = s?.id; tv.v = null; tv.bad = false; tv.hist = []; $('tvs').classList.remove('tvon'); tvMovOff();
   if (tv.ready) tv.p.pauseVideo();
   $('tvSong').textContent = s?.name || ''; $('tvWho').textContent = s?.artist || ''; if (s?.art) $('tvArt').src = s.art; else $('tvArt').removeAttribute('src');
   if (!s) return;
   tvSay('Looking for the music video…');
   let v = null; try { v = await tvFind(s); } catch (e) { if (isQuota(e)) markQuota(); }
   if (my !== tv.tok || $('tvs').hidden) return;
-  if (!v) return tvSay('No music video for this song.');
+  if (!v) { tvMov(s, my); return tvSay('No music video for this song.'); }
   try { await tvApi(); } catch (e) { if (my === tv.tok) tvSay(e.message + '. Check your connection.'); return; }
   if (my !== tv.tok || $('tvs').hidden) return;
   tv.v = v; tvSay('');
@@ -3098,15 +3099,82 @@ async function tvSong() {
   tv.p = new YT.Player(el, { videoId: v, width: '100%', height: '100%', playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(at) },
     events: {
       onReady: () => { tv.ready = true; tv.p.mute(); if ($('tvs').hidden) tv.p.pauseVideo(); else if (tv.v && tv.v !== v) tv.p.loadVideoById({ videoId: tv.v, startSeconds: Math.max(0, tvPos()) }); else tv.p.playVideo(); },
-      onError: () => { tv.bad = true; $('tvs').classList.remove('tvon'); tvSay('This video can’t play outside YouTube.'); }
+      onError: () => { tv.bad = true; $('tvs').classList.remove('tvon'); tvSay('This video can’t play outside YouTube.'); if (cur && cur.id === tv.sid) tvMov(cur, tv.tok); }
     } });
 }
+/* A song without a video shows Apple Music's moving album cover, where the album has one. Kaj had moving covers taken off
+   the phone to save battery (Dec 19), so they are looked up and played only here, while the TV screen is open. */
+const MC_MAXW = 800, MC_MAXB = 2400000;
+async function mcText(u) { const r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return r.text(); }
+async function mcPage(u) { const r = await fetch('https://r.jina.ai/' + u, { headers: { 'X-Return-Format': 'html' } }); if (!r.ok) throw new Error(String(r.status)); return r.text(); }
+const mcNorm = x => String(x || '').toLowerCase().replace(/\s*[\(\[][^\)\]]*[\)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]/gu, '');
+const mcKey = s => mcNorm(s.anames?.[0] || s.artist) + '|' + mcNorm(s.album || s.name);
+async function mcJSON(u) { try { return JSON.parse(await mcText(u)); } catch { return null; } }
+// the Apple Music album: the song's own album when its name matches Spotify's, else the album by name, else any release of the song
+async function mcAlbum(s) {
+  const a = s.anames?.[0] || s.artist || '', na = mcNorm(a), al = mcNorm(s.album);
+  if (!na || !s.name) return null;
+  const byArtist = r => { const n = mcNorm(r.artistName); return n && (n.includes(na) || na.includes(n)); };
+  const j = await mcJSON('https://itunes.apple.com/search?media=music&entity=song&limit=15&term=' + encodeURIComponent(a + ' ' + s.name));
+  const rs = (j?.results || []).filter(r => r.collectionId && byArtist(r));
+  let hit = al && (rs.find(r => mcNorm(r.collectionName) === al) || rs.find(r => { const c = mcNorm(r.collectionName); return c && (c.startsWith(al) || al.startsWith(c)); }));
+  if (!hit && al) { const j2 = await mcJSON('https://itunes.apple.com/search?media=music&entity=album&limit=10&term=' + encodeURIComponent(a + ' ' + s.album)); hit = (j2?.results || []).find(r => r.collectionId && byArtist(r) && mcNorm(r.collectionName) === al); }
+  hit = hit || rs.find(r => mcNorm(r.trackName) === mcNorm(s.name));
+  if (!hit) return null;
+  const u = String(hit.collectionViewUrl || '').split('?')[0];
+  return /^https:\/\/music\.apple\.com\//.test(u) ? u : 'https://music.apple.com/us/album/' + hit.collectionId;
+}
+// the square motion cover's stream named in the album page
+function mcFromPage(h) {
+  h = String(h || '').replace(/\\u002F/gi, '/');
+  const m = h.match(/"motionDetailSquare"[\s\S]{0,3000}?"video"\s*:\s*"(https:\/\/[^"]+?\.m3u8)"/) || h.match(/"motionSquareVideo1x1"[\s\S]{0,3000}?"video"\s*:\s*"(https:\/\/[^"]+?\.m3u8)"/)
+    || h.match(/<amp-ambient-video[^>]*editorial-video--cover[^>]*src="(https:\/\/[^"]+?\.m3u8)"/);
+  return m ? m[1] : '';
+}
+// the stream lists qualities; each is one MP4 file played in byte ranges, so the file itself plays as is
+async function mcMp4(master) {
+  const L = (await mcText(master)).split('\n'), v = [];
+  for (let i = 0; i < L.length; i++) {
+    if (!L[i].startsWith('#EXT-X-STREAM-INF')) continue;
+    const l = L[i], c = (l.match(/CODECS="([^"]+)"/) || [])[1] || '', w = +((l.match(/RESOLUTION=(\d+)x/) || [])[1] || 0), b = +((l.match(/[,:]BANDWIDTH=(\d+)/) || [])[1] || 0), u = (L[i + 1] || '').trim();
+    if (/^avc1/.test(c) && w && u && u[0] !== '#') v.push({ w, b, u: new URL(u, master).href });
+  }
+  if (!v.length) return '';
+  const fit = v.filter(x => x.w <= MC_MAXW && x.b <= MC_MAXB), pick = (fit.length ? fit : v.slice().sort((x, y) => x.b - y.b).slice(0, 1)).sort((x, y) => y.w - x.w || y.b - x.b)[0];
+  const P = (await mcText(pick.u)).split('\n'), map = P.join('\n').match(/#EXT-X-MAP:URI="([^"]+)"/);
+  if (!map) return '';
+  const files = new Set(P.map(x => x.trim()).filter(x => x && x[0] !== '#'));
+  if (files.size !== 1 || !files.has(map[1])) return '';
+  return new URL(map[1], pick.u).href;
+}
+async function mcFind(s) {
+  const k = mcKey(s), all = LS.get('mcovMap', {}), c = all[k];
+  if (c && Date.now() - c.at < (c.u ? 60 : 14) * 864e5) return c.u;
+  let u = '';
+  try {
+    const al = await mcAlbum(s);
+    if (al) { const m3 = mcFromPage(await mcPage(al)); if (m3) u = await mcMp4(m3); }
+  } catch { return ''; } // a failed lookup is tried again next time
+  const m = LS.get('mcovMap', {}); m[k] = { u, at: Date.now() };
+  const ks = Object.keys(m); if (ks.length > 500) for (const x of ks.sort((p, q) => m[p].at - m[q].at).slice(0, ks.length - 400)) delete m[x];
+  LS.set('mcovMap', m);
+  return u;
+}
+function tvMovOff() { const m = $('tvMov'); m.classList.remove('on'); if (m.getAttribute('src')) { m.pause(); m.removeAttribute('src'); m.load(); } }
+async function tvMov(s, my) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const u = await mcFind(s).catch(() => ''); if (!u || my !== tv.tok || $('tvs').hidden) return;
+  const m = $('tvMov'); m.muted = true; m.src = u; if (pos.playing) m.play().catch(() => {});
+}
+$('tvMov').addEventListener('playing', () => $('tvMov').classList.add('on'));
+$('tvMov').addEventListener('error', tvMovOff);
 const tvPos = () => (pos.ms + (pos.playing ? Date.now() - pos.at : 0)) / 1000;
 function tvTick() {
   if ($('tvs').hidden || document.hidden) return;
   if (cur?.id !== tv.sid) { tvSong(); return; }
   $('tvPP').textContent = pos.playing ? 'Pause' : 'Play';
   const ly = lyrOn >= 0 && lyr?.lines[lyrOn]?.text || ''; if ($('tvLyr').textContent !== ly) $('tvLyr').textContent = ly;
+  const mv = $('tvMov'); if (mv.getAttribute('src') && mv.paused === !!pos.playing) { if (pos.playing) mv.play().catch(() => {}); else mv.pause(); }
   if (!tv.v || !tv.ready || tv.bad) return;
   const p = tv.p, st = p.getPlayerState(), d = p.getDuration(), exp = Math.max(0, tvPos() + tvOff()), now = Date.now();
   if (p.getVideoData?.()?.video_id && p.getVideoData().video_id !== tv.v) return;
@@ -3134,7 +3202,7 @@ function tvNudge(by) {
   tvSay('Video moved ' + (by > 0 ? 'forward' : 'back') + ' ' + Math.abs(by) + ' s. Remembered for this video.'); tvCtl(true);
 }
 $('caTv').onclick = () => { caClose(); $('tvs').hidden = false; tv.sid = null; tvCtl(true); clearInterval(tv.t); tv.t = setInterval(tvTick, 400); tvTick(); };
-$('tvX').onclick = e => { e.stopPropagation(); clearInterval(tv.t); tv.tok++; if (tv.ready) tv.p.pauseVideo(); $('tvs').hidden = true; };
+$('tvX').onclick = e => { e.stopPropagation(); clearInterval(tv.t); tv.tok++; tvMovOff(); if (tv.ready) tv.p.pauseVideo(); $('tvs').hidden = true; };
 $('tvs').onclick = e => { if (!e.target.closest('.tvb')) tvCtl(!$('tvs').classList.contains('ctl')); };
 $('tvb').onclick = () => tvCtl(true);
 $('tvPrev').onclick = () => control('previous'); $('tvNext').onclick = () => control('next'); $('tvPP').onclick = () => control('pp');
