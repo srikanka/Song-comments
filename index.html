@@ -612,6 +612,8 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 .dpc b{color:var(--hi);font-weight:700}.dpc[hidden]{display:none}
 .dpc .pcp{display:inline-block;max-width:100%}
 .dpc .pneg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(120 150 255/.28);color:#dfe6ff;font-weight:700;font-size:.9em;line-height:1.5;box-shadow:0 0 8px rgb(120 150 255/.35)}
+/* why the song is in today's Genres Mix (Kaj, Dec 22) */
+.dpc .pmix{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(180 120 255/.3);color:#eeddff;font-weight:700;font-size:.9em;line-height:1.5;box-shadow:0 0 8px rgb(180 120 255/.4)}
 .dpc .pskip{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 90 80/.3);color:#ffd7d2;font-weight:700;font-size:.9em;line-height:1.5}
 /* glow in the pill's colour, stronger for higher tiers; static, plus one short shimmer when it appears (no loop, Kaj's phone ran hot) */
 .dpc .ptop.pnew{box-shadow:0 0 8px rgb(90 200 140/.35)}.dpc .ptop.phot{box-shadow:0 0 10px rgb(255 140 60/.5)}.dpc .ptop.phit{box-shadow:0 0 12px rgb(255 70 110/.6),0 0 2px rgb(255 120 150/.8)}.dpc .ptop.pmega{box-shadow:0 0 16px rgb(255 190 60/.75),0 0 4px rgb(255 220 120/.9);text-shadow:0 0 6px rgb(255 255 255/.5)}
@@ -4137,12 +4139,13 @@ function pcShow(s) {
   const b = document.createElement('b');
   // Pills (Kaj, Dec 19): New under 10 plays; Hot = top 20%, Hit = top 10% (5% too), Massive Hit = top 1%.
   const pill = (c, txt) => { const t = document.createElement('span'); t.className = 'ptop ' + c; t.textContent = txt; el.append(t); };
-  const neg = () => { const t = document.createElement('span'); t.className = 'pneg'; t.textContent = 'Neglected'; el.append(t); }; // the Genres Mix's longest-unheard songs (Kaj, Dec 19); not "New" then
+  const mix = () => { const t = document.createElement('span'); t.className = 'pmix'; t.textContent = 'Mix: ' + e.mx.why; el.append(t); }; // why it's in the Genres Mix (Kaj, Dec 22)
+  const neg = () => { if (e.mx?.kind === 'o') return; const t = document.createElement('span'); t.className = 'pneg'; t.textContent = 'Neglected'; el.append(t); }; // the Genres Mix's longest-unheard songs (Kaj, Dec 19); not "New" then
   const part = txt => { const t = document.createElement('span'); t.className = 'pcp'; t.textContent = txt; el.append(' · ', t); }; // moves to the next line in one piece when the row is full (Kaj, Dec 22)
-  if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); if (e.ng) neg(); else pill('pnew', 'New'); }
-  else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = Math.max(tt, e.rate || 0); if (lv) pill(['', 'phot', 'phit', 'pmega'][lv], ['', 'Hot', 'Hit', 'Massive Hit'][lv]); } if (e.ng) neg(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
+  if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); if (e.ng) neg(); else pill('pnew', 'New'); if (e.mx) mix(); }
+  else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = Math.max(tt, e.rate || 0); if (lv) pill(['', 'phot', 'phit', 'pmega'][lv], ['', 'Hot', 'Hit', 'Massive Hit'][lv]); } if (e.ng) neg(); if (e.mx) mix(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
-  el.title = 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top?.genre ? ' It\'s #' + e.top.rank.toLocaleString() + ' most played of the ' + e.top.of.toLocaleString() + ' songs in GM · ' + e.top.genre + (e.top.pct ? ' (top ' + e.top.pct + '% tier)' : '') + '.' + (e.ovr ? ' Across all your songs: #' + e.ovr.rank.toLocaleString() + ' of ' + e.ovr.of.toLocaleString() + '.' : '') : e.top?.pct ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.rate && e.n >= 10 ? ' ' + (e.rate === 2 ? 'Hit' : 'Hot') + ' by how often you pick it yourself: ' + e.wk + ' plays a week (not counting Genres Mix or Review Mix).' : '') + (e.ng ? ' Neglected: ' + (e.ng.last ? 'not played since ' + new Date(e.ng.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'never played') + ', #' + e.ng.rank + ' most neglected in GM · ' + e.ng.genre + ' (the Genres Mix picks its neglected songs from the top ' + e.ng.of + ').' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
+  el.title = (e.mx ? e.mx.txt + ' ' : '') + 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top?.genre ? ' It\'s #' + e.top.rank.toLocaleString() + ' most played of the ' + e.top.of.toLocaleString() + ' songs in GM · ' + e.top.genre + (e.top.pct ? ' (top ' + e.top.pct + '% tier)' : '') + '.' + (e.ovr ? ' Across all your songs: #' + e.ovr.rank.toLocaleString() + ' of ' + e.ovr.of.toLocaleString() + '.' : '') : e.top?.pct ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.rate && e.n >= 10 ? ' ' + (e.rate === 2 ? 'Hit' : 'Hot') + ' by how often you pick it yourself: ' + e.wk + ' plays a week (not counting Genres Mix or Review Mix).' : '') + (e.ng && e.mx?.kind !== 'o' ? ' Neglected: ' + (e.ng.last ? 'not played since ' + new Date(e.ng.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'never played') + ', #' + e.ng.rank + ' most neglected in GM · ' + e.ng.genre + ' (the Genres Mix picks its neglected songs from the top ' + e.ng.of + ').' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
 }
 $('dPc')?.addEventListener('click', () => { const t = $('dPc').title; if (t) qToast(t, 5000); });
 /* ---------- One play log for both apps (Kaj, Dec 19): same count on the Mac and the phone, kept forever ----------
@@ -4224,6 +4227,29 @@ function psNeg(s, prev) {
   if (!x || prev > g.at * 1000) return null;
   return { rank: x[0], of: x[1], last: x[2] * 1000, genre: x[3] };
 }
+// Mix pill (Kaj, Dec 22): the log's "mx" = why the last Genres Mix build picked each song (build_mix.py save_mix_why).
+// One of: Just added (new song, few plays), Genre hit, All-time hit, Your weekly pick, No plays yet, Not heard in N days.
+// It replaces the Neglected pill when that's the reason. Shown until the next build, also after you've played the song.
+function psMix(s) {
+  const g = psData()?.mx, x = g?.s?.[s.id || s.uri.split(':').pop()];
+  if (!x) return null;
+  const [kind, genre, plays, last, added, hit, rank, of] = x, at = g.at * 1000;
+  const days = n => Math.max(1, Math.round((g.at - n) / 86400)), ds = n => n + (n === 1 ? ' day' : ' days');
+  const date = t => new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const pl = plays === 1 ? '1 play' : plays + ' plays';
+  let why, txt;
+  if (kind === 'n') { why = 'Just added'; txt = 'you added it on ' + date(added) + ' and it only had ' + pl; }
+  else if (kind === 'h') {
+    why = hit & 1 ? 'All-time hit' : hit & 2 ? 'Genre hit' : 'Your weekly pick';
+    const r = [];
+    if (hit & 1) r.push('it\'s in the top 1% of all your songs');
+    if (hit & 2) r.push('it\'s #' + rank + ' most played of the ' + of.toLocaleString() + ' songs in GM · ' + genre);
+    if (hit & 4) r.push('you choose it yourself at least once a week');
+    txt = r.join(', and ');
+  } else if (!last) { why = 'No plays yet'; txt = 'your play log had no plays of it'; }
+  else { why = 'Not heard in ' + ds(days(last)); txt = 'you hadn\'t heard it since ' + date(last) + ', one of the longest waits in GM · ' + genre; }
+  return { kind, why, txt: 'In the Genres Mix of ' + new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' (' + genre + ') because ' + txt + '.' };
+}
 // {n, first, prev, all, apple, top}: all = from the shared log (every device), else this device's own count.
 function pcGet(s) {
   if (!s?.uri) return null;
@@ -4244,7 +4270,7 @@ function pcGet(s) {
   let sk = e && e.length > 5 ? e[4] : 0, kn = e && e.length > 5 ? e[5] : 0;
   for (const x of stLog()) if (x.u === s.uri && x.sk != null && (x.t > cut || (x.h < 30000 && x.sk === 1))) { kn++; sk += x.sk; }
   const skip = kn >= 4 && sk >= 3 && sk / kn >= 0.5 ? { sk, kn } : null;
-  return { n, ng: psNeg(s, prev), first: e ? e[1] * 1000 : mine[0] || 0, prev, all: true, apple: ap ? ap.n : 0, top: psGenreTop(s, n) || psTop(n, d.dist), ovr: psTop(n, d.dist), skip, rate: e && e.length > 6 ? e[6] : 0, wk: e && e.length > 7 ? e[7] : 0 };
+  return { n, ng: psNeg(s, prev), mx: psMix(s), first: e ? e[1] * 1000 : mine[0] || 0, prev, all: true, apple: ap ? ap.n : 0, top: psGenreTop(s, n) || psTop(n, d.dist), ovr: psTop(n, d.dist), skip, rate: e && e.length > 6 ? e[6] : 0, wk: e && e.length > 7 ? e[7] : 0 };
 }
 function playFacts(s) {
   const e = pcGet(s);
