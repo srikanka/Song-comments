@@ -747,6 +747,10 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
 
 body:has(#castSheet:not([hidden])) .t3edge,body:has(#castSheet:not([hidden])) .top3.edge{display:none!important}
 #castSheet .card{margin-bottom:12px}
+#dCast{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#castSheet .cavol{display:flex;align-items:center;gap:12px;margin:12px 4px 0}#castSheet .cavol[hidden]{display:none}
+.cavol svg{flex:none;width:24px;height:24px;fill:none;stroke:var(--ink2);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#castSheet .cavol input{flex:1;min-width:0;min-height:36px;padding:0;border:0;background:none;accent-color:var(--ac)}
 #castSheet .sub{font-size:14.5px;color:var(--mute);margin:6px 0 0}
 .casl{list-style:none;padding:0!important;margin:0!important}
 .casl li+li{margin-top:8px}
@@ -1105,8 +1109,8 @@ body[data-v=lyrics] #bgArt{scale:1.42}
 
 <section class="sheet" id="castSheet" hidden>
   <div class="shead"><h2>Play on</h2><button id="caClose" class="primary">Done</button></div>
-  <div class="card"><ul class="casl" id="caList"></ul><p class="sub" id="caMsg" role="status"></p></div>
-  <div class="card"><h3>Google Cast</h3><p>If the TV isn’t listed above, open Spotify, tap its devices icon at the bottom and choose the TV. It then shows up here too.</p><button id="caSp">Open Spotify</button></div>
+  <div class="card"><ul class="casl" id="caList"></ul><label class="cavol" id="caVolW" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg><input type="range" id="caVol" min="0" max="100" step="2" aria-label="TV or speaker volume"></label><p class="sub" id="caMsg" role="status"></p></div>
+  <div class="card"><h3>Google Cast</h3><p>If the TV isn’t listed above, open Spotify, tap its devices icon at the bottom and choose the TV. Come back here and the player follows it. Next time it’s at the top of this list.</p><button id="caSp">Open Spotify</button></div>
   <div class="card"><h3>AirPlay</h3><p>iPhone only lets you start AirPlay outside this app. Swipe down from the top right corner, tap the AirPlay icon on the music tile and choose the TV or speaker. The buttons here keep working while it plays there.</p></div>
   <div class="card"><h3>Music video on the TV</h3><p>Opens the video in YouTube. Tap the Cast button there and choose the TV (it offers AirPlay as well).</p><button id="caYt">Open the video</button></div>
 </section>
@@ -1352,12 +1356,15 @@ async function sp(path, method = 'GET', body, retried) {
 
 /* ---------- now playing ---------- */
 // The TV or speaker Spotify is playing on, or null while it plays on this device (Kaj, Dec 22).
-let cast = null;
+let cast = null, caWait = false;
 const CAST_TYPES = /^(tv|speaker|castvideo|castaudio|avr|stb|audiodongle|gameconsole)$/i;
 function castSeen(d, picked) {
   const on = d && d.id && (CAST_TYPES.test(d.type || '') || picked || (cast && cast.id === d.id)) && !/^computer$/i.test(d.type || '');
   const was = cast; cast = on ? { id: d.id, name: d.name || 'another device', type: d.type } : null;
+  if (cast && CAST_TYPES.test(cast.type || '') && (cast.id !== LS.get('castLast', null)?.id || cast.name !== LS.get('castLast', null)?.name)) LS.set('castLast', cast);
   if (was?.id === cast?.id) return;
+  // back from picking the TV in the Spotify app: nothing left to do on the page
+  if (cast && caWait) { caWait = false; caClose(); qToast('Playing on ' + cast.name); }
   const b = $('dCast'); b.setAttribute('aria-pressed', String(!!cast));
   b.ariaLabel = b.title = cast ? 'Playing on ' + cast.name + ', tap to change' : 'Play on a TV or speaker';
   if (/^(On .*)?$/.test($('dSt').textContent)) $('dSt').textContent = cast ? 'On ' + cast.name : '';
@@ -2940,17 +2947,24 @@ $('dRep').onclick = async () => {
 /* ---------- play on a TV or speaker (Kaj, Dec 22): Spotify Connect moves the song to any device Spotify lists ----------
    Spotify's Web API only lists devices that are awake in Spotify. A Cast TV shows once it has been picked in the Spotify
    app, and AirPlay devices never do, so the page also says how to reach those. */
-let caT = null, caTok = 0, caDevs = null;
+let caT = null, caTok = 0, caDevs = null, caDrag = 0;
+const caSame = (a, b) => !!a && !!b && ((a.id && a.id === b.id) || (a.name === b.name && a.type === b.type)); // Spotify can give a device a new id
+function caClose() { caTok++; clearTimeout(caT); caWait = false; $('castSheet').hidden = true; }
 const caIcon = t => /tv|video|stb|console/i.test(t) ? '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>'
   : /phone|tablet/i.test(t) ? '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>'
   : /computer/i.test(t) ? '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 19h19"/>'
   : '<rect x="6" y="3" width="12" height="18" rx="2.5"/><circle cx="12" cy="14.5" r="3"/><path d="M12 7h.01"/>';
 function caRender(busyId) {
-  $('caList').replaceChildren(...(caDevs || []).map(d => {
+  // the TV used last comes first, even while Spotify can't see it yet: picking it keeps trying while it wakes up
+  const last = LS.get('castLast', null), rows = [...(caDevs || [])];
+  if (last) { const i = rows.findIndex(d => caSame(d, last)); rows.unshift(i >= 0 ? rows.splice(i, 1)[0] : { ...last, asleep: true }); }
+  const on = rows.find(d => d.is_active && d.supports_volume && CAST_TYPES.test(d.type || ''));
+  $('caVolW').hidden = !on; if (on && Date.now() - caDrag > 4000) $('caVol').value = on.volume_percent ?? 50;
+  $('caList').replaceChildren(...rows.map(d => {
     const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('span'), m = document.createElement('small');
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + caIcon(d.type || '') + '</svg>';
     n.textContent = d.name || 'Unnamed device';
-    m.textContent = busyId === d.id ? 'Connecting…' : d.is_active ? 'Playing here' : d.is_restricted || !d.id ? 'Spotify app only' : '';
+    m.textContent = busyId === d.id ? 'Connecting…' : d.is_active ? 'Playing here' : d.is_restricted || !d.id ? 'Spotify app only' : d.asleep ? 'Last used' : '';
     b.setAttribute('aria-current', String(!!d.is_active)); b.disabled = !!busyId || d.is_active || d.is_restricted || !d.id;
     b.onclick = () => caGo(d); b.append(n, m); li.append(b); return li;
   }));
@@ -2962,32 +2976,57 @@ async function caLoad() {
     const j = await sp('me/player/devices'); if (my !== caTok) return;
     caDevs = j?.devices || []; caRender();
     const act = caDevs.find(d => d.is_active); if (act) castSeen(act);
-    $('caMsg').textContent = caDevs.length ? 'Not seeing the TV? Open Spotify on it, and it shows up here in a few seconds.' : 'Spotify doesn’t see any device yet. Open Spotify on the TV, and it shows up here in a few seconds.';
+    $('caMsg').textContent = caDevs.length ? (LS.get('castLast', null) ? 'Tip: press and hold the TV button to go straight to ' + LS.get('castLast').name + '.' : 'Not seeing the TV? Open Spotify on it, and it shows up here in a few seconds.') : 'Spotify doesn’t see any device yet. Open Spotify on the TV, and it shows up here in a few seconds.';
   } catch (e) { if (my !== caTok) return; $('caMsg').textContent = e.message; if (!e.code || e.code !== 'net') return; }
   caT = setTimeout(caLoad, 8000);
 }
 async function caGo(d) {
-  clearTimeout(caT); const my = ++caTok; caRender(d.id); $('caMsg').textContent = '';
+  clearTimeout(caT); caWait = false; const my = ++caTok, nm = d.name || 'That device'; caRender(d.id);
+  $('caMsg').textContent = ''; if ($('castSheet').hidden) qToast('Connecting to ' + nm + '…');
   try {
-    await sp('me/player', 'PUT', { device_ids: [d.id], play: true });
+    for (let n = 1; ; n++) {
+      try { await sp('me/player', 'PUT', { device_ids: [d.id], play: true }); break; }
+      catch (e) {
+        if (n > 3 || !/404/.test(e.message)) throw e;
+        $('caMsg').textContent = 'Waiting for ' + nm + ' to wake up…';
+        await sleep(2500); if (my !== caTok) return;
+        const j = await sp('me/player/devices').catch(() => null); if (my !== caTok) return;
+        if (j?.devices) { caDevs = j.devices; const f = caDevs.find(x => caSame(x, d) && x.id); if (f) d = f; caRender(d.id); }
+      }
+    }
     castSeen(d);
-    if (my === caTok) { $('castSheet').hidden = true; qToast('Playing on ' + (d.name || 'the other device')); }
+    if (my === caTok) { caClose(); qToast('Playing on ' + nm); }
     amsg(''); setTimeout(poll, 1500);
   } catch (e) {
     if (my !== caTok) return;
-    caRender();
-    $('caMsg').textContent = /404/.test(e.message) ? (d.name || 'That device') + ' isn’t answering. Open Spotify on it and try again.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Moving the music needs Premium.' : e.message;
+    $('castSheet').hidden = false; caRender();
+    $('caMsg').textContent = /404/.test(e.message) ? nm + ' isn’t answering. Turn it on, open Spotify on it and try again.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Moving the music needs Premium.' : e.message;
     caT = setTimeout(caLoad, 8000);
   }
 }
+$('caVol').oninput = () => { caDrag = Date.now(); };
+$('caVol').onchange = async () => {
+  caDrag = Date.now(); const v = $('caVol').value;
+  try { await sp('me/player/volume?volume_percent=' + v, 'PUT'); }
+  catch (e) { $('caMsg').textContent = e.code === 'forbidden' ? 'This device doesn’t let Spotify change its volume.' : e.message; }
+};
+// Press and hold the button: straight to the TV used last, without opening the page.
+let caHoldT = null, caHeld = false;
+$('dCast').addEventListener('pointerdown', () => {
+  caHeld = false; clearTimeout(caHoldT);
+  caHoldT = setTimeout(() => { const l = LS.get('castLast', null); if (!l || cast || !canPlay()) return; caHeld = true; navigator.vibrate?.(15); caGo(l); }, 550);
+});
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('dCast').addEventListener(ev, () => clearTimeout(caHoldT));
+$('dCast').addEventListener('contextmenu', e => e.preventDefault());
 $('dCast').onclick = () => {
+  if (caHeld) { caHeld = false; return; }
   $('castSheet').hidden = false; caDevs = null; caRender();
   if (!canPlay()) { $('caMsg').textContent = 'To move the music from here, tap Settings › Connect again once (it needs one more Spotify permission).'; return; }
   $('caMsg').textContent = 'Looking for devices…'; caLoad();
 };
-$('caClose').onclick = () => { caTok++; clearTimeout(caT); $('castSheet').hidden = true; };
+$('caClose').onclick = caClose;
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('castSheet').hidden && canPlay()) caLoad(); });
-$('caSp').onclick = openSpotify;
+$('caSp').onclick = () => { caWait = true; openSpotify(); };
 $('caYt').onclick = () => window.open($('ytLink').href, '_blank', 'noopener');
 $('prev').onclick = () => control('previous');
 $('next').onclick = () => control('next');
