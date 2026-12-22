@@ -2,6 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// This app never makes a sound of its own. Saying so first keeps iPhone from pausing Spotify when the app or a silent video opens (Kaj, Dec 22).
+try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Song Comments</title>
 <meta name="description" content="YouTube comments for whatever is playing on Spotify, on your phone.">
@@ -1150,7 +1154,7 @@ body[data-v=lyrics] #bgArt{scale:1.42}
 </section>
 
 <div class="tvs" id="tvs" hidden>
-  <div class="tvc"><div class="tvp"><img id="tvArt" alt=""><video id="tvMov" muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video></div><div class="tvt"><b id="tvSong"></b><span id="tvWho"></span><p id="tvLyr"></p></div></div>
+  <div class="tvc"><div class="tvp"><img id="tvArt" alt=""></div><div class="tvt"><b id="tvSong"></b><span id="tvWho"></span><p id="tvLyr"></p></div></div>
   <div class="tvv" id="tvv"></div>
   <div class="tvly" id="tvLy" hidden><b></b><span></span></div>
   <div class="tvcm" id="tvCm" aria-hidden="true"></div>
@@ -1414,13 +1418,33 @@ function castSeen(d, picked) {
 function status(text, on) { $('stat').textContent = text; $('dot').classList.toggle('on', !!on); $('dSt').textContent = /^(Playing on Spotify|Paused)$/.test(text) ? (cast ? 'On ' + cast.name : '') : text; }
 let pollT = null, pollBusy = false;
 function schedule(ms) { clearTimeout(pollT); pollT = setTimeout(poll, ms); }
+/* If Spotify still stops within a few seconds of the app or a silent video opening, and nobody pressed pause, the phone cut it off:
+   it's started again once. If a video does it twice, the TV screen keeps to covers until the app is reopened. */
+const snd = { at: 0, why: '', was: false, tried: false, cuts: 0, userAt: 0 };
+function sndMark(why) {
+  if (why === 'video' && snd.why === 'open' && Date.now() - snd.at < 2000) return;
+  Object.assign(snd, { at: Date.now(), why, was: pos.playing && why === 'video', tried: false });
+  for (const ms of [1500, 4000, 7500]) setTimeout(() => { if (!document.hidden && auth) poll(); }, ms);
+}
+function sndCheck(j) {
+  const now = Date.now(); if (!snd.at || now - snd.at > 12000 || !j?.item) return;
+  if (j.is_playing) { snd.was = true; return; }
+  // Spotify's timestamp is when it last changed, so a song paused before the app opened, or well after, is left alone
+  if (j.timestamp > snd.at + 6000) return;
+  if (snd.tried || snd.userAt > snd.at || !(snd.was || j.timestamp > snd.at - 500) || !/^smartphone$/i.test(j.device?.type || '') || !canPlay()) return;
+  if (j.item.duration_ms - (j.progress_ms || 0) < 1500) return;
+  snd.tried = true; const why = snd.why;
+  if (why === 'video' && ++snd.cuts >= 2) tvNoVid();
+  sp('me/player/play', 'PUT').then(() => { qToast(why === 'video' ? 'The video stopped Spotify, so it was started again' : 'Spotify stopped when the app opened, so it was started again', 5000); setTimeout(poll, 1200); })
+    .catch(() => amsg('The phone stopped Spotify when ' + (why === 'video' ? 'the video' : 'this app') + ' opened. Press play to carry on.'));
+}
 async function poll() {
   if (pollBusy) return; pollBusy = true;
   let next = 5000;
   try {
     const j = await sp('me/player?additional_types=episode'); // same as currently-playing plus repeat_state
     if (j && j.repeat_state && !repBusy) setRep(j.repeat_state === 'track');
-    castSeen(j?.device);
+    castSeen(j?.device); sndCheck(j);
     if (!j || !j.item) {
       pos.playing = false;
       status(j ? 'Nothing playing' : 'Nothing is playing on Spotify right now.');
@@ -1440,7 +1464,8 @@ async function poll() {
   pollBusy = false;
   if (!document.hidden) schedule(next);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) poll(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) { sndMark('open'); poll(); } });
+if (!document.hidden) sndMark('open');
 // Drag either progress bar to move through the song; Spotify is told where to jump when the finger lifts.
 let seekDrag = null;
 function seekShow(f) { const w = f * 100 + '%', ms = f * pos.dur; $('bar').style.width = w; $('dBar').style.width = w; $('tNow').textContent = fmtT(ms); $('dTime').textContent = fmtT(ms) + ' / ' + fmtT(pos.dur); }
@@ -2955,6 +2980,7 @@ for (const id of ['acts', 'app']) new MutationObserver(dockUpdate).observe($(id)
 const dockObs = new IntersectionObserver(es => { for (const e of es) topSeen = e.intersectionRatio >= 0.99; dockUpdate(); }, { threshold: [0, 0.99, 1] });
 dockObs.observe($('who'));
 async function control(what) {
+  snd.userAt = Date.now();
   if (!canPlay()) { amsg('To skip and pause from here, tap Settings › Connect again once (it needs one more Spotify permission).'); return; }
   const b = $({ pp: 'pp', next: 'next', previous: 'prev' }[what]); b.disabled = true;
   try {
@@ -3153,7 +3179,7 @@ async function tvFind(s) {
    already known, and for a new one song.link is asked (free) in the last 45 seconds. */
 async function tvAhead() {
   const q = qItems.find(x => x?.uri && x.uri !== cur?.uri);
-  if (!cur || !pos.playing || !cfg.apiKey || !/^spotify:track:/.test(q?.uri || '') || songNow() < 8000 || Date.now() - (tv.nxAt || 0) < 3000) return;
+  if (tv.noVid || !cur || !pos.playing || !cfg.apiKey || !/^spotify:track:/.test(q?.uri || '') || songNow() < 8000 || Date.now() - (tv.nxAt || 0) < 3000) return;
   tv.nxAt = Date.now();
   if (tv.nx?.uri !== q.uri) tv.nx = { uri: q.uri, v: undefined, asked: false };
   const nx = tv.nx, s = { id: q.id || q.uri.split(':')[2], uri: q.uri, name: q.name || '', artist: (q.artists || []).map(a => a.name).filter(Boolean).join(', ') };
@@ -3182,11 +3208,12 @@ function tvMk(v, at, next) {
   w.p = new YT.Player(el, { videoId: v, width: '100%', height: '100%', playerVars: { autoplay: next ? 0 : 1, mute: 1, controls: 0, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(at) },
     events: {
       onReady: () => {
+        if (tv.noVid) return;
         w.ready = true; w.p.mute(); if (w !== tv.w) return;
-        tv.ready = true;
+        tv.ready = true; if (!$('tvs').hidden) sndMark('video');
         if ($('tvs').hidden) w.p.pauseVideo(); else if (tv.v && tv.v !== w.v) { w.v = tv.v; w.p.loadVideoById({ videoId: tv.v, startSeconds: Math.max(0, tvPos()) }); } else w.p.playVideo();
       },
-      onError: () => { w.bad = true; if (w !== tv.w) return; tv.bad = true; $('tvs').classList.remove('tvon'); tvSay('This video can’t play outside YouTube.'); if (cur && cur.id === tv.sid) tvMov(cur, tv.tok); }
+      onError: () => { if (tv.noVid) return; w.bad = true; if (w !== tv.w) return; tv.bad = true; $('tvs').classList.remove('tvon'); tvSay('This video can’t play outside YouTube.'); if (cur && cur.id === tv.sid) tvMov(cur, tv.tok); }
     } });
   return w;
 }
@@ -3197,11 +3224,12 @@ async function tvSong(again) {
   if (nx && z?.ready && !z.bad && z.v === nx) { // waiting in the other player: swap the two
     const old = tv.w; tv.w = z; tv.z = old; tv.p = z.p; tv.ready = true; tv.v = nx; tv.seekAt = Date.now(); tvSay('');
     if (old?.ready) { old.p.pauseVideo(); old.v = ''; }
-    const at = tvPos() + tvOff(); z.p.mute(); z.p.setPlaybackRate(1); if (at > 0.7) z.p.seekTo(at, true); z.p.playVideo();
+    const at = tvPos() + tvOff(); z.p.mute(); z.p.setPlaybackRate(1); if (at > 0.7) z.p.seekTo(at, true); sndMark('video'); z.p.playVideo();
     return;
   }
   $('tvs').classList.remove('tvon'); if (tv.ready) tv.p.pauseVideo();
   if (!s) return;
+  if (tv.noVid) return tvSay('Videos stop Spotify on this phone, so covers are shown instead.');
   tvSay('Looking for the music video…'); tv.look = true;
   let v = nx; if (!v) try { v = await tvFind(s); } catch (e) { if (isQuota(e)) markQuota(); }
   if (my !== tv.tok || $('tvs').hidden) return;
@@ -3211,7 +3239,7 @@ async function tvSong(again) {
   if (my !== tv.tok || $('tvs').hidden) return;
   tv.v = v; tvSay('');
   const at = Math.max(0, tvPos());
-  if (tv.w) { if (tv.ready) { tv.w.v = v; tv.p.mute(); tv.p.loadVideoById({ videoId: v, startSeconds: at }); } return; }
+  if (tv.w) { if (tv.ready) { tv.w.v = v; sndMark('video'); tv.p.mute(); tv.p.loadVideoById({ videoId: v, startSeconds: at }); } return; }
   tv.w = tvMk(v, at, false); tv.p = tv.w.p;
 }
 /* Over the video (Kaj, Dec 22): the line being sung, and the top comments as bubbles. Both use only what the app has loaded already. */
@@ -3259,7 +3287,7 @@ $('tvWrong').onclick = () => {
   tvWr = { id, sid: cur.id, t: setTimeout(tvWrEnd, 12000) }; $('tvWrong').textContent = 'Undo wrong video';
   tvSong(true);
 };
-function tvLoad(id) { tv.tok++; tv.v = id; tv.bad = false; tv.hist = []; tvMovOff(); tvSay(''); if (tv.ready) { tv.w.v = id; tv.p.mute(); tv.p.loadVideoById({ videoId: id, startSeconds: Math.max(0, tvPos()) }); } }
+function tvLoad(id) { tv.tok++; tv.v = id; tv.bad = false; tv.hist = []; tvMovOff(); tvSay(''); if (tv.ready) { tv.w.v = id; sndMark('video'); tv.p.mute(); tv.p.loadVideoById({ videoId: id, startSeconds: Math.max(0, tvPos()) }); } }
 /* A song without a video shows Apple Music's moving album cover, where the album has one. Kaj had moving covers taken off
    the phone to save battery (Dec 19), so they are looked up and played only here, while the TV screen is open. */
 const MC_MAXW = 800, MC_MAXB = 2400000;
@@ -3318,14 +3346,22 @@ async function mcFind(s) {
   LS.set('mcovMap', m);
   return u;
 }
-function tvMovOff() { const m = $('tvMov'); m.classList.remove('on'); if (m.getAttribute('src')) { m.pause(); m.removeAttribute('src'); m.load(); } }
+// made only when a cover plays and removed after, so there's no media on the page the rest of the time
+function tvMovOff() { const m = $('tvMov'); if (!m) return; m.pause(); m.removeAttribute('src'); m.load(); m.remove(); }
 async function tvMov(s, my) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const u = await mcFind(s).catch(() => ''); if (!u || my !== tv.tok || $('tvs').hidden) return;
-  const m = $('tvMov'); m.muted = true; m.src = u; if (pos.playing) m.play().catch(() => {});
+  tvMovOff(); const m = document.createElement('video'); m.id = 'tvMov';
+  m.muted = m.defaultMuted = m.loop = m.playsInline = true; m.preload = 'auto'; m.disablePictureInPicture = m.disableRemotePlayback = true;
+  for (const a of ['muted', 'playsinline']) m.setAttribute(a, ''); m.setAttribute('aria-hidden', 'true');
+  m.addEventListener('playing', () => m.classList.add('on')); m.addEventListener('error', () => { if ($('tvMov') === m) tvMovOff(); });
+  $('tvArt').after(m); m.src = u; sndMark('video'); if (pos.playing) m.play().catch(() => {});
 }
-$('tvMov').addEventListener('playing', () => $('tvMov').classList.add('on'));
-$('tvMov').addEventListener('error', tvMovOff);
+function tvNoVid() {
+  tv.noVid = true; tv.tok++; tvMovOff(); for (const w of [tv.w, tv.z]) { try { w?.p.destroy(); } catch {} w?.box.remove(); }
+  Object.assign(tv, { p: null, ready: false, w: null, z: null, v: null, look: false }); $('tvs').classList.remove('tvon');
+  tvSay('Videos stop Spotify on this phone, so covers are shown instead.');
+}
 const tvPos = () => (pos.ms + (pos.playing ? Date.now() - pos.at : 0)) / 1000;
 function tvTick() {
   if ($('tvs').hidden || document.hidden) return;
@@ -3333,13 +3369,15 @@ function tvTick() {
   sbFor(tv.v); sbFor(tv.nx?.v); tvOver(); tvAhead().catch(() => {}); $('tvWrong').disabled = !tv.v && !tvWr;
   $('tvPP').textContent = pos.playing ? 'Pause' : 'Play';
   const ly = lyrOn >= 0 && lyr?.lines[lyrOn]?.text || ''; if ($('tvLyr').textContent !== ly) $('tvLyr').textContent = ly;
-  const mv = $('tvMov'); if (mv.getAttribute('src') && mv.paused === !!pos.playing) { if (pos.playing) mv.play().catch(() => {}); else mv.pause(); }
+  // a video that starts again after a pause can cut Spotify off too: watched for once per pause
+  if (!pos.playing) tv.kick = false; const kick = () => { if (!tv.kick) { tv.kick = true; sndMark('video'); } };
+  const mv = $('tvMov'); if (mv && mv.paused === !!pos.playing) { if (pos.playing) kick(), mv.play().catch(() => {}); else mv.pause(); }
   if (!tv.v || !tv.ready || tv.bad) return;
   const p = tv.p, st = p.getPlayerState(), d = p.getDuration(), exp = Math.max(0, tvPos() + tvOff()), now = Date.now();
   if (p.getVideoData?.()?.video_id && p.getVideoData().video_id !== tv.v) return;
   if (d && exp >= d - 0.5) { if (st === 1) p.pauseVideo(); $('tvs').classList.remove('tvon'); return; } // the video is shorter than the song
   if (!pos.playing) { if (st === 1) p.pauseVideo(); return; }
-  if (st !== 1) { if (st !== 3) p.playVideo(); return; }
+  if (st !== 1) { if (st !== 3) { kick(); p.playVideo(); } return; }
   $('tvs').classList.add('tvon'); if (!tv.w.box.classList.contains('on')) { tv.z?.box.classList.remove('on'); tv.w.box.classList.add('on'); }
   const diff = p.getCurrentTime() - exp;
   if (Math.abs(diff) > 1.5) { if (now - tv.seekAt > 2500) { tv.seekAt = now; tv.hist = []; p.setPlaybackRate(1); p.seekTo(exp, true); } return; }
