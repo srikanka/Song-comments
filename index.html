@@ -3064,15 +3064,22 @@ const tvOff = () => {
   const o = LS.get('tvOff', {})[tv.v]; if (o != null) return o;
   const d = (tv.p.getDuration?.() || 0) - pos.dur / 1000; return d > 4 ? d : 0; // a longer video usually has its extra part before the song
 };
+// how long a "no music video" answer holds: 3 days for a song under 3 months old, 2 weeks under a year, else 2 months (30 days if the date isn't known)
+function mvEvery(s) {
+  const age = (Date.now() - Date.parse(s.released || '')) / 864e5;
+  return (Number.isFinite(age) ? (age < 90 ? 3 : age < 365 ? 14 : 60) : 30) * 864e5;
+}
 async function tvFind(s) {
   for (let i = 0; i < 16 && !cacheOf(s); i++) { await sleep(500); if (tv.sid !== s.id) return null; }
   const c = cacheOf(s); if (!c) return null;
   const pick = l => { const a = (l || []).filter(x => isMV(x, s)); return (a.find(x => x.id === c.pick) || a.find(x => MVRE.test(x.t)) || a[0])?.id || null; };
   const have = pick(c.cands) || c.mv; if (have) return have;
-  if (c.mvAt && Date.now() - c.mvAt < 30 * 864e5) return null; // looked before, there was none
-  if (!cfg.apiKey || searchesToday() >= 70 || altMode()) return null;
+  // Looked before and there was none: a video may have come out since, so it looks again, sooner for newer songs (like the Mac, Kaj, Dec 22).
+  if (c.mvAt && Date.now() - c.mvAt < mvEvery(s)) return null;
+  if (c.manual) return null; // the video was picked by hand
+  if (!cfg.apiKey || searchesToday() >= (c.mvAt ? 50 : 70) || altMode()) return null;
   const its = items(await yt('search', { part: 'snippet', type: 'video', maxResults: '10', q: (coreTitle(s.name) || s.name) + ' ' + s.artist.split(',')[0] + ' official video' }));
-  c.mv = pick(rank(its, s.name, s.artist)); c.mvAt = Date.now(); saveCache(); return c.mv;
+  c.mv = pick(rank(its.filter(x => artistLinked(x, s.artist)), s.name, s.artist)); c.mvAt = Date.now(); saveCache(); return c.mv;
 }
 function tvApi() {
   if (window.YT?.Player) return Promise.resolve();
