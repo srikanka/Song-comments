@@ -2749,17 +2749,17 @@ async function checkDis(uri) {
   const my = ++inTok;
   if (cur?.uri === uri) { $('inList').hidden = false; $('inList').textContent = 'Checking your playlists…'; }
   const list = (await playlists(1800000)).filter(p => p.name === 'Disliked' || !MIXES.test(p.name));
-  const has = {}, queue = list.slice();
-  const worker = async () => { while (queue.length) { const p = queue.shift(); try { has[p.id] = (await itemsOf(p)).includes(uri); } catch {} } };
+  const has = {}, unread = [], queue = list.slice();
+  const worker = async () => { while (queue.length) { const p = queue.shift(); try { has[p.id] = (await itemsOf(p)).includes(uri); } catch { unread.push(p.name); } } };
   await Promise.all([worker(), worker(), worker()]);
   if (my !== inTok || cur?.uri !== uri) return;
   const dis = list.find(p => p.name === 'Disliked');
   setDis(!!dis && !!has[dis.id]);
-  showIn(list.filter(p => has[p.id] && p.name !== 'Disliked').map(p => p.name));
+  showIn(list.filter(p => has[p.id] && p.name !== 'Disliked').map(p => p.name), plDoubt(unread));
 }
-function showIn(names) {
+function showIn(names, doubt) {
   const el = $('inList'); el.textContent = ''; el.hidden = false;
-  const h = document.createElement('span'); h.textContent = names.length ? 'In ' : 'Not in any of your playlists'; el.append(h);
+  const h = document.createElement('span'); h.textContent = names.length ? 'In ' : doubt || 'Not in any of your playlists'; el.append(h);
   for (const n of names.sort((a, b) => a.startsWith('GM · ') === b.startsWith('GM · ') ? a.localeCompare(b) : a.startsWith('GM · ') ? -1 : 1)) { const c = document.createElement('b'); c.textContent = n; el.append(c); }
 }
 const refreshIn = () => { if (cur?.uri && canEdit()) checkDis(cur.uri).catch(() => {}); };
@@ -2927,11 +2927,34 @@ const saveIdx = () => { clearTimeout(idxT); idxT = setTimeout(() => { idxT = nul
 addEventListener('pagehide', () => { if (idxT) { clearTimeout(idxT); LS.set('idx', idx); } });
 let plMem = null;
 let plDiag = '';
+// The hourly Genres Mix job shares its copy of the GM playlists in the play log ("pl": id -> {n name, s snapshot, at, t
+// track ids}). It's used when it's newer than this app's own copy, so a playlist made or filled while Spotify refuses
+// playlist reads still shows (Kaj, Dec 22: GM · Alternative songs said "Not in any of your playlists").
+const jobPl = () => { try { return psData()?.pl || {}; } catch { return {}; } };
+function jobLists() { // GM playlists newer than the saved list
+  if (!plMem?.list?.length) return;
+  for (const [id, x] of Object.entries(jobPl())) if (x.at * 1000 > plMem.at && !plMem.list.some(p => p.id === id)) plMem.list.push({ id, name: x.n, snap: x.s });
+}
+function jobCopy(p) {
+  const x = jobPl()[p.id], c = idx[p.id]; if (!x?.t) return;
+  const at = x.at * 1000, newer = at > (plMem?.at || 0);
+  if (c && (at <= Math.max(c.at || 0, c.ed || 0) || (c.snap === p.snap && !newer))) return;
+  if (newer) p.snap = x.s;
+  idx[p.id] = { snap: x.s, uris: x.t.map(t => 'spotify:track:' + t), at }; saveIdx();
+}
+// Said instead of "Not in any of your playlists" when that isn't certain: some playlists couldn't be read, or Spotify
+// hasn't given the list of playlists for over 3 hours. Empty when everything was checked.
+function plDoubt(unread) {
+  const old = plMem?.at && Date.now() - plMem.at > 3 * 3600e3;
+  if (!unread.length && !old) return '';
+  return 'Can’t check: Spotify isn’t letting the app read ' + (old || unread.length > 3 ? 'all your playlists' : unread.join(', ')) + ' right now.' + (old ? ' Last full check: ' + new Date(plMem.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '');
+}
 async function playlists(maxAge = 0) {
   if (!plMem) { const saved = LS.get('plList', null), at = LS.get('plAt', 0); if (saved?.length && at) plMem = { at, list: saved }; } // survives closing the app
+  jobLists();
   if (plMem && Date.now() - plMem.at < maxAge && plMem.list.length) return plMem.list;
   try { return await fetchPlaylists(); }
-  catch (e) { const saved = LS.get('plList', null); if (saved?.length) { plMem = plMem || { at: Date.now() - maxAge + 60000, list: saved }; return saved; } throw e; }
+  catch (e) { if (plMem?.list?.length) return plMem.list; const saved = LS.get('plList', null); if (saved?.length) { plMem = plMem || { at: Date.now() - maxAge + 60000, list: saved }; return saved; } throw e; }
 }
 async function fetchPlaylists() {
   const raw = [];
@@ -2979,10 +3002,11 @@ async function readItems(p) {
 }
 // The songs as they will be once the saved changes below are sent.
 async function itemsOf(p) {
+  jobCopy(p);
   const c = idx[p.id];
   if (c && (c.snap === p.snap || (!plForce && c.at && Date.now() - c.at < STALE_OK))) return withQ(p.id, c.uris);
   try { return withQ(p.id, await readItems(p)); }
-  catch (e) { if (c && e.code === 'slow') return withQ(p.id, c.uris); throw e; } // while Spotify is limiting, use the last copy
+  catch (e) { if (c && keepable(e)) return withQ(p.id, c.uris); throw e; } // while Spotify is limiting or unreachable, use the last copy
 }
 /* Playlist changes Spotify doesn't take are kept and sent later (Kaj, Dec 15). A change is kept only when
    - Spotify refused it (a 429 "too many requests", with or without "quota used up"), or Spotify's last refusal
@@ -3021,7 +3045,7 @@ function qTake(id, uri, op) {
 async function sendPl(p, uri, op) {
   const r = op === '+' ? await sp('playlists/' + p.id + '/items', 'POST', { uris: [uri] }) : await sp('playlists/' + p.id + '/items', 'DELETE', { items: [{ uri }] });
   const c = idx[p.id];
-  if (c) { const fresh = c.snap === p.snap; c.uris = c.uris.filter(u => u !== uri); if (op === '+') c.uris.push(uri); if (r?.snapshot_id) { p.snap = r.snapshot_id; if (fresh) c.snap = p.snap; } saveIdx(); }
+  if (c) { const fresh = c.snap === p.snap; c.uris = c.uris.filter(u => u !== uri); if (op === '+') c.uris.push(uri); c.ed = Date.now(); if (r?.snapshot_id) { p.snap = r.snapshot_id; if (fresh) c.snap = p.snap; } saveIdx(); }
 }
 // 'sent', 'saved' (kept to send later) or 'undone' (it cancelled a kept change); throws on any other refusal.
 async function plChange(p, uri, op) {
@@ -3088,9 +3112,9 @@ async function renderPls() {
     cb.onchange = () => { mark(r); addBtn(); };
     lab.append(cb, n, t); li.append(lab); ul.append(li);
   }
-  const inNames = [];
+  const inNames = [], unread = [];
   let done = 0;
-  const showIn = () => { $('plIn').textContent = done < show.length ? 'Checking your playlists… ' + done + ' of ' + show.length : inNames.length ? 'Already in: ' + inNames.join(', ') + '. Untick to remove.' : 'Not in any of your playlists yet.'; };
+  const showIn = () => { $('plIn').textContent = done < show.length ? 'Checking your playlists… ' + done + ' of ' + show.length : inNames.length ? 'Already in: ' + inNames.join(', ') + '. Untick to remove.' : plDoubt(unread) || 'Not in any of your playlists yet.'; };
   showIn();
   const queue = show.slice();
   const worker = async () => {
@@ -3102,7 +3126,7 @@ async function renderPls() {
         r.has = has; r.known = true; r.cb.checked = has; r.cb.disabled = false; mark(r);
         if (has) inNames.push(p.name);
         if (p.name === 'Disliked' && cur?.uri === uri) setDis(has);
-      } catch (e) { if (my !== plTok) return; r.t.textContent = "couldn't check"; }
+      } catch (e) { if (my !== plTok) return; r.t.textContent = "couldn't check"; unread.push(p.name); }
       done++; showIn();
     }
   };
@@ -3700,6 +3724,7 @@ function stCalc(days) {
   return { plays, ms, skips, songs: songs.size, nArt: art.size, artists, genres, untagged, skipped, pPlays, hasPrev: prev.length > 0, first: L.length ? L[0].t : now };
 }
 function stInLists(u) {
+  if (plMem) { jobLists(); plMem.list.forEach(jobCopy); }
   return (plMem?.list || LS.get('plList', []) || []).filter(p => p.name !== 'Disliked' && !MIXES.test(p.name) && idx[p.id] && withQ(p.id, idx[p.id].uris).includes(u)).map(p => p.name);
 }
 let stDays = 7, stTok = 0;
@@ -3736,7 +3761,7 @@ function stRender() {
   for (const p of r.skipped) {
     const li = el('li'), d = el('div', 'skm'), inl = stInLists(p.u);
     d.append(el('b', '', p.n || 'Unknown song'), el('small', '', (p.a ? p.a + ' · ' : '') + 'Skipped ' + p.sk + ' of ' + p.known + ' times'));
-    if (inl.length) d.append(el('small', 'skin', 'In ' + inl.join(', '))); else d.append(el('small', 'skin', 'Not in any of your playlists'));
+    if (inl.length) d.append(el('small', 'skin', 'In ' + inl.join(', '))); else d.append(el('small', 'skin', plDoubt([]) ? 'Not found in your playlists (last checked ' + new Date(plMem.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ')' : 'Not in any of your playlists'));
     const bx = el('div', 'skb'), dis = el('button', 'rdis', 'Dislike'), keep = el('button', 'rkeep', 'Keep');
     dis.title = 'Add to Disliked and take it out of your other playlists'; keep.title = 'Stop suggesting this one (it comes back if you skip it twice more)';
     dis.onclick = () => stDislike(p, dis, keep);
@@ -4144,6 +4169,7 @@ async function psFetch(force) {
   if (!j?.t) { LS.set('psErr', 'The play log summary looks broken.'); return false; }
   psMem = j; LS.set('psLog', j); LS.set('psTag', r.etag || ''); LS.set('psErr', '');
   if (cur) pcShow(cur);
+  if (j.pl) refreshIn();
   return true;
 }
 setInterval(() => { psFetch().catch(() => {}); }, 5 * 60000);
