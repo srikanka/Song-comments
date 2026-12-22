@@ -745,6 +745,19 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
 .tvs .tvv{position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none}
 .tvs.tvon .tvv{opacity:1}
 .tvs .tvv iframe,.tvs .tvv>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tvs .tvv>div{opacity:0;transition:opacity .6s}.tvs .tvv>div.on{opacity:1}
+.tvly{position:absolute;left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right));bottom:max(5vh,env(safe-area-inset-bottom));text-align:center;pointer-events:none;color:#fff;text-shadow:0 0 3px #000,0 1px 10px rgb(0 0 0/.9);transition:bottom .2s}
+.tvly[hidden]{display:none}.tvs.ctl .tvly{bottom:164px}@media (orientation:portrait){.tvs.ctl .tvly{bottom:270px}}
+.tvly b{display:block;font:750 clamp(17px,5.4vmin,64px)/1.22 var(--ui);overflow-wrap:anywhere;text-wrap:balance}
+.tvly span{display:block;margin-top:.25em;font:600 clamp(14px,3.8vmin,44px)/1.25 var(--ui);color:rgb(255 255 255/.86);text-wrap:balance}
+.tvcm{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tvcb{position:absolute;top:max(7vh,env(safe-area-inset-top));width:max-content;max-width:max(230px,38vw);display:flex;gap:.7em;align-items:flex-start;font:400 clamp(14px,3.4vmin,34px)/1.35 var(--ui);color:#fff;background:rgb(14 12 18/.8);border:1px solid rgb(255 255 255/.12);border-radius:1.2em;padding:.7em .95em;animation:tvcbin .45s ease-out;transition:opacity .5s,transform .5s}
+.tvcb.l{left:max(3vw,env(safe-area-inset-left));border-top-left-radius:.35em}.tvcb.r{right:max(3vw,env(safe-area-inset-right));border-top-right-radius:.35em}.tvcb.out{opacity:0;transform:translateY(-14px)}
+@keyframes tvcbin{from{opacity:0;transform:translateY(16px)}}
+.tvcb img,.tvcb i{flex:none;width:2.3em;height:2.3em;border-radius:50%;object-fit:cover;background:var(--ac2);color:var(--onac2);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
+.tvcb div{min-width:0}.tvcb small{display:block;font-size:.82em;color:rgb(255 255 255/.72);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tvcb p{margin:.1em 0 0;overflow-wrap:anywhere}.tvcb p+p{margin-top:.35em;font-size:.88em;color:rgb(255 255 255/.8)}
+.tvb button[aria-pressed=true]{background:var(--grad);color:var(--onac)}
+@media (prefers-reduced-motion:reduce){.tvcb{animation:none}.tvcb,.tvs .tvv>div{transition:none}}
 .tvs .tvc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5vmin;padding:6vmin max(6vmin,env(safe-area-inset-right)) 6vmin max(6vmin,env(safe-area-inset-left));background:radial-gradient(90% 90% at 25% 20%,color-mix(in oklab,var(--ac) 42%,transparent),transparent 70%),radial-gradient(90% 90% at 85% 90%,color-mix(in oklab,var(--ac2) 40%,transparent),transparent 70%),#0b0a0d;transition:opacity .6s}
 .tvs.tvon .tvc{opacity:0}
 .tvp{flex:none;position:relative;width:min(62vmin,42vw);aspect-ratio:1;border-radius:3vmin;overflow:hidden;box-shadow:0 2vmin 8vmin rgb(0 0 0/.55)}
@@ -1138,7 +1151,9 @@ body[data-v=lyrics] #bgArt{scale:1.42}
 <div class="tvs" id="tvs" hidden>
   <div class="tvc"><div class="tvp"><img id="tvArt" alt=""><video id="tvMov" muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video></div><div class="tvt"><b id="tvSong"></b><span id="tvWho"></span><p id="tvLyr"></p></div></div>
   <div class="tvv" id="tvv"></div>
-  <div class="tvb" id="tvb"><p id="tvMsg"></p><button id="tvPrev">Previous</button><button id="tvPP">Pause</button><button id="tvNext">Next</button><button id="tvEarly" aria-label="Video is behind the song: move it forward">Video late</button><button id="tvLate" aria-label="Video is ahead of the song: move it back">Video early</button><button id="tvX" class="primary">Close</button></div>
+  <div class="tvly" id="tvLy" hidden><b></b><span></span></div>
+  <div class="tvcm" id="tvCm" aria-hidden="true"></div>
+  <div class="tvb" id="tvb"><p id="tvMsg"></p><button id="tvPrev">Previous</button><button id="tvPP">Pause</button><button id="tvNext">Next</button><button id="tvEarly" aria-label="Video is behind the song: move it forward">Video late</button><button id="tvLate" aria-label="Video is ahead of the song: move it back">Video early</button><button id="tvLyB">Lyrics</button><button id="tvCmB">Comments</button><button id="tvWrong">Wrong video</button><button id="tvX" class="primary">Close</button></div>
 </div>
 
 <section class="sheet" id="rrSheet" hidden>
@@ -1899,36 +1914,30 @@ async function loadSong() {
   if (!c && cur.uri) {
     // Free first try: song.link (Odesli) knows the YouTube upload for a Spotify track, so no YouTube search is used.
     msg('Finding the video…');
-    const od = await odesli(cur.id).catch(() => null);
-    if (t !== tok) return;
-    if (od) {
-      try {
-        const it = (await yt('videos', { part: 'snippet,statistics,contentDetails', id: od })).items?.[0];
-        if (t !== tok) return;
-        const cm = it?.statistics?.commentCount != null ? +it.statistics.commentCount : -1;
-        if (it && cm > 0) { c = { cands: [{ id: od, t: it.snippet.title, ch: it.snippet.channelTitle, v: +it.statistics.viewCount || 0, cm, d: isoDur(it.contentDetails?.duration) }], pick: od, src: 'odesli', stats: Date.now(), dur: 1 }; cache[k] = c; saveCache(); }
-      } catch (e) { if (t === tok) { if (isQuota(e)) { markQuota(); altLoadSong(t, od); } else msg(errText(e)); } return; }
-    }
+    try { c = (await odCand(cur)).c; if (c) { cache[k] = c; saveCache(); } if (t !== tok) return; }
+    catch (e) { if (t === tok) { if (isQuota(e)) { markQuota(); altLoadSong(t, e.od); } else msg(errText(e)); } return; }
   }
+  if (!c && Date.now() - (LS.get('noVid', {})[k] || 0) < 14 * 864e5) { msg('No YouTube video found for this song.'); return; } // searched lately: not again
   if (!c) {
     msg('Searching YouTube for this song…');
     try { c = { cands: [], pick: null }; await searchMore(c); if (t !== tok) return; } catch (e) { if (t === tok) { if (isQuota(e)) { markQuota(); altLoadSong(t); } else msg(errText(e)); } return; }
-    if (!c.cands.length) { msg('No YouTube video found for this song.'); return; }
+    if (!c.cands.length) { const o = { ...LS.get('noVid', {}), [k]: Date.now() }, ks = Object.keys(o); if (ks.length > 200) delete o[ks[0]]; LS.set('noVid', o); msg('No YouTube video found for this song.'); return; }
     cache[k] = c; saveCache();
   }
   c.cands = rank(c.cands, cur.name, cur.artist);
   if (!c.stats || !c.dur) {
     try {
-      const j = await yt('videos', { part: 'statistics,contentDetails', id: c.cands.slice(0, 50).map(x => x.id).join(',') });
+      const j = await yt('videos', { part: 'snippet,statistics,contentDetails', id: c.cands.slice(0, 50).map(x => x.id).join(',') });
       if (t !== tok) return;
-      const m = {}, dm = {}; for (const it of j.items || []) { m[it.id] = it.statistics || {}; dm[it.id] = isoDur(it.contentDetails?.duration); }
-      for (const x of c.cands) { const s = m[x.id]; if (s) { x.v = +s.viewCount || 0; x.cm = s.commentCount != null ? +s.commentCount : -1; } if (dm[x.id]) x.d = dm[x.id]; }
+      const m = {}, dm = {}, cm = {}; for (const it of j.items || []) { m[it.id] = it.statistics || {}; cm[it.id] = it.snippet?.categoryId; dm[it.id] = isoDur(it.contentDetails?.duration); }
+      for (const x of c.cands) { const s = m[x.id]; if (s) { x.v = +s.viewCount || 0; x.cm = s.commentCount != null ? +s.commentCount : -1; } if (dm[x.id]) x.d = dm[x.id]; if (cm[x.id]) x.cat = cm[x.id]; }
       c.stats = Date.now(); c.dur = 1; saveCache();
     } catch (e) { if (t !== tok) return; }
   }
   if (c.stats) {
     if (!c.manual) {
-      const ok = c.cands.filter(x => commentOK(x, cur.name) && (x.cm || 0) > 0);
+      let ok = c.cands.filter(x => commentOK(x, cur.name) && (x.cm || 0) > 0);
+      const mus = ok.filter(x => !x.cat || x.cat === '10'); if (mus.length) ok = mus; // YouTube's Music category first
       // A video that doesn't name the artist only counts when every word of the song's title is in it.
       const best = ok.filter(x => artistLinked(x, cur.artist)).sort((a, b) => b.cm - a.cm)[0] || ok.find(x => titleScore(cur.name, x.t) >= 1);
       if (best && c.pick !== best.id) { c.pick = best.id; saveCache(); }
@@ -1951,6 +1960,14 @@ async function loadSong() {
   }
   msg('Comments are turned off on the top videos for this song.');
 }
+// song.link's YouTube upload for a song, with its numbers: no search. od = the video's id even when it can't be used for comments.
+async function odCand(s) {
+  const od = await odesli(s.id).catch(() => null); if (!od) return {};
+  let it; try { it = (await yt('videos', { part: 'snippet,statistics,contentDetails', id: od })).items?.[0]; } catch (e) { e.od = od; throw e; }
+  const cm = it?.statistics?.commentCount != null ? +it.statistics.commentCount : -1;
+  if (!it || !(cm > 0)) return { od };
+  return { od, c: { cands: [{ id: od, t: it.snippet.title, ch: it.snippet.channelTitle, v: +it.statistics.viewCount || 0, cm, d: isoDur(it.contentDetails?.duration), cat: it.snippet.categoryId }], pick: od, src: 'odesli', stats: Date.now(), dur: 1 } };
+}
 async function odesli(id) {
   const r = await fetch('https://api.song.link/v1-alpha.1/links?' + new URLSearchParams({ url: 'https://open.spotify.com/track/' + id, userCountry: 'CA' }));
   if (!r.ok) return null;
@@ -1960,10 +1977,10 @@ async function odesli(id) {
   return /^[\w-]{11}$/.test(e?.id || '') ? e.id : null;
 }
 async function searchMore(c) {
-  const its = items(await yt('search', { part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: '8', q: cur.name + ' ' + cur.artist.split(',')[0] }));
+  const its = items(await yt('search', { part: 'snippet', type: 'video', maxResults: '25', q: cur.name + ' ' + cur.artist.split(',')[0] }));
   const seen = new Set(c.cands.map(x => x.id));
   c.cands = rank(c.cands.concat(its.filter(x => !seen.has(x.id))), cur.name, cur.artist);
-  c.src = 'search'; c.stats = 0;
+  c.src = 'search'; c.stats = 0; c.wide = true; c.mvAt = Date.now(); // 25 results cost the same one search as 8, and serve the comments and the TV screen
 }
 $('findMore').onclick = async () => {
   const k = cur && norm(cur.name) + '|' + norm(cur.artist), c = k && cache[k];
@@ -3058,28 +3075,69 @@ $('caYt').onclick = () => window.open($('ytLink').href, '_blank', 'noopener');
    iPhone lets only one app make sound at a time and Spotify can't be muted from here, so the video stays silent and
    Spotify plays every song. The video follows Spotify's position; a song without one shows its cover and lyrics. */
 const MVRE = /official (music )?video|music video|\bm\/?v\b|full video|video song|official film|performance video/i;
-const isMV = (x, s) => titleOK(x, s.name) && !/ - topic$/i.test(x.ch) && !/lyric|\baudio\b|visuali[sz]er/i.test(x.t) && !(BAD.test(x.t) && !BAD.test(s.name)) && !(VER.test(x.t) && !VER.test(s.name)) && (MVRE.test(x.t) || byArtist(x, s.artist));
-const tv = { p: null, ready: false, sid: null, v: null, bad: false, tok: 0, t: null, hideT: null, hist: [], seekAt: 0 };
+const fitsLen = (x, sec) => !x.d || !sec || (x.d >= sec * 0.6 && x.d <= sec * 2 + 120); // not a short clip, not hours of it
+const isMV = (x, s) => !x.st && !x.no && titleOK(x, s.name) && !/ - topic$/i.test(x.ch) && !/lyric|\baudio\b|visuali[sz]er/i.test(x.t) && !(BAD.test(x.t) && !BAD.test(s.name)) && !(VER.test(x.t) && !VER.test(s.name)) && (MVRE.test(x.t) || byArtist(x, s.artist));
+const tv = { p: null, ready: false, w: null, z: null, nx: null, sid: null, v: null, bad: false, tok: 0, t: null, hideT: null, hist: [], seekAt: 0 };
 const tvOff = () => {
   const o = LS.get('tvOff', {})[tv.v]; if (o != null) return o;
   const d = (tv.p.getDuration?.() || 0) - pos.dur / 1000; return d > 4 ? d : 0; // a longer video usually has its extra part before the song
 };
-// how long a "no music video" answer holds: 3 days for a song under 3 months old, 2 weeks under a year, else 2 months (30 days if the date isn't known)
+/* YouTube allows 100 searches a day, shared by the phone and the Mac (Kaj, Dec 22: don't use them up). The search that finds a song's
+   comments also finds its video. Only a song whose video came from song.link (free) can cost one more, once, after 5 seconds of listening.
+   Looking again for a video that came out later is rare: every 7 days for a song under 3 months old, 30 days in its first year, 180 days
+   up to 3 years, never after that (120 days if the date isn't known), at most 10 a day and after 30 seconds of listening. Searches for
+   videos stop at 60 a day, so the rest is there for new songs. */
+const MV_MAX = 60, MV_AGAIN = 10;
 function mvEvery(s) {
   const age = (Date.now() - Date.parse(s.released || '')) / 864e5;
-  return (Number.isFinite(age) ? (age < 90 ? 3 : age < 365 ? 14 : 60) : 30) * 864e5;
+  return (Number.isFinite(age) ? (age < 90 ? 7 : age < 365 ? 30 : age < 1100 ? 180 : Infinity) : 120) * 864e5;
+}
+function tvPick(c, s, sec) {
+  const a = [...(c.cands || []), ...(c.mvs || [])].filter(x => isMV(x, s) && fitsLen(x, sec));
+  const known = c.mv && !a.some(x => x.id === c.mv) && ![...(c.cands || []), ...(c.mvs || [])].some(x => x.id === c.mv) && !(c.noV || []).includes(c.mv) ? c.mv : null;
+  return (a.find(x => x.id === c.pick) || a.find(x => MVRE.test(x.t)) || a[0])?.id || known;
 }
 async function tvFind(s) {
-  for (let i = 0; i < 16 && !cacheOf(s); i++) { await sleep(500); if (tv.sid !== s.id) return null; }
+  const my = tv.tok, t0 = Date.now(), here = () => my === tv.tok && !$('tvs').hidden;
+  for (let i = 0; i < 16 && !cacheOf(s); i++) { if (LS.get('noVid', {})[norm(s.name) + '|' + norm(s.artist)] > Date.now() - 14 * 864e5) return null; await sleep(500); if (!here()) return null; }
   const c = cacheOf(s); if (!c) return null;
-  const pick = l => { const a = (l || []).filter(x => isMV(x, s)); return (a.find(x => x.id === c.pick) || a.find(x => MVRE.test(x.t)) || a[0])?.id || null; };
-  const have = pick(c.cands) || c.mv; if (have) return have;
-  // Looked before and there was none: a video may have come out since, so it looks again, sooner for newer songs (like the Mac, Kaj, Dec 22).
-  if (c.mvAt && Date.now() - c.mvAt < mvEvery(s)) return null;
+  const sec = pos.dur / 1000, have = tvPick(c, s, sec); if (have) return have;
   if (c.manual) return null; // the video was picked by hand
-  if (!cfg.apiKey || searchesToday() >= (c.mvAt ? 50 : 70) || altMode()) return null;
-  const its = items(await yt('search', { part: 'snippet', type: 'video', maxResults: '10', q: (coreTitle(s.name) || s.name) + ' ' + s.artist.split(',')[0] + ' official video' }));
-  c.mv = pick(rank(its.filter(x => artistLinked(x, s.artist)), s.name, s.artist)); c.mvAt = Date.now(); saveCache(); return c.mv;
+  const again = c.wide || c.mvAt; // looked before and there was none
+  const n = LS.get('mvAgain', {}), due = () => cfg.apiKey && searchesToday() < MV_MAX && !altMode() && (!again || (Date.now() - (c.mvAt || c.stats || 0) >= mvEvery(s) && !(n.d === today() && n.n >= MV_AGAIN)));
+  if (!due()) return null;
+  if (again) tvSay('No music video for this song.');
+  await sleep((again ? 30000 : 5000) - (Date.now() - t0)); if (!here() || !pos.playing || !due()) return null;
+  if (again) LS.set('mvAgain', { d: today(), n: (n.d === today() ? n.n : 0) + 1 });
+  const its = items(await yt('search', { part: 'snippet', type: 'video', maxResults: '25', q: (coreTitle(s.name) || s.name) + ' ' + s.artist.split(',')[0] + ' official video' }));
+  c.mvAt = Date.now(); c.wide = true;
+  c.mvs = rank(its.filter(x => artistLinked(x, s.artist) && isMV(x, s) && !(c.noV || []).includes(x.id)), s.name, s.artist).slice(0, 8);
+  if (c.mvs.length) try { // their lengths: one small request, not a search
+    const j = await yt('videos', { part: 'contentDetails', id: c.mvs.map(x => x.id).join(',') });
+    for (const it of j.items || []) { const x = c.mvs.find(v => v.id === it.id); if (x) x.d = isoDur(it.contentDetails?.duration); }
+  } catch {}
+  saveCache(); return tvPick(c, s, sec);
+}
+/* The next song's video, ready in a second player while this one plays (Kaj, Dec 22). Never spends a search: a song played before is
+   already known, and for a new one song.link is asked (free) in the last 45 seconds. */
+async function tvAhead() {
+  const q = qItems.find(x => x?.uri && x.uri !== cur?.uri);
+  if (!cur || !pos.playing || !cfg.apiKey || !/^spotify:track:/.test(q?.uri || '') || songNow() < 8000 || Date.now() - (tv.nxAt || 0) < 3000) return;
+  tv.nxAt = Date.now();
+  if (tv.nx?.uri !== q.uri) tv.nx = { uri: q.uri, v: undefined, asked: false };
+  const nx = tv.nx, s = { id: q.id || q.uri.split(':')[2], uri: q.uri, name: q.name || '', artist: (q.artists || []).map(a => a.name).filter(Boolean).join(', ') };
+  if (nx.v === undefined) {
+    let c = cacheOf(s);
+    if (!c && !nx.asked && pos.dur - songNow() < 45000 && !altMode()) {
+      nx.asked = true;
+      try { c = (await odCand(s)).c; } catch (e) { if (isQuota(e)) markQuota(); }
+      if (c && !cacheOf(s)) { cache[norm(s.name) + '|' + norm(s.artist)] = c; saveCache(); }
+    }
+    nx.v = c && tvPick(c, s, (q.duration_ms || 0) / 1000) || undefined;
+  }
+  if (!nx.v || nx.v === tv.v || !window.YT?.Player || $('tvs').hidden || (tv.w && !tv.ready)) return;
+  if (!tv.z) tv.z = tvMk(nx.v, 0, true);
+  else if (tv.z.ready && tv.z.v !== nx.v) { tv.z.v = nx.v; tv.z.bad = false; tv.z.p.mute(); tv.z.p.cueVideoById({ videoId: nx.v, startSeconds: 0 }); }
 }
 function tvApi() {
   if (window.YT?.Player) return Promise.resolve();
@@ -3088,27 +3146,86 @@ function tvApi() {
     const e = document.createElement('script'); e.src = 'https://www.youtube.com/iframe_api'; e.onerror = () => { tvApi.p = null; e.remove(); no(new Error('YouTube didn’t load')); }; document.head.append(e);
   });
 }
-async function tvSong() {
-  const s = cur, my = ++tv.tok; tv.sid = s?.id; tv.v = null; tv.bad = false; tv.hist = []; $('tvs').classList.remove('tvon'); tvMovOff();
-  if (tv.ready) tv.p.pauseVideo();
+function tvMk(v, at, next) {
+  const box = document.createElement('div'), el = document.createElement('div'), w = { box, v, ready: false, bad: false }; box.append(el); $('tvv').append(box);
+  w.p = new YT.Player(el, { videoId: v, width: '100%', height: '100%', playerVars: { autoplay: next ? 0 : 1, mute: 1, controls: 0, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(at) },
+    events: {
+      onReady: () => {
+        w.ready = true; w.p.mute(); if (w !== tv.w) return;
+        tv.ready = true;
+        if ($('tvs').hidden) w.p.pauseVideo(); else if (tv.v && tv.v !== w.v) { w.v = tv.v; w.p.loadVideoById({ videoId: tv.v, startSeconds: Math.max(0, tvPos()) }); } else w.p.playVideo();
+      },
+      onError: () => { w.bad = true; if (w !== tv.w) return; tv.bad = true; $('tvs').classList.remove('tvon'); tvSay('This video can’t play outside YouTube.'); if (cur && cur.id === tv.sid) tvMov(cur, tv.tok); }
+    } });
+  return w;
+}
+async function tvSong(again) {
+  const s = cur, my = ++tv.tok; tv.sid = s?.id; tv.v = null; tv.bad = false; tv.hist = []; tvMovOff(); if (!again) tvCmReset();
+  const nx = !again && s && tv.nx?.uri === s.uri && tv.nx.v || null, z = tv.z;
   $('tvSong').textContent = s?.name || ''; $('tvWho').textContent = s?.artist || ''; if (s?.art) $('tvArt').src = s.art; else $('tvArt').removeAttribute('src');
+  if (nx && z?.ready && !z.bad && z.v === nx) { // waiting in the other player: swap the two
+    const old = tv.w; tv.w = z; tv.z = old; tv.p = z.p; tv.ready = true; tv.v = nx; tv.seekAt = Date.now(); tvSay('');
+    if (old?.ready) { old.p.pauseVideo(); old.v = ''; }
+    const at = tvPos() + tvOff(); z.p.mute(); z.p.setPlaybackRate(1); if (at > 0.7) z.p.seekTo(at, true); z.p.playVideo();
+    return;
+  }
+  $('tvs').classList.remove('tvon'); if (tv.ready) tv.p.pauseVideo();
   if (!s) return;
   tvSay('Looking for the music video…');
-  let v = null; try { v = await tvFind(s); } catch (e) { if (isQuota(e)) markQuota(); }
+  let v = nx; if (!v) try { v = await tvFind(s); } catch (e) { if (isQuota(e)) markQuota(); }
   if (my !== tv.tok || $('tvs').hidden) return;
   if (!v) { tvMov(s, my); return tvSay('No music video for this song.'); }
   try { await tvApi(); } catch (e) { if (my === tv.tok) tvSay(e.message + '. Check your connection.'); return; }
   if (my !== tv.tok || $('tvs').hidden) return;
   tv.v = v; tvSay('');
   const at = Math.max(0, tvPos());
-  if (tv.p) { if (tv.ready) { tv.p.mute(); tv.p.loadVideoById({ videoId: v, startSeconds: at }); } return; }
-  const el = document.createElement('div'); $('tvv').append(el);
-  tv.p = new YT.Player(el, { videoId: v, width: '100%', height: '100%', playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(at) },
-    events: {
-      onReady: () => { tv.ready = true; tv.p.mute(); if ($('tvs').hidden) tv.p.pauseVideo(); else if (tv.v && tv.v !== v) tv.p.loadVideoById({ videoId: tv.v, startSeconds: Math.max(0, tvPos()) }); else tv.p.playVideo(); },
-      onError: () => { tv.bad = true; $('tvs').classList.remove('tvon'); tvSay('This video can’t play outside YouTube.'); if (cur && cur.id === tv.sid) tvMov(cur, tv.tok); }
-    } });
+  if (tv.w) { if (tv.ready) { tv.w.v = v; tv.p.mute(); tv.p.loadVideoById({ videoId: v, startSeconds: at }); } return; }
+  tv.w = tvMk(v, at, false); tv.p = tv.w.p;
 }
+/* Over the video (Kaj, Dec 22): the line being sung, and the top comments as bubbles. Both use only what the app has loaded already. */
+const tvc = { el: null, end: 0, next: 0, side: 0, seen: new Set() };
+function tvDrop() { const o = tvc.el; if (!o) return; tvc.el = null; o.classList.add('out'); setTimeout(() => o.remove(), 500); }
+function tvCmReset() { tvDrop(); tvc.seen.clear(); tvc.next = Date.now() + 5000; }
+function tvPop(c) {
+  tvDrop(); tvc.seen.add(c);
+  const mk = (t, x) => { const e = document.createElement(t); if (x) e.textContent = x; return e; };
+  const d = mk('div'), b = mk('div'), av = mk('i', (String(c.a || '?').replace(/^@/, '')[0] || '?').toUpperCase()), t = String(c.t).trim(), h = ctrMem[t.slice(0, 200) + '|' + t.length], tr = h?.t && h.lang && h.lang !== 'en' && simple(h.t) !== simple(t) ? h.t : '';
+  d.className = 'tvcb ' + (tvc.side++ % 2 ? 'r' : 'l'); d.append(av);
+  if (/^https:/.test(c.p || '')) { const im = mk('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = () => av.replaceWith(im); im.src = c.p; }
+  b.append(mk('small', (c.a || 'Someone') + (c.l ? ' · ' + fmt(c.l) + ' ♥' : '')), mk('p', t)); if (tr) b.append(mk('p', tr));
+  d.append(b); $('tvCm').append(d); tvc.el = d;
+  tvc.end = Date.now() + Math.max(6000, Math.min(14000, 3000 + (t + ' ' + tr).split(/\s+/).length * 330)); tvc.next = tvc.end + 6000;
+}
+function tvOver() {
+  const on = $('tvs').classList.contains('tvon') && !tv.bad, l = on && LS.get('tvLyOn', true) && lyrOn >= 0 ? lyr?.lines[lyrOn] : null, now = Date.now();
+  const a = l?.text && l.text !== '♪' && songNow() - l.t < 14000 ? l.text : '', b = a && l.tr || '', e = $('tvLy');
+  e.hidden = !a; if (e.firstChild.textContent !== a) e.firstChild.textContent = a; if (e.lastChild.textContent !== b) e.lastChild.textContent = b;
+  if (!on || !LS.get('tvCmOn', true)) return tvDrop();
+  if (!pos.playing) { tvc.end += 400; tvc.next += 400; return; }
+  if (tvc.el && now >= tvc.end) tvDrop();
+  const ms = songNow(), fit = c => !tvc.seen.has(c) && String(c.t || '').trim().length > 3 && c.t.length <= 200 && !/https?:|www\./i.test(c.t) && (c.tsAll || []).length < 3, L = st.items.slice(0, 60).filter(fit);
+  const at = c => c.ts != null ? vidToSong(c.ts) : null, hit = L.find(c => { const x = at(c); return x != null && ms >= x - 1500 && ms < x + 3000; });
+  if (hit) return tvPop(hit); // it names this moment of the video
+  if (tvc.el || now < tvc.next || pos.dur - ms < 8000) return;
+  const n = L.find(c => { const x = at(c); return x == null || x < ms; }); if (n) tvPop(n);
+}
+function tvTog() { $('tvLyB').setAttribute('aria-pressed', String(LS.get('tvLyOn', true))); $('tvCmB').setAttribute('aria-pressed', String(LS.get('tvCmOn', true))); }
+$('tvLyB').onclick = () => { LS.set('tvLyOn', !LS.get('tvLyOn', true)); tvTog(); tvOver(); };
+$('tvCmB').onclick = () => { LS.set('tvCmOn', !LS.get('tvCmOn', true)); tvc.next = 0; tvTog(); tvOver(); };
+tvTog();
+/* "Wrong video" (Kaj, Dec 22): never used for this song again, and the next best one plays. For 12 seconds the button takes it back. */
+let tvWr = null;
+function tvWrEnd() { clearTimeout(tvWr?.t); tvWr = null; $('tvWrong').textContent = 'Wrong video'; }
+$('tvWrong').onclick = () => {
+  const c = cur && cacheOf(cur); if (!c) return;
+  const all = id => [...(c.cands || []), ...(c.mvs || [])].filter(x => x.id === id);
+  if (tvWr && tvWr.sid === cur.id) { const id = tvWr.id; for (const x of all(id)) delete x.no; c.noV = (c.noV || []).filter(x => x !== id); saveCache(); tvWrEnd(); tv.nx = { uri: cur.uri, v: id }; tvLoad(id); return; }
+  if (!tv.v) return;
+  tvWrEnd(); const id = tv.v; for (const x of all(id)) x.no = 1; c.noV = [...(c.noV || []), id].slice(-20); if (c.manual && c.pick === id) c.manual = false; saveCache();
+  tvWr = { id, sid: cur.id, t: setTimeout(tvWrEnd, 12000) }; $('tvWrong').textContent = 'Undo wrong video';
+  tvSong(true);
+};
+function tvLoad(id) { tv.tok++; tv.v = id; tv.bad = false; tv.hist = []; tvMovOff(); tvSay(''); if (tv.ready) { tv.w.v = id; tv.p.mute(); tv.p.loadVideoById({ videoId: id, startSeconds: Math.max(0, tvPos()) }); } }
 /* A song without a video shows Apple Music's moving album cover, where the album has one. Kaj had moving covers taken off
    the phone to save battery (Dec 19), so they are looked up and played only here, while the TV screen is open. */
 const MC_MAXW = 800, MC_MAXB = 2400000;
@@ -3178,7 +3295,8 @@ $('tvMov').addEventListener('error', tvMovOff);
 const tvPos = () => (pos.ms + (pos.playing ? Date.now() - pos.at : 0)) / 1000;
 function tvTick() {
   if ($('tvs').hidden || document.hidden) return;
-  if (cur?.id !== tv.sid) { tvSong(); return; }
+  if (cur?.id !== tv.sid) { tvWrEnd(); tvSong(); return; }
+  tvOver(); tvAhead().catch(() => {}); $('tvWrong').disabled = !tv.v && !tvWr;
   $('tvPP').textContent = pos.playing ? 'Pause' : 'Play';
   const ly = lyrOn >= 0 && lyr?.lines[lyrOn]?.text || ''; if ($('tvLyr').textContent !== ly) $('tvLyr').textContent = ly;
   const mv = $('tvMov'); if (mv.getAttribute('src') && mv.paused === !!pos.playing) { if (pos.playing) mv.play().catch(() => {}); else mv.pause(); }
@@ -3188,7 +3306,7 @@ function tvTick() {
   if (d && exp >= d - 0.5) { if (st === 1) p.pauseVideo(); $('tvs').classList.remove('tvon'); return; } // the video is shorter than the song
   if (!pos.playing) { if (st === 1) p.pauseVideo(); return; }
   if (st !== 1) { if (st !== 3) p.playVideo(); return; }
-  $('tvs').classList.add('tvon');
+  $('tvs').classList.add('tvon'); if (!tv.w.box.classList.contains('on')) { tv.z?.box.classList.remove('on'); tv.w.box.classList.add('on'); }
   const diff = p.getCurrentTime() - exp;
   if (Math.abs(diff) > 1.5) { if (now - tv.seekAt > 2500) { tv.seekAt = now; tv.hist = []; p.setPlaybackRate(1); p.seekTo(exp, true); } return; }
   // small slips: the middle of the last readings decides whether to run a little fast or slow
@@ -3209,7 +3327,7 @@ function tvNudge(by) {
   tvSay('Video moved ' + (by > 0 ? 'forward' : 'back') + ' ' + Math.abs(by) + ' s. Remembered for this video.'); tvCtl(true);
 }
 $('caTv').onclick = () => { caClose(); $('tvs').hidden = false; tv.sid = null; tvCtl(true); clearInterval(tv.t); tv.t = setInterval(tvTick, 400); tvTick(); };
-$('tvX').onclick = e => { e.stopPropagation(); clearInterval(tv.t); tv.tok++; tvMovOff(); if (tv.ready) tv.p.pauseVideo(); $('tvs').hidden = true; };
+$('tvX').onclick = e => { e.stopPropagation(); clearInterval(tv.t); tv.tok++; tvMovOff(); tvCmReset(); if (tv.ready) tv.p.pauseVideo(); $('tvs').hidden = true; };
 $('tvs').onclick = e => { if (!e.target.closest('.tvb')) tvCtl(!$('tvs').classList.contains('ctl')); };
 $('tvb').onclick = () => tvCtl(true);
 $('tvPrev').onclick = () => control('previous'); $('tvNext').onclick = () => control('next'); $('tvPP').onclick = () => control('pp');
@@ -4333,10 +4451,11 @@ $('imp').onchange = async e => {
     $('impMsg').textContent = 'Added ' + n + ' songs. ' + Object.keys(cache).length + ' songs known on this phone.'; $('impMsg').className = 'ok';
   } catch { $('impMsg').textContent = 'That file isn’t the Mac app’s cache.json.'; $('impMsg').className = ''; }
 };
-$('reload').onclick = () => { if ($('app').hidden) return; for (const b of Object.values(rlState)) b.until = 0; saveRl(); plMem = null; if (cur?.uri) addHist(cur); cur = null; poll(); }; // Refresh also tries Spotify again right away
+$('reload').onclick = () => { if ($('app').hidden) return; LS.set('noVid', {}); for (const b of Object.values(rlState)) b.until = 0; saveRl(); plMem = null; if (cur?.uri) addHist(cur); cur = null; poll(); }; // Refresh also tries Spotify again right away
 $('vidSel').onchange = e => {
   const id = e.target.value, k = cur && norm(cur.name) + '|' + norm(cur.artist);
   if (k && cache[k]) {
+    { const x = cache[k].cands.find(v => v.id === id); if (x) delete x.no; }
     cache[k].pick = id; cache[k].manual = true; saveCache();
   }
   $('ytLink').href = 'https://www.youtube.com/watch?v=' + id;
