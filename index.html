@@ -753,6 +753,7 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
 .tvcm{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .tvcb{position:absolute;top:max(7vh,env(safe-area-inset-top));width:max-content;max-width:max(230px,38vw);display:flex;gap:.7em;align-items:flex-start;font:400 clamp(14px,3.4vmin,34px)/1.35 var(--ui);color:#fff;background:rgb(14 12 18/.8);border:1px solid rgb(255 255 255/.12);border-radius:1.2em;padding:.7em .95em;animation:tvcbin .45s ease-out;transition:opacity .5s,transform .5s}
 .tvcb.l{left:max(3vw,env(safe-area-inset-left));border-top-left-radius:.35em}.tvcb.r{right:max(3vw,env(safe-area-inset-right));border-top-right-radius:.35em}.tvcb.out{opacity:0;transform:translateY(-14px)}
+.tvs:not(.tvon) .tvcb{top:max(3vh,env(safe-area-inset-top));max-width:min(90vw,max(300px,64vw))}
 @keyframes tvcbin{from{opacity:0;transform:translateY(16px)}}
 .tvcb img,.tvcb i{flex:none;width:2.3em;height:2.3em;border-radius:50%;object-fit:cover;background:var(--ac2);color:var(--onac2);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
 .tvcb div{min-width:0}.tvcb small{display:block;font-size:.82em;color:rgb(255 255 255/.72);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tvcb p{margin:.1em 0 0;overflow-wrap:anywhere}.tvcb p+p{margin-top:.35em;font-size:.88em;color:rgb(255 255 255/.8)}
@@ -3078,9 +3079,39 @@ const MVRE = /official (music )?video|music video|\bm\/?v\b|full video|video son
 const fitsLen = (x, sec) => !x.d || !sec || (x.d >= sec * 0.6 && x.d <= sec * 2 + 120); // not a short clip, not hours of it
 const isMV = (x, s) => !x.st && !x.no && titleOK(x, s.name) && !/ - topic$/i.test(x.ch) && !/lyric|\baudio\b|visuali[sz]er/i.test(x.t) && !(BAD.test(x.t) && !BAD.test(s.name)) && !(VER.test(x.t) && !VER.test(s.name)) && (MVRE.test(x.t) || byArtist(x, s.artist));
 const tv = { p: null, ready: false, w: null, z: null, nx: null, sid: null, v: null, bad: false, tok: 0, t: null, hideT: null, hist: [], seekAt: 0 };
+/* Parts of a music video that aren't the song (talking, intros), as marked by SponsorBlock's users (sponsor.ajay.app, free, CC BY-NC-SA), so
+   the picture follows the song through them. Only the first 4 characters of the video id's fingerprint are sent. Kept 60 days, 14 if none. */
+const sbBusy = new Set();
+async function sbFor(id) {
+  const c = id && LS.get('sbSeg', {})[id]; if (!id || sbBusy.has(id) || (c && Date.now() - c.at < (c.s ? 60 : 14) * 864e5)) return;
+  sbBusy.add(id); let s = null;
+  try {
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const r = await fetch('https://sponsor.ajay.app/api/skipSegments/' + h.slice(0, 4) + '?category=music_offtopic');
+    if (!r.ok && r.status !== 404) throw new Error(String(r.status));
+    const x = r.ok && (await r.json()).find(x => x.videoID === id);
+    if (x) s = (x.segments || []).filter(g => g.category === 'music_offtopic' && g.segment?.length === 2).map(g => g.segment);
+  } catch { setTimeout(() => sbBusy.delete(id), 60000); return; }
+  const o = { ...LS.get('sbSeg', {}), [id]: { s: s?.length ? s : null, at: Date.now() } }, k = Object.keys(o); if (k.length > 400) delete o[k[0]];
+  LS.set('sbSeg', o); sbBusy.delete(id);
+}
+// how far into the video the song is at song time t, or null when nothing (believable) is marked
+function sbOff(L, d, sd, t) {
+  if (!L?.length || !d || !sd) return null;
+  let o = 0, at = 0, cut = 0; const p = [[0, 0]];
+  for (const g of [...L].sort((x, y) => x[0] - y[0])) {
+    const a = Math.max(g[0], cut), b = Math.min(g[1], d); if (b - a < 1) continue;
+    if (a < 1.5) { o = b; p[0][1] = b; } else if (b < d - 2) { p.push([a - o, o + b - a]); o += b - a; } else d = a;
+    cut = b;
+  }
+  if (Math.abs(d - o - sd) > 12) return null;
+  for (const [s, x] of p) if (s <= t) at = x;
+  return at;
+}
 const tvOff = () => {
   const o = LS.get('tvOff', {})[tv.v]; if (o != null) return o;
-  const d = (tv.p.getDuration?.() || 0) - pos.dur / 1000; return d > 4 ? d : 0; // a longer video usually has its extra part before the song
+  const vd = tv.p.getDuration?.() || 0, m = tv.p.getVideoData?.()?.video_id === tv.v ? sbOff(LS.get('sbSeg', {})[tv.v]?.s, vd, pos.dur / 1000, tvPos()) : null; if (m != null) return m;
+  const d = vd - pos.dur / 1000; return d > 4 ? d : 0; // a longer video usually has its extra part before the song
 };
 /* YouTube allows 100 searches a day, shared by the phone and the Mac (Kaj, Dec 22: don't use them up). The search that finds a song's
    comments also finds its video. Only a song whose video came from song.link (free) can cost one more, once, after 5 seconds of listening.
@@ -3160,7 +3191,7 @@ function tvMk(v, at, next) {
   return w;
 }
 async function tvSong(again) {
-  const s = cur, my = ++tv.tok; tv.sid = s?.id; tv.v = null; tv.bad = false; tv.hist = []; tvMovOff(); if (!again) tvCmReset();
+  const s = cur, my = ++tv.tok; tv.sid = s?.id; tv.v = null; tv.look = false; tv.bad = false; tv.hist = []; tvMovOff(); if (!again) tvCmReset();
   const nx = !again && s && tv.nx?.uri === s.uri && tv.nx.v || null, z = tv.z;
   $('tvSong').textContent = s?.name || ''; $('tvWho').textContent = s?.artist || ''; if (s?.art) $('tvArt').src = s.art; else $('tvArt').removeAttribute('src');
   if (nx && z?.ready && !z.bad && z.v === nx) { // waiting in the other player: swap the two
@@ -3171,9 +3202,10 @@ async function tvSong(again) {
   }
   $('tvs').classList.remove('tvon'); if (tv.ready) tv.p.pauseVideo();
   if (!s) return;
-  tvSay('Looking for the music video…');
+  tvSay('Looking for the music video…'); tv.look = true;
   let v = nx; if (!v) try { v = await tvFind(s); } catch (e) { if (isQuota(e)) markQuota(); }
   if (my !== tv.tok || $('tvs').hidden) return;
+  tv.look = false;
   if (!v) { tvMov(s, my); return tvSay('No music video for this song.'); }
   try { await tvApi(); } catch (e) { if (my === tv.tok) tvSay(e.message + '. Check your connection.'); return; }
   if (my !== tv.tok || $('tvs').hidden) return;
@@ -3200,7 +3232,9 @@ function tvOver() {
   const on = $('tvs').classList.contains('tvon') && !tv.bad, l = on && LS.get('tvLyOn', true) && lyrOn >= 0 ? lyr?.lines[lyrOn] : null, now = Date.now();
   const a = l?.text && l.text !== '♪' && songNow() - l.t < 14000 ? l.text : '', b = a && l.tr || '', e = $('tvLy');
   e.hidden = !a; if (e.firstChild.textContent !== a) e.firstChild.textContent = a; if (e.lastChild.textContent !== b) e.lastChild.textContent = b;
-  if (!on || !LS.get('tvCmOn', true)) return tvDrop();
+  // a song without a video shows its cover, with the comments over it too (Kaj, Dec 22)
+  const cov = !on && !!cur && cur.id === tv.sid && (tv.bad || (!tv.v && !tv.look));
+  if (!(on || cov) || !LS.get('tvCmOn', true)) return tvDrop();
   if (!pos.playing) { tvc.end += 400; tvc.next += 400; return; }
   if (tvc.el && now >= tvc.end) tvDrop();
   const ms = songNow(), fit = c => !tvc.seen.has(c) && String(c.t || '').trim().length > 3 && c.t.length <= 200 && !/https?:|www\./i.test(c.t) && (c.tsAll || []).length < 3, L = st.items.slice(0, 60).filter(fit);
@@ -3296,7 +3330,7 @@ const tvPos = () => (pos.ms + (pos.playing ? Date.now() - pos.at : 0)) / 1000;
 function tvTick() {
   if ($('tvs').hidden || document.hidden) return;
   if (cur?.id !== tv.sid) { tvWrEnd(); tvSong(); return; }
-  tvOver(); tvAhead().catch(() => {}); $('tvWrong').disabled = !tv.v && !tvWr;
+  sbFor(tv.v); sbFor(tv.nx?.v); tvOver(); tvAhead().catch(() => {}); $('tvWrong').disabled = !tv.v && !tvWr;
   $('tvPP').textContent = pos.playing ? 'Pause' : 'Play';
   const ly = lyrOn >= 0 && lyr?.lines[lyrOn]?.text || ''; if ($('tvLyr').textContent !== ly) $('tvLyr').textContent = ly;
   const mv = $('tvMov'); if (mv.getAttribute('src') && mv.paused === !!pos.playing) { if (pos.playing) mv.play().catch(() => {}); else mv.pause(); }
