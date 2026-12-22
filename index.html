@@ -739,6 +739,24 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
 #stBtn,#rrBtn{flex:1 1 40%!important;white-space:nowrap}
 #dMenu{position:relative}
 #dMenu.rrdot::after{content:'';position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--hi2);box-shadow:0 0 0 2px rgb(0 0 0/.55)}
+/* TV screen: the music video, silent and in time with Spotify, or the cover when a song has none (Kaj, Dec 22) */
+.tvs{position:fixed;inset:0;z-index:60;background:#000;color:#fff;overflow:hidden;touch-action:manipulation}
+.tvs[hidden]{display:none}
+.tvs .tvv{position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none}
+.tvs.tvon .tvv{opacity:1}
+.tvs .tvv iframe,.tvs .tvv>div{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tvs .tvc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5vmin;padding:6vmin max(6vmin,env(safe-area-inset-right)) 6vmin max(6vmin,env(safe-area-inset-left));background:radial-gradient(90% 90% at 25% 20%,color-mix(in oklab,var(--ac) 42%,transparent),transparent 70%),radial-gradient(90% 90% at 85% 90%,color-mix(in oklab,var(--ac2) 40%,transparent),transparent 70%),#0b0a0d;transition:opacity .6s}
+.tvs.tvon .tvc{opacity:0}
+.tvc img{flex:none;width:min(56vmin,40vw);aspect-ratio:1;object-fit:cover;border-radius:3vmin;box-shadow:0 2vmin 8vmin rgb(0 0 0/.55)}
+.tvc div{min-width:0;max-width:46vw}
+.tvc b{display:block;font:800 7vmin/1.12 var(--disp);overflow-wrap:anywhere}
+.tvc span{display:block;font-size:4vmin;color:rgb(255 255 255/.75);margin-top:1.4vmin}
+.tvc p{margin:4vmin 0 0;font:700 5vmin/1.25 var(--disp);color:color-mix(in oklab,var(--ac) 55%,#fff);overflow-wrap:anywhere}.tvc p:empty{display:none}
+@media (orientation:portrait){.tvs .tvc{flex-direction:column;text-align:center}.tvc img{width:64vw}.tvc div{max-width:86vw}}
+.tvb{position:absolute;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 24px);padding:10px;border-radius:22px;background:rgb(10 9 12/.8);transition:opacity .3s}
+.tvb button{min-height:44px;min-width:44px;padding:0 14px}
+.tvb p{flex-basis:100%;margin:0;text-align:center;font-size:14.5px;color:rgb(255 255 255/.8)}
+.tvs:not(.ctl) .tvb{opacity:0;pointer-events:none}
 /* play on a TV or speaker (Kaj, Dec 22) */
 .drow2>#dCast{width:46px;height:52px}
 .drow2>#dCast svg{width:25px;height:25px}
@@ -1110,10 +1128,17 @@ body[data-v=lyrics] #bgArt{scale:1.42}
 <section class="sheet" id="castSheet" hidden>
   <div class="shead"><h2>Play on</h2><button id="caClose" class="primary">Done</button></div>
   <div class="card"><ul class="casl" id="caList"></ul><label class="cavol" id="caVolW" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg><input type="range" id="caVol" min="0" max="100" step="2" aria-label="TV or speaker volume"></label><p class="sub" id="caMsg" role="status"></p></div>
+  <div class="card"><h3>Music videos on the TV</h3><p>For a TV with AirPlay. Shows each song’s music video in time with Spotify, or the cover and lyrics when there isn’t one. The sound is always Spotify’s.</p><ol><li>Swipe down from the top right corner, tap Screen Mirroring and choose the TV.</li><li>Open the TV screen here and turn the phone sideways.</li></ol><button id="caTv" class="primary">Open the TV screen</button></div>
   <div class="card"><h3>Google Cast</h3><p>If the TV isn’t listed above, open Spotify, tap its devices icon at the bottom and choose the TV. Come back here and the player follows it. Next time it’s at the top of this list.</p><button id="caSp">Open Spotify</button></div>
   <div class="card"><h3>AirPlay</h3><p>iPhone only lets you start AirPlay outside this app. Swipe down from the top right corner, tap the AirPlay icon on the music tile and choose the TV or speaker. The buttons here keep working while it plays there.</p></div>
-  <div class="card"><h3>Music video on the TV</h3><p>Opens the video in YouTube. Tap the Cast button there and choose the TV (it offers AirPlay as well).</p><button id="caYt">Open the video</button></div>
+  <div class="card"><h3>One music video with Google Cast</h3><p>Opens this song’s video in YouTube. Tap the Cast button there and choose the TV. It plays with its own sound, and Spotify pauses.</p><button id="caYt">Open the video</button></div>
 </section>
+
+<div class="tvs" id="tvs" hidden>
+  <div class="tvc"><img id="tvArt" alt=""><div><b id="tvSong"></b><span id="tvWho"></span><p id="tvLyr"></p></div></div>
+  <div class="tvv" id="tvv"></div>
+  <div class="tvb" id="tvb"><p id="tvMsg"></p><button id="tvPrev">Previous</button><button id="tvPP">Pause</button><button id="tvNext">Next</button><button id="tvEarly" aria-label="Video is behind the song: move it forward">Video late</button><button id="tvLate" aria-label="Video is ahead of the song: move it back">Video early</button><button id="tvX" class="primary">Close</button></div>
+</div>
 
 <section class="sheet" id="rrSheet" hidden>
   <div class="shead"><h2>New releases</h2><button id="rrClose" class="primary">Done</button></div>
@@ -1158,7 +1183,7 @@ const canEdit = () => /user-library-modify/.test(auth?.sc || '') && /playlist-mo
 /* ---------- song matching (same rules as the Mac app) ---------- */
 const dec = s => new DOMParser().parseFromString(s || '', 'text/html').documentElement.textContent;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const sheetOpen = () => !$('castSheet').hidden || !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden;
+const sheetOpen = () => !$('tvs').hidden || !$('castSheet').hidden || !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden;
 const getJSON = (url, sec = 10) => tfetch(url, sec * 1000);
 const norm = s => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ऀ-෿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const BAD = /lyric|lyrical|\baudio only\b|visuali[sz]er|slowed|reverb|\b8d\b|lo-?fi|sped up|speed ?up|karaoke|\bcover\b|1 hour|nightcore|bass boosted|mashup|fan ?made|\bamv\b|whatsapp|status/i;
@@ -3028,6 +3053,93 @@ $('caClose').onclick = caClose;
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('castSheet').hidden && canPlay()) caLoad(); });
 $('caSp').onclick = () => { caWait = true; openSpotify(); };
 $('caYt').onclick = () => window.open($('ytLink').href, '_blank', 'noopener');
+/* ---------- TV screen (Kaj, Dec 22): the Mac's music videos, for a phone mirrored to a TV ----------
+   iPhone lets only one app make sound at a time and Spotify can't be muted from here, so the video stays silent and
+   Spotify plays every song. The video follows Spotify's position; a song without one shows its cover and lyrics. */
+const MVRE = /official (music )?video|music video|\bm\/?v\b|full video|video song|official film|performance video/i;
+const isMV = (x, s) => titleOK(x, s.name) && !/ - topic$/i.test(x.ch) && !/lyric|\baudio\b|visuali[sz]er/i.test(x.t) && !(BAD.test(x.t) && !BAD.test(s.name)) && !(VER.test(x.t) && !VER.test(s.name)) && (MVRE.test(x.t) || byArtist(x, s.artist));
+const tv = { p: null, ready: false, sid: null, v: null, bad: false, tok: 0, t: null, hideT: null, hist: [], seekAt: 0 };
+const tvOff = () => {
+  const o = LS.get('tvOff', {})[tv.v]; if (o != null) return o;
+  const d = (tv.p.getDuration?.() || 0) - pos.dur / 1000; return d > 4 ? d : 0; // a longer video usually has its extra part before the song
+};
+async function tvFind(s) {
+  for (let i = 0; i < 16 && !cacheOf(s); i++) { await sleep(500); if (tv.sid !== s.id) return null; }
+  const c = cacheOf(s); if (!c) return null;
+  const pick = l => { const a = (l || []).filter(x => isMV(x, s)); return (a.find(x => x.id === c.pick) || a.find(x => MVRE.test(x.t)) || a[0])?.id || null; };
+  const have = pick(c.cands) || c.mv; if (have) return have;
+  if (c.mvAt && Date.now() - c.mvAt < 30 * 864e5) return null; // looked before, there was none
+  if (!cfg.apiKey || searchesToday() >= 70 || altMode()) return null;
+  const its = items(await yt('search', { part: 'snippet', type: 'video', maxResults: '10', q: (coreTitle(s.name) || s.name) + ' ' + s.artist.split(',')[0] + ' official video' }));
+  c.mv = pick(rank(its, s.name, s.artist)); c.mvAt = Date.now(); saveCache(); return c.mv;
+}
+function tvApi() {
+  if (window.YT?.Player) return Promise.resolve();
+  return tvApi.p ||= new Promise((ok, no) => {
+    window.onYouTubeIframeAPIReady = ok;
+    const e = document.createElement('script'); e.src = 'https://www.youtube.com/iframe_api'; e.onerror = () => { tvApi.p = null; e.remove(); no(new Error('YouTube didn’t load')); }; document.head.append(e);
+  });
+}
+async function tvSong() {
+  const s = cur, my = ++tv.tok; tv.sid = s?.id; tv.v = null; tv.bad = false; tv.hist = []; $('tvs').classList.remove('tvon');
+  if (tv.ready) tv.p.pauseVideo();
+  $('tvSong').textContent = s?.name || ''; $('tvWho').textContent = s?.artist || ''; if (s?.art) $('tvArt').src = s.art; else $('tvArt').removeAttribute('src');
+  if (!s) return;
+  tvSay('Looking for the music video…');
+  let v = null; try { v = await tvFind(s); } catch (e) { if (isQuota(e)) markQuota(); }
+  if (my !== tv.tok || $('tvs').hidden) return;
+  if (!v) return tvSay('No music video for this song.');
+  try { await tvApi(); } catch (e) { if (my === tv.tok) tvSay(e.message + '. Check your connection.'); return; }
+  if (my !== tv.tok || $('tvs').hidden) return;
+  tv.v = v; tvSay('');
+  const at = Math.max(0, tvPos());
+  if (tv.p) { if (tv.ready) { tv.p.mute(); tv.p.loadVideoById({ videoId: v, startSeconds: at }); } return; }
+  const el = document.createElement('div'); $('tvv').append(el);
+  tv.p = new YT.Player(el, { videoId: v, width: '100%', height: '100%', playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(at) },
+    events: {
+      onReady: () => { tv.ready = true; tv.p.mute(); if ($('tvs').hidden) tv.p.pauseVideo(); else if (tv.v && tv.v !== v) tv.p.loadVideoById({ videoId: tv.v, startSeconds: Math.max(0, tvPos()) }); else tv.p.playVideo(); },
+      onError: () => { tv.bad = true; $('tvs').classList.remove('tvon'); tvSay('This video can’t play outside YouTube.'); }
+    } });
+}
+const tvPos = () => (pos.ms + (pos.playing ? Date.now() - pos.at : 0)) / 1000;
+function tvTick() {
+  if ($('tvs').hidden || document.hidden) return;
+  if (cur?.id !== tv.sid) { tvSong(); return; }
+  $('tvPP').textContent = pos.playing ? 'Pause' : 'Play';
+  const ly = lyrOn >= 0 && lyr?.lines[lyrOn]?.text || ''; if ($('tvLyr').textContent !== ly) $('tvLyr').textContent = ly;
+  if (!tv.v || !tv.ready || tv.bad) return;
+  const p = tv.p, st = p.getPlayerState(), d = p.getDuration(), exp = Math.max(0, tvPos() + tvOff()), now = Date.now();
+  if (p.getVideoData?.()?.video_id && p.getVideoData().video_id !== tv.v) return;
+  if (d && exp >= d - 0.5) { if (st === 1) p.pauseVideo(); $('tvs').classList.remove('tvon'); return; } // the video is shorter than the song
+  if (!pos.playing) { if (st === 1) p.pauseVideo(); return; }
+  if (st !== 1) { if (st !== 3) p.playVideo(); return; }
+  $('tvs').classList.add('tvon');
+  const diff = p.getCurrentTime() - exp;
+  if (Math.abs(diff) > 1.5) { if (now - tv.seekAt > 2500) { tv.seekAt = now; tv.hist = []; p.setPlaybackRate(1); p.seekTo(exp, true); } return; }
+  // small slips: the middle of the last readings decides whether to run a little fast or slow
+  tv.hist.push(diff); if (tv.hist.length > 5) tv.hist.shift();
+  const m = [...tv.hist].sort((a, b) => a - b)[tv.hist.length >> 1], r = p.getPlaybackRate();
+  const want = tv.hist.length < 5 ? r : r === 1 ? (m > 0.15 ? 0.75 : m < -0.15 ? 1.25 : 1) : (r < 1 ? diff > 0.03 : diff < -0.03) ? r : 1;
+  if (want !== r) { tv.hist = []; p.setPlaybackRate(want); }
+}
+let tvNote = '';
+function tvSay(t) { tvNote = t; tvHint(); }
+function tvHint() { $('tvMsg').textContent = tvNote || (innerHeight > innerWidth ? 'Turn the phone sideways to fill the TV. If it doesn’t turn, switch off the rotation lock in Control Center.' : 'Tap the screen to show or hide these buttons.'); }
+function tvCtl(on) { $('tvs').classList.toggle('ctl', on); clearTimeout(tv.hideT); if (on) { tvHint(); tv.hideT = setTimeout(() => tvCtl(false), 6000); } }
+function tvNudge(by) {
+  if (!tv.v || !tv.ready) return;
+  const o = { ...LS.get('tvOff', {}) }, n = Math.round((tvOff() + by) * 100) / 100; delete o[tv.v]; o[tv.v] = n;
+  const k = Object.keys(o); if (k.length > 400) delete o[k[0]];
+  LS.set('tvOff', o); tv.hist = []; tv.seekAt = Date.now(); tv.p.setPlaybackRate(1); tv.p.seekTo(Math.max(0, tvPos() + n), true);
+  tvSay('Video moved ' + (by > 0 ? 'forward' : 'back') + ' ' + Math.abs(by) + ' s. Remembered for this video.'); tvCtl(true);
+}
+$('caTv').onclick = () => { caClose(); $('tvs').hidden = false; tv.sid = null; tvCtl(true); clearInterval(tv.t); tv.t = setInterval(tvTick, 400); tvTick(); };
+$('tvX').onclick = e => { e.stopPropagation(); clearInterval(tv.t); tv.tok++; if (tv.ready) tv.p.pauseVideo(); $('tvs').hidden = true; };
+$('tvs').onclick = e => { if (!e.target.closest('.tvb')) tvCtl(!$('tvs').classList.contains('ctl')); };
+$('tvb').onclick = () => tvCtl(true);
+$('tvPrev').onclick = () => control('previous'); $('tvNext').onclick = () => control('next'); $('tvPP').onclick = () => control('pp');
+$('tvEarly').onclick = () => tvNudge(0.5); $('tvLate').onclick = () => tvNudge(-0.5);
+addEventListener('resize', tvHint);
 $('prev').onclick = () => control('previous');
 $('next').onclick = () => control('next');
 $('pp').onclick = () => control('pp');
