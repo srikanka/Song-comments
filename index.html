@@ -973,9 +973,15 @@ body[data-v=lyrics] #bgArt{scale:1.42}
 #dIn span{flex:0 1 auto;min-width:0}#dIn b{flex:0 1 auto;min-width:0;overflow-wrap:anywhere;padding:2px 10px}
 /* Kaj (Dec 30): bigger text everywhere (x1.12 under 18 px, x1.08 above). The genres may use two lines instead of being cut off. */
 .dsub{flex-wrap:wrap;row-gap:0}.dsub .dgen{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-@media (max-width:400px){.drow2 .chip.add{padding:0 6px}}
 /* the ⋯ menu: two buttons to a row, so the bigger names fit */
 .dock.menu .dvrow .dvi{flex:1 1 calc(50% - 4px);white-space:nowrap}.dock.menu .dvrow .dwake{flex:1 1 100%}.dock.menu .dvrow .views button{font-size:16px;padding:0 4px}
+/* Shuffle (Kaj, Dec 30): + Playlist sits with the playlist names, as on the Mac, so the buttons keep their size */
+.drow2{justify-content:space-between}
+.drow2>#dShf{width:52px;height:52px}.drow2>#dShf svg{width:25px;height:25px}
+.drow2>#dShf[aria-pressed=true]{background:var(--grad);color:var(--onac);box-shadow:0 6px 20px color-mix(in oklab,var(--ac) 40%,transparent)}
+.drow2>#dShf:disabled{opacity:.6}
+.drow2>.dl{flex-shrink:1;min-width:0}
+#dInW{flex-wrap:wrap;overflow:visible}#dInW #dIn{flex:0 1 auto;min-width:0}#dInW .chip.add{flex:none}
 </style>
 </head>
 <body>
@@ -1075,8 +1081,8 @@ body[data-v=lyrics] #bgArt{scale:1.42}
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
   <div class="dpc" id="dPc" hidden role="button" tabindex="0"></div>
-  <p class="inlist din" id="dIn" hidden></p>
-  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><div class="dinrow" id="dInW" hidden><button data-p="addPl" class="chip add">+ Playlist</button></div><button id="dRep" class="dl drep" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dl dcast" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
+  <div class="dinrow" id="dInW" hidden><p class="inlist din" id="dIn" hidden></p><button data-p="addPl" class="chip add">+ Playlist</button></div>
+  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="dRep" class="dl drep" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dl dcast" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
   <div class="dvrow"><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
@@ -1215,6 +1221,7 @@ const LS = {
 const REDIR = location.origin + location.pathname;
 const SCOPES = 'user-read-currently-playing user-read-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public user-modify-playback-state user-read-recently-played';
 let repOn = false, repBusy = false; // Repeat this song state (set from me/player)
+let shfOn = null, shfBusy = false; // Shuffle state (set from me/player), null = not known yet
 const canPlay = () => /user-modify-playback-state/.test(auth?.sc || '');
 const canEdit = () => /user-library-modify/.test(auth?.sc || '') && /playlist-modify-private/.test(auth?.sc || '');
 
@@ -1461,6 +1468,7 @@ async function poll() {
   try {
     const j = await sp('me/player?additional_types=episode'); // same as currently-playing plus repeat_state
     if (j && j.repeat_state && !repBusy) setRep(j.repeat_state === 'track');
+    if (typeof j?.shuffle_state === 'boolean' && !shfBusy) setShf(j.shuffle_state);
     castSeen(j?.device); sndCheck(j);
     if (!j || !j.item) {
       pos.playing = false;
@@ -3031,6 +3039,19 @@ $('dRep').onclick = async () => {
   try { await sp('me/player/repeat?state=' + (on ? 'track' : 'off'), 'PUT'); qToast(on ? 'Repeating this song' : 'Repeat off'); amsg(''); }
   catch (e) { setRep(!on); amsg(/404/.test(e.message) ? 'Spotify has no active device right now. Start playing on a device first.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Repeat needs Premium.' : e.message); }
   b.disabled = false; setTimeout(() => { repBusy = false; poll(); }, 700);
+};
+// Shuffle (Kaj, Dec 30): Spotify's own shuffle, so it also shows and follows what's set in Spotify. The order of the next
+// songs changes with it, so Up next is read again.
+function setShf(v) {
+  const was = shfOn; shfOn = !!v; const b = $('dShf'); b.setAttribute('aria-pressed', String(shfOn)); b.ariaLabel = b.title = shfOn ? 'Shuffle is on, tap to turn it off' : 'Shuffle';
+  if (was !== null && was !== shfOn && !shfBusy && cur && !xPaused()) loadQueue();
+}
+$('dShf').onclick = async () => {
+  if (!canPlay()) { amsg('To shuffle from here, tap Settings › Connect again once (it needs one more Spotify permission).'); return; }
+  const b = $('dShf'), on = !shfOn; b.disabled = true; shfBusy = true; setShf(on);
+  try { await sp('me/player/shuffle?state=' + on, 'PUT'); qToast(on ? 'Shuffle on' : 'Shuffle off'); amsg(''); setTimeout(() => { if (cur && !xPaused()) loadQueue(); }, 1200); }
+  catch (e) { setShf(!on); amsg(/404/.test(e.message) ? 'Spotify has no active device right now. Start playing on a device first.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Shuffle needs Premium, and some things, like a radio, can’t be shuffled.' : e.message); }
+  b.disabled = false; setTimeout(() => { shfBusy = false; poll(); }, 700);
 };
 /* ---------- play on a TV or speaker (Kaj, Dec 22): Spotify Connect moves the song to any device Spotify lists ----------
    Spotify's Web API only lists devices that are awake in Spotify. A Cast TV shows once it has been picked in the Spotify
