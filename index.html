@@ -313,7 +313,6 @@ body.docked{padding-bottom:var(--dockH,320px)}
 #ars li{display:flex;align-items:center;gap:8px}
 #ars label{flex:1;min-width:0}
 #ars .rk{flex:none;min-width:1.6em;text-align:right;font:700 15px/1 var(--disp);color:var(--hi);font-variant-numeric:tabular-nums}
-#ars li.nop{color:var(--ink2);font-size:13.5px}
 #arDeep{display:block;margin:0 auto 28px}#arDeep[hidden]{display:none}
 #ars label div{flex:1;min-width:0;display:flex;flex-direction:column}
 #ars label b{font-weight:600;color:var(--ink)}
@@ -1063,7 +1062,7 @@ body[data-v=lyrics] #bgArt{scale:1.42}
       <ol id="t3List"></ol>
       <p class="t3msg" id="t3Msg"></p>
       <button id="t3More" class="t3more" hidden>Show the next 3</button>
-      <button id="t3Sheet" class="t3more" hidden>All their songs, ranked</button>
+      <button id="t3Sheet" class="t3more" hidden>Their next 5, ranked</button>
     </section>
    </aside>
   <div class="vid" id="vidRow" hidden>
@@ -1156,7 +1155,7 @@ body[data-v=lyrics] #bgArt{scale:1.42}
   <p id="arMsg">Songs by this artist that aren't in any of your playlists.</p>
   <button id="arAll" hidden>Select all</button>
   <ul id="ars"></ul>
-  <button id="arDeep" hidden>Search deeper</button>
+  <button id="arDeep" hidden>Show the next 5</button>
   <div class="pladd" id="arBar" hidden><button class="primary" id="arAdd">Add to queue</button></div>
 </section>
 
@@ -4072,64 +4071,70 @@ async function artistSongs(s, i, opt = {}) {
   return { out, langs, haveN, vids, ranks, ytGroup, ranked: out.some(t => t.y > 0 || (t.pop ?? 1e9) < 1e9), nRel: res.rel, missing: res.missing, left: res.left, sMore: fd.more, sErr: fd.err, alias, nSongs: new Set(tracks.map(t => t.n)).size };
 }
 const arQd = new Set(); // songs queued from the artist list since the app opened
-async function openArtist(i = 0, deep) {
+async function openArtist(i = 0, more) {
   const s = cur; if (!s?.aids?.length) return;
   if (!canEdit()) { need(); return; }
   const id = s.aids[i], my = ++arTok; arCur = { id, s, i };
-  const ticked = new Set(deep ? [...$('ars').querySelectorAll('input:checked')].map(c => c.dataset.uri) : []);
-  $('arDeep').hidden = !deep; $('arDeep').disabled = !!deep;
-  $('arSheet').hidden = false; $('arName').textContent = s.anames?.[i] || 'Artist'; if (!deep) { $('ars').textContent = ''; $('arBar').hidden = true; $('arAll').hidden = true; }
+  const ol = $('ars'), had = ol.querySelectorAll('li').length;
+  if (!more) arSeen.clear();
+  $('arDeep').hidden = !more; $('arDeep').disabled = true;
+  $('arSheet').hidden = false; $('arName').textContent = s.anames?.[i] || 'Artist'; if (!more) { ol.textContent = ''; $('arBar').hidden = true; $('arAll').hidden = true; }
   const pk = $('arPick'); pk.textContent = ''; pk.hidden = s.aids.length < 2;
   s.aids.slice(0, 4).forEach((a, k) => { const b = document.createElement('button'); b.textContent = s.anames?.[k] || 'Artist ' + (k + 1); b.className = k === i ? 'on' : ''; b.onclick = () => openArtist(k); pk.append(b); });
-  $('arMsg').textContent = deep ? 'Searching deeper…' : 'Looking through their songs and your playlists…';
+  $('arMsg').textContent = 'Finding their next ' + AR_STEP + ' songs…';
   try {
-    const r = await artistSongs(s, i, { budget: AR_BUDGET, pages: deep ? 25 : 10, stale: () => my !== arTok, onStep: t => { if (my === arTok) $('arMsg').textContent = t; } });
+    const r = await nextSongs(s, i, () => my !== arTok);
     if (!r || my !== arTok) return;
-    const { out, langs, vids, ranks, ytGroup } = r;
-    const grouped = langs.length > 1 || (langs.length === 1 && out.some(t => !t.lang));
-    if (grouped) {
-      const cnt = l => out.filter(t => t.lang === l).length;
-      const rank = l => l === 'Tamil' ? -1e9 : l ? -cnt(l) : 1e9;
-      out.forEach((t, k) => { t.k2 = k; });
-      out.sort((a, b) => rank(a.lang) - rank(b.lang) || (a.lang || '').localeCompare(b.lang || '') || a.k2 - b.k2);
-    }
-    out.splice(0, out.length, ...out.filter(t => !t.live), ...out.filter(t => t.live));
-    const nLive = out.filter(t => t.live).length;
-    // ticks made while the deeper search ran are kept too
-    if (deep) for (const c of $('ars').querySelectorAll('input:checked')) ticked.add(c.dataset.uri);
-    if (deep) for (const c of $('ars').querySelectorAll('input:not(:checked):not(:disabled)')) ticked.delete(c.dataset.uri);
-    const disd = new Set([...$('ars').querySelectorAll('.rdis[aria-pressed=true]')].map(b => b.closest('li').querySelector('input').dataset.uri));
-    $('ars').textContent = '';
-    const inQ = new Set([...qItems.map(x => x?.uri).filter(Boolean), ...arQd]), ranked = t => t.y > 0 || t.pop < 1e9;
-    let lastLang = null, liveHd = null, nr = 0, nop = false;
-    const readN = r.nRel - r.missing - r.left, part = r.missing || r.left || r.sMore;
-    $('arDeep').hidden = !part; $('arDeep').disabled = false;
-    $('arMsg').textContent = out.length ? out.length + ' songs by this artist aren\u2019t in any of your playlists. Tick the ones to queue.' + (out.some(t => t.dup) ? (out.filter(t => t.dup).length === 1 ? ' One looks like a song you already have under another name.' : ' ' + out.filter(t => t.dup).length + ' look like songs you already have under another name.') : '') + (vids.length ? ' Tamil, Hindi and Punjabi songs: most YouTube views first.' : '') + (ranks && Object.keys(ranks).length && out.some(t => !(vids.length && ytGroup(t))) ? ' ' + (vids.length ? 'Others' : 'Most popular') + ' first by ' + (cfg.lfKey ? 'Last.fm listeners' : 'Deezer\u2019s ranking') + '.' : '') + (nLive ? ' ' + (nLive === 1 ? 'One live recording is' : nLive + ' live recordings are') + ' kept apart at the bottom.' : '') : part ? 'Nothing new so far (' + readN + ' of their ' + r.nRel + ' releases read). ' + (r.missing ? 'Try Search deeper in a few minutes.' : 'Press Search deeper for the rest.') : 'You have every song of theirs that Spotify lists (' + r.nSongs + ' songs on ' + r.nRel + ' releases).';
-    if (out.length) $('arMsg').textContent += ' Checked ' + (r.missing || r.left ? readN + ' of their ' + r.nRel : r.nRel) + ' releases' + (r.alias.length ? ', including the songs listed under “' + r.alias.map(a => a.name).join('” and “') + '”' : '') + '.' + (r.left || r.sMore ? ' There may be more: press Search deeper at the bottom.' : '') + (r.missing ? ' Spotify didn’t send ' + r.missing + ' of them just now, so some may be missing. Try Search deeper in a few minutes.' : '');
-    for (const t of out) {
-      if (t.live && !liveHd) {
-        liveHd = document.createElement('li'); liveHd.className = 'lhd lvh'; liveHd.tabIndex = 0; liveHd.setAttribute('role', 'button');
-        const lab = on => { liveHd.textContent = 'Live recordings · ' + nLive + (on ? ' · Hide' : ' · Show'); };
-        lab(false); liveHd.onclick = () => { const on = !liveHd.classList.toggle('shut'); for (const r of $('ars').querySelectorAll('li.lvr')) r.hidden = !on; lab(on); };
-        liveHd.classList.add('shut'); $('ars').append(liveHd);
-      }
-      if (grouped && !t.live && t.lang !== lastLang) { lastLang = t.lang; nr = 0; nop = false; const h = document.createElement('li'); h.className = 'lhd'; h.textContent = (t.lang || 'Language not sure') + ' · ' + out.filter(x => x.lang === t.lang).length; $('ars').append(h); }
-      if (!t.live && !ranked(t) && !nop && nr) { const h = document.createElement('li'); h.className = 'lhd nop'; h.textContent = 'No popularity numbers for these'; $('ars').append(h); }
-      if (!t.live && !ranked(t)) nop = true;
-      const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
-      cb.type = 'checkbox'; cb.dataset.uri = t.uri; b.textContent = t.name; sm.textContent = (t.dup ? 'Likely the same as “' + t.dup.name + '” you already have · ' : '') + (t.y ? fmtViews(t.y) + ' views on YouTube · ' : t.pop < 1e9 ? '#' + (t.pop + 1) + ' on ' + (cfg.lfKey ? 'Last.fm' : 'Deezer') + ' · ' : '') + (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
+    let nr = more ? had : 0;
+    for (const t of r.list) {
+      arSeen.add(t.uri);
+      const li = document.createElement('li'), l = document.createElement('label'), cb = document.createElement('input'), k = document.createElement('span'), d = document.createElement('div'), b = document.createElement('b'), sm = document.createElement('small');
+      cb.type = 'checkbox'; cb.dataset.uri = t.uri; k.className = 'rk'; k.textContent = ++nr; b.textContent = t.name;
+      sm.textContent = (t.y ? fmtViews(t.y) + ' views on YouTube · ' : t.pop < 1e9 ? '#' + (t.pop + 1) + ' on ' + (cfg.lfKey ? 'Last.fm' : 'Deezer') + ' · ' : 'No popularity number · ') + (t.single ? 'Single' : t.album) + (t.year ? ' · ' + t.year : '');
       const xb = document.createElement('button'); xb.className = 'rdis'; xb.textContent = 'Dislike'; xb.setAttribute('aria-pressed', 'false');
       xb.onclick = () => dislikeRow(t, cb, xb);
-      if (t.live) { li.className = 'lvr'; li.hidden = true; cb.classList.add('lv'); }
-      d.append(b, sm); l.append(cb); if (!t.live && ranked(t)) { const k = document.createElement('span'); k.className = 'rk'; k.textContent = ++nr; l.append(k); }
-      l.append(d); li.append(l, xb); $('ars').append(li);
+      d.append(b, sm); l.append(cb, k, d); li.append(l, xb); ol.append(li);
       cb.onchange = arBtn;
-      if (disd.has(t.uri)) { cb.disabled = true; xb.disabled = true; xb.textContent = '✕ Disliked'; xb.setAttribute('aria-pressed', 'true'); }
-      else if (inQ.has(t.uri)) { cb.disabled = true; li.classList.add('q'); sm.textContent += ' · In your queue'; }
-      else cb.checked = ticked.has(t.uri);
     }
+    $('arDeep').hidden = !r.more; $('arDeep').disabled = false;
+    $('arMsg').textContent = r.list.length ? 'Their most popular songs you haven’t liked, disliked or put in a playlist. Tick the ones to queue.'
+      : r.dzErr ? 'Couldn’t reach Deezer for their popular songs just now. Try again in a moment.'
+      : r.more ? 'None in this batch that you haven’t rated. Press Show the next 5 to look further.' : nr ? 'That’s all of their songs that Spotify’s search lists.' : 'No songs of theirs left that you haven’t rated.';
     arBtn();
-  } catch (e) { if (my === arTok) $('arDeep').disabled = false; if (my === arTok) $('arMsg').textContent = 'Couldn\u2019t load this artist\u2019s songs: ' + e.message; }
+  } catch (e) { if (my === arTok) { $('arDeep').hidden = false; $('arDeep').disabled = false; $('arMsg').textContent = 'Couldn’t load this artist’s songs: ' + e.message; } }
+}
+// The next 5 of an artist's songs, most popular first, that Kaj hasn't rated (Dec 30: "list the next 5 only that has not
+// been rated by me so it doesn't use a lot of requests"): not liked, not disliked, not in a playlist, not in the queue.
+// Only what those 5 need is looked up: at most 8 searches a press for an artist's popular songs, answers kept 30 days,
+// plus one request asking whether the new ones (any version found) are in Liked Songs.
+const AR_STEP = 5, arSeen = new Set(), likedSeen = new Set();
+async function nextSongs(s, i, stale) {
+  const inQ = new Set([...qItems.map(x => x?.uri).filter(Boolean), ...arQd]), okd = new Set();
+  const fresh = l => l.filter(t => !t.live && !t.dup && !arSeen.has(t.uri) && !inQ.has(t.uri) && !likedSeen.has(t.uri));
+  let full = null, need = arSeen.size + AR_STEP, r = null, list = [];
+  const id = s.aids[i], rel = LS.get('arRel', {})[id];
+  if (rel?.v === 2 && rel.done) { // every release was read before: nothing to look up
+    const a = await artistSongs(s, i, { gentle: true, noApi: true, stale, budget: 0, cachedOnly: true });
+    if (!a || stale()) return null;
+    if (!a.missing && !a.left) full = a.out;
+  }
+  for (let round = 0; round < 3; round++) {
+    r = full ? { out: full, more: false } : await t3Search(s, i, need, stale, true);
+    if (!r || stale()) return null;
+    list = fresh(r.out);
+    // one like check for the songs about to show; liked ones make way for the ones after them
+    for (let g = 0; g < 4; g++) {
+      const ask = list.slice(0, AR_STEP * 2).filter(t => !okd.has(t.uri)); if (!ask.length) break;
+      const uris = [...new Set(ask.flatMap(t => [t.uri, ...(t.alt || [])]))].slice(0, 40);
+      const j = await sp('me/library/contains?uris=' + encodeURIComponent(uris.join(','))); if (stale()) return null;
+      const liked = new Set(uris.filter((u, k) => Array.isArray(j) && j[k]));
+      for (const t of ask) if (liked.has(t.uri) || t.alt?.some(u => liked.has(u))) likedSeen.add(t.uri); else okd.add(t.uri);
+      list = fresh(list);
+    }
+    if (list.length >= AR_STEP || !r.more || r.out.length < need) break;
+    need = r.out.length + AR_STEP - list.length;
+  }
+  return { list: list.slice(0, AR_STEP).filter(t => okd.has(t.uri)), more: !!r.more || list.length > AR_STEP, dzErr: r.dzErr };
 }
 // Dislike straight from the artist list: adds the song to Disliked (no skip, nothing is playing it) and takes it
 // out of Liked Songs if it's there, like the main Dislike. The row stays, marked, and can't be queued.
@@ -4205,7 +4210,7 @@ function arBtn() {
   // Select all leaves the live recordings alone.
   const open = [...$('ars').querySelectorAll('input:not(:disabled):not(.lv)')], n = $('ars').querySelectorAll('input:checked').length, m = open.filter(c => c.checked).length;
   $('arAll').textContent = open.length && m === open.length ? 'Clear all' : 'Select all'; $('arAll').hidden = !open.length; $('arBar').hidden = !n; $('arAdd').textContent = 'Add ' + n + (n === 1 ? ' song' : ' songs') + ' to the queue'; }
-$('arDeep').onclick = () => { if (arCur && arCur.s === cur) openArtist(arCur.i, true); else $('arMsg').textContent = 'The song has changed. Close this and tap the artist again to search deeper.'; };
+$('arDeep').onclick = () => { if (arCur && arCur.s === cur) openArtist(arCur.i, true); else $('arMsg').textContent = 'The song has changed. Close this and tap the artist again to see more.'; };
 $('t3Sheet').onclick = () => openArtist(t3.ai);
 $('arAdd').onclick = async () => {
   if (!canPlay()) { $('arMsg').textContent = 'Tap Settings › Connect again once so this app can add to your queue.'; return; }
@@ -5263,7 +5268,7 @@ async function t3Search(s, i, need, stale, byHand) {
     if (hits.some(h => mine.has(h.uri))) return;
     const studio = hits.filter(h => !LIVE_RE.test(h.name) && !LIVE_RE.test(h.al));
     const pick = studio.find(h => h.ty === 'album') || studio.find(h => h.ty === 'single') || studio[0];
-    if (pick) out.push({ uri: pick.uri, name: pick.name, d: pick.d, n: x.n, album: pick.al, year: pick.yr, single: pick.ty === 'single', img: pick.img, pop: x.k, y: x.y });
+    if (pick) out.push({ uri: pick.uri, name: pick.name, d: pick.d, n: x.n, album: pick.al, year: pick.yr, single: pick.ty === 'single', img: pick.img, pop: x.k, y: x.y, alt: hits.map(h => h.uri).filter(u => u !== pick.uri).slice(0, 7) });
   };
   try {
     for (const cd of cands) {
