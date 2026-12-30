@@ -3943,7 +3943,7 @@ async function popRanks(name) {
   const n0 = normName(name || ''); if (!n0) return {};
   const src = cfg.lfKey ? 'lf' : 'dz', k = src + ':' + n0;
   const all = LS.get('dzRank', {}), c = all[k];
-  if (c && c.v === 3 && c.tt && (src === 'lf' || c.al) && Date.now() - c.at < 7 * 864e5) return c.r;
+  if (c && c.v === 4 && c.tt && (src === 'lf' || c.al) && Date.now() - c.at < 7 * 864e5) return c.r;
   const r = {}, al = [], tt = [], ttN = new Set(); let ok = true;
   const keepT = (title, n) => { if (n && !ttN.has(n)) { ttN.add(n); tt.push(title); } };
   if (src === 'lf') {
@@ -3956,10 +3956,10 @@ async function popRanks(name) {
       const take = t => { const n = normName(t.title_short || t.title || ''); if (n) r[n] = Math.max(r[n] || 0, t.rank || 0); keepT(t.title_short || t.title, n); const an = normName(t.album?.title || ''); if (an && !al.includes(an) && al.length < 60) al.push(an); };
       const j = await dz('artist/' + a.id + '/top?limit=100');
       for (const t of j?.data || []) take(t);
-      // Its top list stops at 100, so its search, most popular first, ranks up to 300 more (Kaj, Dec 30).
+      // Its top list stops at 100, so its search for the name ranks more, about 60 to 200 songs (Kaj, Dec 30; its artist: filter finds almost nothing).
       try {
         for (let ix = 0; ix < 300; ix += 100) {
-          const q = await dz('search?order=RANKING&limit=100&index=' + ix + '&q=' + encodeURIComponent('artist:"' + (a.name || name).replace(/"/g, ' ') + '"'));
+          const q = await dz('search?order=RANKING&limit=100&index=' + ix + '&q=' + encodeURIComponent('"' + (a.name || name).replace(/"/g, ' ') + '"'));
           if (q?.error) throw new Error('Deezer: ' + (q.error.message || 'error'));
           for (const t of q?.data || []) if (t.artist?.id === a.id || normName(t.artist?.name || '') === n0) take(t);
           if (!q?.next || !q.data?.length) break;
@@ -3968,7 +3968,7 @@ async function popRanks(name) {
     }
   }
   tt.sort((a, b) => (r[normName(b)] || 0) - (r[normName(a)] || 0)); tt.length = Math.min(tt.length, 150);
-  all[k] = { v: 3, at: Date.now() - (ok ? 0 : 6 * 864e5), r, al, tt }; keepNewest(all, DZ_KEEP); LS.set('dzRank', all);
+  all[k] = { v: 4, at: Date.now() - (ok ? 0 : 6 * 864e5), r, al, tt }; keepNewest(all, DZ_KEEP); LS.set('dzRank', all);
   return r;
 }
 // the albums holding the artist's most popular songs on Deezer (read first from Spotify)
