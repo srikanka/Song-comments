@@ -18,8 +18,11 @@ try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } cat
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- the fonts load beside the page, so a slow connection never holds up the first look -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://api.spotify.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* Song Comments (phone), same design as the Mac app. Dark, glassy and tinted by the album cover: --ac/--ac2 come from the cover (artGlow) and fade
    over 1.4 s, and every surface, button and highlight is mixed from them. Plus Jakarta Sans for titles, Inter for text. */
@@ -27,7 +30,7 @@ try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } cat
 @property --ac2{syntax:'<color>';inherits:true;initial-value:rgb(122 29 74)}
 @property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
 @property --gx{syntax:'<percentage>';inherits:false;initial-value:20%}
-:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;transition:--ac 1.4s ease,--ac2 1.4s ease;
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;transition:--ac 1.4s steps(18),--ac2 1.4s steps(18);
  --bg:color-mix(in oklab,var(--ac) 10%,#08070a);--solid:color-mix(in oklab,var(--ac) 16%,#131116);--glass:color-mix(in oklab,var(--bg) 64%,transparent);
  --card:rgb(255 255 255/.055);--card2:rgb(255 255 255/.095);--line:rgb(255 255 255/.085);--line2:rgb(255 255 255/.16);
  --ink:color-mix(in oklab,var(--ac) 5%,#f8f4f0);--ink2:rgb(255 255 255/.74);--mute:rgb(255 255 255/.5);
@@ -112,6 +115,7 @@ body.docked main .now{display:none!important}
 /* comments */
 #list{list-style:none;margin:0;padding:6px 16px 8px}
 #list li{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px;padding:14px 0}
+#list li{content-visibility:auto;contain-intrinsic-size:auto 150px}
 #list li+li::before{content:'';position:absolute;left:46px;right:0;top:0;border-top:1px solid var(--line)}
 #list li.altnote{display:block;padding:10px 12px;margin:4px 0 6px;border-radius:12px;background:var(--card);font-size:16px;color:var(--ink2)}
 #list li.altnote::before{display:none}
@@ -140,7 +144,7 @@ body.docked main .now{display:none!important}
 #lyr p.on{transform:scale(1.06);
  filter:drop-shadow(0 0 22px color-mix(in oklab,var(--ac) 60%,transparent));transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s}
 /* karaoke fill goes word by word, so a lyric that wraps fills line 1 first, then line 2 */
-#lyr p.on .w{color:transparent;background:linear-gradient(90deg,#fff var(--p),rgb(255 255 255/.42) calc(var(--p) + 6%));-webkit-background-clip:text;background-clip:text;transition:--p .26s linear}
+#lyr p.on .w{color:transparent;background:linear-gradient(90deg,#fff var(--p),rgb(255 255 255/.42) calc(var(--p) + 6%));-webkit-background-clip:text;background-clip:text}
 #lyr p small.tr{display:block;font:600 20.5px/1.35 var(--ui);letter-spacing:0;color:color-mix(in oklab,var(--hi) 55%,transparent);margin-top:6px;-webkit-text-fill-color:currentColor}
 #lyr p.on small.tr{color:var(--hi)}
 #lyr.plain p{font:600 22.5px/1.5 var(--ui);color:var(--ink);cursor:auto;filter:none;margin:0 0 6px}
@@ -235,10 +239,10 @@ body[data-v=lyrics] #bgArt.on{opacity:.55}
 .dlyr{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:66px;padding:11px 15px 12px;border-radius:16px;overflow:hidden;isolation:isolate;cursor:pointer;
  background:radial-gradient(130% 160% at 0% 0%,color-mix(in oklab,var(--ac) 46%,transparent),transparent 62%),radial-gradient(110% 160% at 100% 100%,color-mix(in oklab,var(--ac2) 42%,transparent),transparent 62%),rgb(10 8 12/.42);
  border:1px solid rgb(255 255 255/.09);box-shadow:inset 0 1px 0 rgb(255 255 255/.07),0 8px 24px rgb(0 0 0/.3)}
-.dlyr::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 90% at var(--gx,20%) 50%,rgb(255 255 255/.08),transparent 70%);transition:--gx .26s linear}
+.dlyr::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(60% 90% at var(--gx,20%) 50%,rgb(255 255 255/.08),transparent 70%)}
 #dCur{font:800 26px/1.24 var(--disp);letter-spacing:-.02em;text-wrap:balance;
  filter:drop-shadow(0 0 16px color-mix(in oklab,var(--ac) 65%,transparent)) drop-shadow(0 1px 1px rgb(0 0 0/.5))}
-#dCur .w{color:transparent;background:linear-gradient(90deg,#fff var(--p),rgb(255 255 255/.5) calc(var(--p) + 7%));-webkit-background-clip:text;background-clip:text;transition:--p .26s linear}
+#dCur .w{color:transparent;background:linear-gradient(90deg,#fff var(--p),rgb(255 255 255/.5) calc(var(--p) + 7%));-webkit-background-clip:text;background-clip:text}
 #dCur.in{animation:lyrIn .5s cubic-bezier(.2,.8,.2,1)}
 .dmeta.in{animation:metaIn .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes metaIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
@@ -948,6 +952,9 @@ body:has(#stSheet:not([hidden])) .t3edge,body:has(#stSheet:not([hidden])) .top3.
 .morph{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:inherit;background-position:inherit;
  -webkit-mask-image:linear-gradient(118deg,#000 calc(var(--sw) - 22%),transparent calc(var(--sw) + 22%));mask-image:linear-gradient(118deg,#000 calc(var(--sw) - 22%),transparent calc(var(--sw) + 22%));
  animation:morphSweep 1.5s cubic-bezier(.6,0,.3,1) forwards}
+/* these two are blurred, so the diagonal can't be seen on them: a plain fade is far less work */
+#bgFill>.morph,#dBg>.morph{-webkit-mask-image:none;mask-image:none;animation:morphFade 1.3s ease-in-out forwards}
+@keyframes morphFade{to{opacity:0}}
 @keyframes morphSweep{from{--sw:125%}to{--sw:-25%;transform:scale(1.05)}}
 #dArt.swap{animation:dArtIn .75s cubic-bezier(.2,.9,.25,1.15) both}
 @keyframes dArtIn{from{transform:perspective(300px) rotateY(-70deg) scale(.8);opacity:.2}to{transform:none;opacity:1}}
@@ -1314,16 +1321,20 @@ body.cgd{-webkit-user-select:none;user-select:none}
 <script>
 {
 const $ = id => document.getElementById(id);
+// Kept in memory after the first read (Kaj, Dec 31): these are big, and one song change used to read and unpack them 14 times.
+const LS_MEM = new Set(['lstat', 'plays', 'facts', 'arRel']), lsMem = {};
 const LS = {
-  get(k, d) { try { const v = localStorage.getItem('sc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  get(k, d) { if (lsMem[k]) return lsMem[k]; if (LS_MEM.has(k)) { const v = LS.read(k); return v == null ? d : (lsMem[k] = v); } return LS.read(k, d); },
+  read(k, d = null) { try { const v = localStorage.getItem('sc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   // When the phone's storage is full, caches that are free to fetch again are dropped first (album song lists last),
   // so the saved copies that spare Spotify requests (playlists, releases, the limits) keep being saved.
   set(k, v) {
+    if (LS_MEM.has(k)) lsMem[k] = v;
     let s; try { s = JSON.stringify(v); localStorage.setItem('sc.' + k, s); return; } catch {}
     if (s == null) return;
     for (const big of ['arS', 'ctr', 'tr', 'facts', 'about', 'ytRank', 'gens2', 'dzRank', 't3s', 'albT2']) {
       if (big === k || localStorage.getItem('sc.' + big) == null) continue;
-      try { localStorage.removeItem('sc.' + big); localStorage.setItem('sc.' + k, s); return; } catch {}
+      try { localStorage.removeItem('sc.' + big); delete lsMem[big]; localStorage.setItem('sc.' + k, s); return; } catch {}
     }
   }
 };
@@ -1336,6 +1347,12 @@ const canEdit = () => /user-library-modify/.test(auth?.sc || '') && /playlist-mo
 
 /* ---------- song matching (same rules as the Mac app) ---------- */
 const dec = s => new DOMParser().parseFromString(s || '', 'text/html').documentElement.textContent;
+/* One heartbeat for everything that moves (Kaj, Dec 31): the small timers used to go off on their own about 37 times a second,
+   each waking the phone and redrawing by itself. Now they share one 10-a-second beat, so what changes is drawn together,
+   and nothing runs while the app is hidden. */
+const beats = []; let beatN = 0;
+const every = (ms, fn) => { beats.push([Math.max(1, Math.round(ms / 100)), fn]); };
+setInterval(() => { if (document.hidden) return; beatN++; for (const [n, fn] of beats) if (beatN % n === 0) try { fn(); } catch (e) { console.error(e); } }, 100);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sheetOpen = () => !$('tvs').hidden || !$('castSheet').hidden || !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden;
 const getJSON = (url, sec = 10) => tfetch(url, sec * 1000);
@@ -1639,17 +1656,18 @@ for (const el of [document.querySelector('.prog'), document.querySelector('.dpro
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 function fmtT(ms) { const t = Math.floor((ms || 0) / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
-setInterval(() => {
+every(200, () => {
   if (cur && !cur.guess && !document.hidden && !seekDrag && pos.playing && pos.dur && pos.ms + Date.now() - pos.at >= pos.dur) guessNext(true);
-}, 250);
-setInterval(() => {
+});
+const setT = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+every(500, () => {
   if (!cur || document.hidden || !$('plSheet').hidden || seekDrag) return;
   const ms = pos.ms + (pos.playing ? Date.now() - pos.at : 0);
   const w = pos.dur ? Math.min(100, ms / pos.dur * 100) + '%' : '0';
   $('bar').style.width = w; $('dBar').style.width = w;
   const a = fmtT(Math.min(ms, pos.dur || ms)), b = fmtT(pos.dur);
-  $('tNow').textContent = a; $('tDur').textContent = b; timeShow(a, b);
-}, 500);
+  setT($('tNow'), a); setT($('tDur'), b); timeShow(a, b);
+});
 
 // Two strong colours from the album cover theme the whole app (--ac/--ac2 fade over 1.4 s) and the lyric glow (--lc/--lc2).
 // Spotify's image server allows reading the pixels (crossOrigin); if a cover can't be read the last colours stay.
@@ -1956,8 +1974,17 @@ function trComment(li, p, text) {
   if (hit) { showCtr(p, hit, text); return; }
   ctrQ.push({ li, p, text, k }); pumpCtr();
 }
+// The All list and the TV screen need every comment's English line; one by one only needs the next few.
+const trWait = [], trAll = () => cmode === 'list' || !$('tvs').hidden;
+const trFlush = () => { if (trAll()) for (const x of trWait.splice(0)) if (x[0].isConnected) trComment(...x); };
+function trAhead(text) {
+  text = String(text || '').trim();
+  if (!text || text.length > 1500 || looksEnglish(text)) return;
+  const k = text.slice(0, 200) + '|' + text.length;
+  if (!ctrMem[k] && !ctrQ.some(q => q.k === k)) { ctrQ.push({ li: document.body, p: null, text, k }); pumpCtr(); }
+}
 function showCtr(p, r, text) {
-  if (!r || !r.t || r.lang === 'en' || !r.lang || simple(r.t) === simple(text) || p.nextSibling?.classList?.contains('ctr')) return;
+  if (!p || !r || !r.t || r.lang === 'en' || !r.lang || simple(r.t) === simple(text) || p.nextSibling?.classList?.contains('ctr')) return;
   const d = document.createElement('p'); d.className = 'ctr';
   const tag = document.createElement('span'); tag.textContent = 'From ' + langName(r.lang);
   d.append(tag, document.createTextNode(r.t)); p.after(d);
@@ -1968,7 +1995,7 @@ async function pumpCtr() {
   try {
     while (ctrQ.length) {
       const it = ctrQ.shift(); if (!it.li.isConnected) continue;
-      let r; try { r = await gtx(it.text); } catch { try { r = await lingva(it.text); } catch { continue; } }
+      let r = ctrMem[it.k]; if (!r) try { r = await gtx(it.text); } catch { try { r = await lingva(it.text); } catch { continue; } }
       r = { t: String(r.t ?? r.out ?? '').trim(), lang: r.lang || '' };
       ctrMem[it.k] = r; const ks = Object.keys(ctrMem); if (ks.length > 1500) for (const x of ks.slice(0, ks.length - 1500)) delete ctrMem[x];
       clearTimeout(pumpCtr.save); pumpCtr.save = setTimeout(() => LS.set('ctr', ctrMem), 1500);
@@ -2046,7 +2073,8 @@ function tickLyrics(force) {
   if (i >= 0) {
     const t0 = L[i].t, t1x = L[i + 1] ? L[i + 1].t : t0 + 4000, f = Math.min(1, Math.max(0, (ms - 250 - t0) / Math.max(400, Math.min(t1x - t0, 7000)))), dc = $('dCur');
     if (dc._key !== i + '|' + L[i].text) { dc._key = i + '|' + L[i].text; kWords(dc, L[i].text); dc.classList.remove('in'); void dc.offsetWidth; dc.classList.add('in'); }
-    kFill(dc, f); $('dLyr').style.setProperty('--gx', (f * 100).toFixed(1) + '%'); if (view === 'lyrics') kFill(L[i].kl, f);
+    // stepped here 10 times a second: easing it between steps redrew the lyric card on every screen refresh, all song long (Kaj, Dec 31)
+    kFill(dc, f); const gx = Math.round(f * 100) + '%'; if (dc._gx !== gx) { dc._gx = gx; $('dLyr').style.setProperty('--gx', gx); } if (view === 'lyrics') kFill(L[i].kl, f);
   }
   if (i === lyrOn && !force) return;
   lyrOn = i;
@@ -2064,7 +2092,7 @@ function tickLyrics(force) {
   L.forEach((l, k) => { l.p.classList.toggle('on', k === i); l.p.classList.toggle('past', k < i); l.p.classList.toggle('soon', k === i + 1); if (k !== i) kFill(l.kl, null); });
   if (i >= 0 && Date.now() - userScroll > 4000) lyr.lines[i].p.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
-setInterval(() => tickLyrics(false), 250);
+every(100, () => tickLyrics(false));
 setView(view);
 
 /* ---------- YouTube ---------- */
@@ -2087,7 +2115,7 @@ function msg(text, btn) {
   const m = $('msg'); m.textContent = text || ''; try { factsVis(); } catch {}
   if (btn) { const b = document.createElement('button'); b.className = 'primary'; b.textContent = btn.label; b.onclick = btn.fn; m.append(document.createElement('br'), b); }
 }
-function clearList() { $('list').textContent = ''; $('more').hidden = true; $('count').textContent = ''; st.shown = 0; st.items = []; st.lyrN = 0; mom.vid = null; mom.list = []; mom.ret = null; spotEmpty(); }
+function clearList() { trWait.length = 0; $('list').textContent = ''; $('more').hidden = true; $('count').textContent = ''; st.shown = 0; st.items = []; st.lyrN = 0; mom.vid = null; mom.list = []; mom.ret = null; spotEmpty(); }
 function fillSelect(c, pick) {
   const sel = $('vidSel'); sel.textContent = '';
   if (!pick) { const o = document.createElement('option'); o.value = ''; o.textContent = 'Choose a video…'; o.disabled = true; sel.append(o); }
@@ -2282,14 +2310,15 @@ const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2l-1.
 // a round initial in album-matched colours stands in for the commenter's picture (no extra downloads)
 // the person's YouTube picture when the source sends one (the letter stays underneath if it doesn't load)
 const invPic = a => (Array.isArray(a) ? (a.find(x => x.width >= 48) || a[a.length - 1]) : null)?.url || '';
+const picUrl = p => p.replace(/=s\d+(-[^/?]*)?$/, '=s96$1');
 function avatar(author, pic) {
   const name = String(author || 'Someone'), av = document.createElement('span'); av.className = 'av'; av.setAttribute('aria-hidden', 'true');
   av.textContent = (name.replace(/^@/, '').match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
   let hh = 0; for (const ch of name) hh = (hh * 31 + ch.codePointAt(0)) % 360; av.style.setProperty('--h', hh);
   if (/^https:\/\//.test(pic || '')) {
-    const im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.decoding = 'async';
+    const im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.loading = 'lazy'; // not fetched for comments that aren't on screen
     im.onload = () => av.classList.add('pic'); im.onerror = () => im.remove();
-    im.src = pic.replace(/=s\d+(-[^/?]*)?$/, '=s96$1'); av.append(im);
+    av.append(im); im.src = picUrl(pic);
   }
   return av;
 }
@@ -2383,7 +2412,7 @@ function addComment(c) {
     f.append(rb);
   }
   $('list').append(li); st.shown++;
-  trComment(li, p, c.t);
+  if (trAll()) trComment(li, p, c.t); else trWait.push([li, p, c.t]);
 }
 // Replies (Kaj's ask). YouTube sends up to 5 with each comment at no extra cost; the rest of a thread costs 1 unit of the
 // day's 10,000 (a search costs 100) and is only read when you open it. The backup servers send replies for free.
@@ -2471,7 +2500,7 @@ function readMs(t, reply) {
   return Math.round(Math.min(60000, Math.max(reply ? 2600 : 3800, ms)) * PACES[paceI][1]);
 }
 function setCmode(m) {
-  cmode = m === 'list' ? 'list' : 'spot'; LS.set('cmode', cmode); document.body.dataset.cm = cmode;
+  cmode = m === 'list' ? 'list' : 'spot'; LS.set('cmode', cmode); document.body.dataset.cm = cmode; trFlush();
   for (const b of $('cmode').children) b.setAttribute('aria-pressed', String(b.dataset.m === cmode));
   $('spot').hidden = !st.items.length; factsVis();
   if (cmode === 'spot' && !spot.c && st.items.length) spotGo(0);
@@ -2518,6 +2547,13 @@ function spotPos() {
   el.classList.toggle('hold', spot.hold === 'hover');
   el.textContent = spot.hold === 'hover' ? 'Paused while you read' : spot.isFact ? 'Fact ' + spot.fShown.size + ' of ' + Math.max(spot.fShown.size, fx.seq.length) : spot.i < 0 ? '' : (spot.i + 1) + ' of ' + st.items.length + (st.next ? '+' : '');
 }
+// Gets the next comments' pictures and English lines ready, instead of all of them at once (Kaj, Dec 31: most are never reached).
+function spotAhead(i) {
+  for (const c of st.items.slice(i + 1, i + 4)) {
+    if (c.ahead) continue; c.ahead = true; trAhead(c.t);
+    if (/^https:\/\//.test(c.p || '')) { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = picUrl(c.p); }
+  }
+}
 function spotGo(i, back, momAt) {
   const n = st.items.length; if (!n) return spotEmpty();
   if (!back && momAt == null) i = momSkip(Math.max(0, i));
@@ -2557,7 +2593,7 @@ function spotGo(i, back, momAt) {
     if (!(c.reps || []).length && c.src !== 'yt' && moreReplies(c)) fetchReps(c).then(() => { if (spot.c === c) spotReps(c, goodReps(c)); }).catch(() => {});
   }
   for (const b of [sc, spot.rc]) { b?.addEventListener('touchmove', () => { spot.userAt = Date.now(); }, { passive: true }); b?.addEventListener('scroll', () => spFade(b), { passive: true }); }
-  swapIn($('spw'), card, back); trComment(card, tx, c.t);
+  swapIn($('spw'), card, back); trComment(card, tx, c.t); spotAhead(i);
   // the next comment's replies are fetched ahead from the backup servers, so they're ready when it comes up
   const nx = st.items[i + 1]; if (nx?.r && nx.src !== 'yt' && !nx.rTried && moreReplies(nx)) fetchReps(nx).catch(() => {});
   spotPos(); spotBar();
@@ -2665,19 +2701,20 @@ function spotFollow(s) {
   let y = h + 24 <= vh ? top + h - vh + 16 : top - 12 + (h - vh + 36) * Math.min(1, Math.max(0, (spot.el / s.dur - 0.15) / 0.7));
   y = Math.max(0, Math.min(sc.scrollHeight - vh, y));
   const d = y - sc.scrollTop;
-  if (Math.abs(d) >= 1) sc.scrollTop += Math.sign(d) * Math.max(1, Math.abs(d) * 0.07);
+  if (Math.abs(d) >= 1) { spot.fol = true; sc.scrollTop += Math.sign(d) * Math.max(1, Math.abs(d) * 0.07); }
 }
 let spLast = 0;
-// Battery (Kaj, Dec 19): about 15 updates a second while a comment is running and 4 while it's held, instead of every
-// screen refresh (60 to 120 a second on an iPhone), so the phone isn't kept busy.
-const spotNext = busy => setTimeout(() => requestAnimationFrame(spotTick), busy ? 66 : 250);
+// Battery (Kaj, Dec 19 and 31): about 15 updates a second only while a long comment is scrolling along by itself, otherwise 5
+// on the shared beat (it's just the timer line then), never every screen refresh (60 to 120 a second on an iPhone).
+function spotRun() { spotTick(performance.now()); if (spot.fol) setTimeout(() => requestAnimationFrame(spotRun), 66); }
+every(200, () => { if (!spot.fol) spotRun(); });
 function spotTick(now) {
+  spot.fol = false;
   const dt = Math.min(300, now - (spLast || now)); spLast = now;
   factTick(dt);
-  if (cmode !== 'spot' || !spot.c || document.hidden) return spotNext(fx.i >= 0 && fx.seq.length >= 2 && !document.hidden && fx.vis);
+  if (cmode !== 'spot' || !spot.c || document.hidden) return;
   const hold = spotHold();
   if (hold !== spot.hold) { spot.hold = hold; $('spot').classList.toggle('hold', hold === 'hover' || hold === 'user'); spotPos(); }
-  spotNext(!hold);
   if (hold) return;
   const s = spot.steps[spot.k]; if (!s) return;
   spot.el += dt; spotFollow(s); spFade(s.box);
@@ -2688,7 +2725,6 @@ function spotTick(now) {
   }
   spotBar();
 }
-requestAnimationFrame(spotTick);
 /* ---------- comments at the right moment (Kaj, Dec 18): a comment that names a time in the video, like "2:31 gives me chills",
    comes up in the one-by-one card just before the song reaches that time. The time is in the music video, so it's moved by the
    video's offset from the Spotify song where the app knows it. Until its moment a timed comment is left out of the normal turn;
@@ -2789,7 +2825,7 @@ function tsMark(p) {
 }
 // the phone has no video window, so no measured timeline: the length difference is the guess
 const momTL = () => null;
-setInterval(momTick, 300);
+every(300, momTick);
 /* ---------- most-mentioned moments on the progress bar (Kaj, Dec 18): the times comments name glow on the bar at the bottom,
    brighter where more (and better-liked) comments point, and the top spots get a dot you can tap to jump there. ---------- */
 let heatKey = '';
@@ -2822,7 +2858,7 @@ function heatDraw() {
     bar.append(b);
   });
 }
-setInterval(heatDraw, 1000);
+every(1000, heatDraw);
 /* ---------- the running time glows at commented moments (Kaj, Dec 31): works in every view, for every time a loaded comment names.
    One short CSS animation per moment; nothing runs in between except this light check. ---------- */
 function timeShow(a, b) {
@@ -2842,7 +2878,7 @@ function timeGlow() {
   const els = [$('dTime'), $('dprog')]; for (const x of els) x.classList.add('hit');
   tg.t = setTimeout(() => { for (const x of els) x.classList.remove('hit'); }, 7000);
 }
-setInterval(timeGlow, 300);
+every(300, timeGlow);
 function spotPlayBtn() { const b = $('spPlay'); b.innerHTML = '<svg viewBox="0 0 24 24">' + (spot.paused ? PLAY : PAUSE) + '</svg>'; b.title = b.ariaLabel = spot.paused ? 'Play: the next comment comes up on its own' : 'Pause on this comment'; }
 function showPace() { const b = $('spPace'), n = PACES[paceI][0]; b.innerHTML = '<svg class="pdial" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5a9.5 9.5 0 1 1 15 0"/><path d="M12 13.5l4-4.5"/></svg><span class="pword">Pace: </span>' + n; b.ariaLabel = 'Pace: ' + n; }
 $('spPlay').onclick = () => { spot.paused = !spot.paused; spotPlayBtn(); };
@@ -2872,7 +2908,7 @@ function onScreen(el, frac) {
   const vis = Math.min(r.bottom, bot) - Math.max(r.top, top);
   return vis > 0 && vis >= Math.min(r.height, bot - top) * frac;
 }
-setInterval(() => { if (document.hidden) return; spot.vis = onScreen($('spot'), 0.4); fx.vis = onScreen($('facts'), 0.4); }, 400);
+every(400, () => { spot.vis = onScreen($('spot'), 0.4); fx.vis = onScreen($('facts'), 0.4); });
 // A long comment scrolls inside the card, which never reaches under the bar at the bottom.
 // On a narrow screen the comment's own text gets what's left after room for the facts card below it (at least 6 lines);
 // while replies play the card may grow over that room.
@@ -3568,7 +3604,7 @@ function tvNudge(by) {
   LS.set('tvOff', o); tv.hist = []; tv.seekAt = Date.now(); tv.p.setPlaybackRate(1); tv.p.seekTo(Math.max(0, tvPos() + n), true);
   tvSay('Video moved ' + (by > 0 ? 'forward' : 'back') + ' ' + Math.abs(by) + ' s. Remembered for this video.'); tvCtl(true);
 }
-$('caTv').onclick = () => { caClose(); $('tvs').hidden = false; tv.sid = null; tvCtl(true); clearInterval(tv.t); tv.t = setInterval(tvTick, 400); tvTick(); };
+$('caTv').onclick = () => { caClose(); $('tvs').hidden = false; trFlush(); tv.sid = null; tvCtl(true); clearInterval(tv.t); tv.t = setInterval(tvTick, 400); tvTick(); };
 $('tvX').onclick = e => { e.stopPropagation(); clearInterval(tv.t); tv.tok++; tvMovOff(); tvCmReset(); if (tv.ready) tv.p.pauseVideo(); $('tvs').hidden = true; };
 $('tvs').onclick = e => { if (!e.target.closest('.tvb')) tvCtl(!$('tvs').classList.contains('ctl')); };
 $('tvb').onclick = () => tvCtl(true);
@@ -4434,7 +4470,7 @@ $('dislike').onclick = async () => {
 const ST_KEEP = 35 * 864e5, ST_DAY = 864e5;
 const canRecent = () => /user-read-recently-played/.test(auth?.sc || '');
 const stLive = () => !document.hidden, stOnline = () => !document.hidden;
-const stLog = () => LS.get('lstat', []);
+const stLog = () => LS.get('lstat', []).slice(); // a copy: some callers add to it
 function stStore(L) { const cut = Date.now() - ST_KEEP; LS.set('lstat', L.filter(x => x.t >= cut).sort((a, b) => a.t - b.t).slice(-5000)); }
 let stNow, stSaveAt = 0; // the play in progress (restored from LS lstNow when the first song shows up)
 const stPosNow = () => Math.max(0, pos.ms + (pos.playing ? Date.now() - pos.at : 0));
