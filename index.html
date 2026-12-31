@@ -4330,10 +4330,23 @@ function mvOff(slow) {
   const v = mvs.el; if (!v) return; mvs.el = null; v.classList.remove('on'); if (!slow) v.classList.add('off');
   setTimeout(() => { const u = v.src; v.pause(); v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(u); }, slow ? 950 : 400);
 }
+// Apple's clips count their time from 10 seconds, so a player can sit still for 10 seconds first (and again at each loop): moved to start at 0
+function mvZero(ab) {
+  const d = new DataView(ab); let t0 = null;
+  const walk = (s, e) => {
+    while (s + 8 <= e) {
+      const n = d.getUint32(s), t = d.getUint32(s + 4); if (n < 8 || s + n > e) return;
+      if (t === 0x6d6f6f66 || t === 0x74726166) walk(s + 8, s + n); // moof, traf
+      else if (t === 0x74666474) { const v1 = d.getUint8(s + 8) === 1, x = v1 ? Number(d.getBigUint64(s + 12)) : d.getUint32(s + 12); t0 ??= x; if (x >= t0) { if (v1) d.setBigUint64(s + 12, BigInt(x - t0)); else d.setUint32(s + 12, x - t0); } } // tfdt
+      s += n;
+    }
+  };
+  try { walk(0, ab.byteLength); } catch {} return ab;
+}
 async function mvClip(u, signal) {
   const box = await Promise.resolve().then(() => caches.open('mcov')).catch(() => null), hit = await box?.match(u).catch(() => null); if (hit) return hit.blob();
   const r = await fetch(u, { signal }); if (!r.ok) throw new Error(String(r.status));
-  const b = new Blob([await r.arrayBuffer()], { type: 'video/mp4' });
+  const b = new Blob([mvZero(await r.arrayBuffer())], { type: 'video/mp4' });
   if (box) try { await box.put(u, new Response(b, { headers: { 'Content-Type': 'video/mp4' } })); const ks = await box.keys(); for (const k of ks.slice(0, Math.max(0, ks.length - 30))) await box.delete(k); } catch {}
   return b;
 }
