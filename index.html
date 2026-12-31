@@ -1103,6 +1103,44 @@ body.cgd{-webkit-user-select:none;user-select:none}
 .cgf.sw{padding:14px 20px;border-radius:999px;background:rgb(12 10 16/.62)}
 .cgf.sw.go{background:var(--grad);color:var(--onac)}
 .cgf.ht svg{width:128px;height:128px;fill:var(--hi);stroke:none;filter:drop-shadow(0 8px 26px rgb(0 0 0/.5))}
+/* Kaj (Dec 31): a calmer now playing screen.
+   1. No small cover in the bar while the big one is right above it; the title gets its room. Lyrics blurs the big cover, so it stays there. */
+body.docked:not([data-v=lyrics]) :is(#dArt,#dVid){display:none!important}
+/* 2. Under a comment there's only a thin line filling up. A tap on the comment shows the buttons, and they go away by themselves
+   (they stay while the comments are paused). */
+#spot :is(.bb,.bav){cursor:pointer;-webkit-tap-highlight-color:transparent}
+#spot:not(.btns) .spft>:not(.spbar){display:none}
+#spot:not(.btns) .spft{margin:10px 0 0 72px;padding:0;gap:0;width:132px;height:4px;border:0;border-radius:4px;background:rgb(255 255 255/.26);box-shadow:0 1px 5px rgb(0 0 0/.45);-webkit-backdrop-filter:none;backdrop-filter:none}
+#spot:not(.btns) .spbar{height:4px;background:none}
+#spot:not(.btns) .spbar i{box-shadow:none}
+#spot.btns .spft{animation:ctlIn .2s ease-out}
+#spot .spctl .spp,#spot .spctl .spp:hover:not(:disabled){background:rgb(255 255 255/.18);color:var(--ink);box-shadow:none}
+@keyframes ctlIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+/* 4. With no lyric card the bar's buttons sit lower, just above the phone's home line, and the cover gets the room */
+.dock:has(#dLyr[hidden]),body[data-v=lyrics] .dock{padding-bottom:max(10px,calc(env(safe-area-inset-bottom) - 12px))}
+/* 5. The heart when a song is liked: one pop with small hearts flying out, then it's gone. Only transform and opacity move. */
+.cgf .hb{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);opacity:0}
+.cgf.ht .hb svg{display:block;width:100%;height:100%;filter:none;fill:var(--c)}
+@media (prefers-reduced-motion:reduce){#spot.btns .spft{animation:none}}
+/* Kaj (Dec 31): queue buttons big enough to hit on the treadmill: the plus on each song, the arrow that hides the panel, Queue all, and
+   the same in New releases and the artist list. The panel's title and song names wrap instead of being cut off. */
+.top3 .thd{flex-wrap:wrap;padding:12px 12px 4px 18px;gap:10px 12px}
+.top3 .thd>div{flex:1 1 0}
+.top3 .thd b{white-space:normal;overflow-wrap:anywhere}
+.top3 .t3tog{order:1;width:64px;height:64px;background:rgb(255 255 255/.12);color:var(--ink)}
+body .top3.edge.edge{background:rgb(16 14 20/.95)} /* what's behind it doesn't show through the song names */
+@media (max-height:840px){#t3Sub{display:none!important}}
+.t3tog svg{width:31px;height:31px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.top3 #t3All{order:2;flex:1 0 100%;min-height:58px}
+.t3q,.rrl .rrs .t3q{width:66px;height:66px;min-height:66px}.t3q svg{width:31px;height:31px}
+#t3List li{padding:6px 4px 6px 8px}
+.t3m b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;line-height:1.25}
+.t3pick button{min-height:42px;padding:0 14px}
+.t3more{margin:0 auto 6px;min-height:46px}
+.rrl .rrb button,.rrs>button{min-height:58px!important}
+.rrl .rrq{flex:1 1 auto;font-size:18px}.rrq svg{width:22px;height:22px}
+#ars input{width:40px;height:40px;border-radius:10px}#ars input:checked::after{width:18px;height:10px}
+.top3.edge{width:min(400px,calc(100vw - 16px))}
 </style>
 </head>
 <body>
@@ -1170,7 +1208,7 @@ body.cgd{-webkit-user-select:none;user-select:none}
       <div class="fbar" aria-hidden="true"><i id="fBar"></i></div>
     </section>
     <section class="top3" id="top3" hidden aria-label="More from this artist">
-      <div class="thd"><div><b id="t3Title">More from this artist</b><small id="t3Sub"></small><small id="t3Fn"></small></div><button id="t3All" class="primary" hidden>Queue all 3</button><button id="t3Tog" class="t3tog" aria-expanded="true" title="Hide these songs" aria-label="Hide these songs">▾</button></div>
+      <div class="thd"><div><b id="t3Title">More from this artist</b><small id="t3Sub"></small><small id="t3Fn"></small></div><button id="t3All" class="primary" hidden>Queue all 3</button><button id="t3Tog" class="t3tog" aria-expanded="true" title="Hide these songs" aria-label="Hide these songs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9l6.5 6.5L18.5 9"/></svg></button></div>
       <div class="t3pick" id="t3Pick" hidden></div>
       <ol id="t3List"></ol>
       <p class="t3msg" id="t3Msg"></p>
@@ -1718,8 +1756,8 @@ function marquee(el) {
     el.classList.add('mqr');
   }));
 }
-let mqT = 0;
-addEventListener('resize', () => { clearTimeout(mqT); mqT = setTimeout(() => { for (const id of ['dSong', 'dWho']) { const el = $(id), m = el?.querySelector(':scope > .mq'); if (m) { el.append(...m.childNodes); m.remove(); marquee(el); } } }, 300); });
+let mqT = 0, mqW = 0;
+new ResizeObserver(() => { const w = $('dSong').clientWidth; if (!w || w === mqW) return; mqW = w; clearTimeout(mqT); mqT = setTimeout(() => { for (const id of ['dSong', 'dWho']) { const el = $(id), m = el?.querySelector(':scope > .mq'); if (m) { el.append(...m.childNodes); m.remove(); marquee(el); } } }, 300); }).observe($('dSong')); // also when the small cover comes or goes with the Lyrics view
 // every artist is its own link to their song list
 function showWho(s) {
   const el = $('dWho'); el.textContent = '';
@@ -2545,7 +2583,7 @@ function spotLoaded(from) {
 function spotPos() {
   const el = $('spPos');
   el.classList.toggle('hold', spot.hold === 'hover');
-  el.textContent = spot.hold === 'hover' ? 'Paused while you read' : spot.isFact ? 'Fact ' + spot.fShown.size + ' of ' + Math.max(spot.fShown.size, fx.seq.length) : spot.i < 0 ? '' : (spot.i + 1) + ' of ' + st.items.length + (st.next ? '+' : '');
+  el.textContent = spot.hold === 'hover' ? 'Paused' : spot.isFact ? 'Fact ' + spot.fShown.size + ' of ' + Math.max(spot.fShown.size, fx.seq.length) : spot.i < 0 ? '' : (spot.i + 1) + ' of ' + st.items.length + (st.next ? '+' : '');
 }
 // Gets the next comments' pictures and English lines ready, instead of all of them at once (Kaj, Dec 31: most are never reached).
 function spotAhead(i) {
@@ -2882,6 +2920,18 @@ every(300, timeGlow);
 function spotPlayBtn() { const b = $('spPlay'); b.innerHTML = '<svg viewBox="0 0 24 24">' + (spot.paused ? PLAY : PAUSE) + '</svg>'; b.title = b.ariaLabel = spot.paused ? 'Play: the next comment comes up on its own' : 'Pause on this comment'; }
 function showPace() { const b = $('spPace'), n = PACES[paceI][0]; b.innerHTML = '<svg class="pdial" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5a9.5 9.5 0 1 1 15 0"/><path d="M12 13.5l4-4.5"/></svg><span class="pword">Pace: </span>' + n; b.ariaLabel = 'Pace: ' + n; }
 $('spPlay').onclick = () => { spot.paused = !spot.paused; spotPlayBtn(); };
+// The buttons under a comment show on a tap and leave 6 s after the last one; while the comments are paused they stay (Kaj, Dec 31).
+let ctlT = 0;
+function spCtl(on) {
+  $('spot').classList.toggle('btns', on); clearTimeout(ctlT);
+  if (on) ctlT = setTimeout(() => { if (!spot.paused) spCtl(false); }, 6000);
+}
+$('spot').addEventListener('click', e => {
+  if (e.target.closest('.spft')) return spCtl(true);
+  if (e.target.closest('button,a') || !e.target.closest('.bb,.bav')) return;
+  const sel = getSelection(); if (sel && !sel.isCollapsed) return; // copying some of the text
+  spCtl(spot.paused || !$('spot').classList.contains('btns'));
+});
 $('spPrev').onclick = spotBack;
 $('spNext').onclick = spotFwd;
 { const ft = document.querySelector('#spot .spft'); ft.prepend(document.querySelector('#spot .spctl')); ft.append(document.querySelector('#spot .spbar')); } // bubbles: controls and timer in the pill under the bubble
@@ -2917,11 +2967,15 @@ every(400, () => { spot.vis = onScreen($('spot'), 0.4); fx.vis = onScreen($('fac
 function fitSpot() {
   const wide = innerWidth >= 900, dock = $('dock').hidden ? 0 : $('dock').offsetHeight, sp = $('spot'), card = spot.card, sc = card?.isConnected ? spot.sc : null;
   const top = sp.getClientRects().length ? Math.min(sp.getBoundingClientRect().top + scrollY, innerHeight * 0.4) : satH() + $('tabs').offsetHeight + 6;
-  const pill = 6 + (document.querySelector('#spot .spft').offsetHeight || 44) + 12, tab = wide || $('t3Edge').hidden ? 0 : 82;
+  const pill = 6 + Math.max(44, document.querySelector('#spot .spft').offsetHeight) + 12, // the buttons' room is always kept, so nothing moves when they show
+    tab = wide || $('t3Edge').hidden ? 0 : 82;
   const around = sc ? card.offsetHeight - sc.offsetHeight - (spot.rc?.offsetHeight || 0) : 96;
-  const room = innerHeight - dock - top - around - Math.max(pill, tab), big = Math.max(120, Math.floor(room)), B = document.body.style;
+  const room = innerHeight - dock - top - around - Math.max(pill, tab), B = document.body.style;
+  // A card takes at most half of the cover (two thirds once replies play under the comment), so the art stays in sight; the rest
+  // of a long comment scrolls by itself (Kaj, Dec 31).
+  const cov = innerHeight - (dock ? dock - $('upnBody').offsetHeight : 0) - satH(), part = f => Math.max(84, Math.min(Math.floor(room), Math.floor(cov * f) - around)), big = part(.66), half = part(.5);
   B.setProperty('--spmax2', big + 'px');
-  B.setProperty('--spmax', (wide || $('facts').hidden ? big : Math.max(Math.min(big, 168), room - 158)) + 'px');
+  B.setProperty('--spmax', (wide || $('facts').hidden ? half : Math.min(half, Math.max(Math.min(big, 168), room - 158))) + 'px');
 }
 addEventListener('resize', fitSpot);
 new ResizeObserver(fitSpot).observe(document.querySelector('#spot .spft')); // the pill can take a second line
@@ -3055,6 +3109,7 @@ $('dLine').addEventListener('click', e => {
    One tap hides the comments, another shows them. Two taps like the song. A swipe left plays the next song, right the previous one.
    Swiping a comment still turns to the next comment. They press the bar's own buttons, so they do exactly the same thing. The app
    always opens with the comments showing. */
+let heartPop = () => {}, popAt = 0; // the heart burst over the cover, for two taps and for the Like button
 function covSet(on) {
   if (document.body.classList.contains('cov') === on) return;
   document.body.classList.toggle('cov', on);
@@ -3070,10 +3125,24 @@ function covSet(on) {
   const fadeOut = ms => { F.style.opacity = ''; F.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: ms }); };
   const back = () => { const x = ART.style.translate; ART.style.translate = ''; if (x && !reduced()) ART.animate([{ translate: x }, { translate: '0px' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
   const skip = dx => { show('sw go', arrow(dx)); fadeOut(700); navigator.vibrate?.(12); $(dx < 0 ? 'next' : 'prev').click(); };
+  const heart = '<svg viewBox="0 0 24 24"><path d="' + HEART + '"/></svg>';
+  heartPop = burst => {
+    popAt = Date.now(); show('ht', heart); navigator.vibrate?.(12);
+    if (reduced()) return fadeOut(700);
+    F.animate([{ opacity: 1 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { duration: 950 });
+    F.firstChild.animate([{ scale: .4 }, { scale: 1.18, offset: .24 }, { scale: 1, offset: .42 }, { scale: 1.04 }], { duration: 950, easing: 'ease-out' });
+    if (!burst) return;
+    const N = 12, C = ['var(--hi)', '#fff', 'var(--ac2)'];
+    for (let i = 0; i < N; i++) {
+      const h = document.createElement('i'), a = (i / N + (Math.random() - .5) * .05) * 2 * Math.PI, r = 105 + (i % 3) * 26 + Math.random() * 14, t = 'rotate(' + Math.round((Math.random() - .5) * 60) + 'deg)';
+      h.className = 'hb'; h.style.setProperty('--s', 18 + (i % 3) * 7 + 'px'); h.style.setProperty('--c', C[i % 3]); h.innerHTML = heart; F.append(h);
+      const to = k => 'translate(' + Math.round(Math.cos(a) * r * k) + 'px,' + Math.round(Math.sin(a) * r * k) + 'px) ';
+      h.animate([{ transform: to(.25) + 'scale(.2)', opacity: 0 }, { transform: to(.7) + 'scale(1.1) ' + t, opacity: 1, offset: .35 }, { transform: to(1) + 'scale(.7) ' + t, opacity: 0 }], { duration: 900, delay: 70, easing: 'cubic-bezier(.15,.7,.3,1)' });
+    }
+  };
   const like = () => {
     const s = cur; if (!s?.uri) return;
-    show('ht', '<svg viewBox="0 0 24 24"><path d="' + HEART + '"/></svg>'); navigator.vibrate?.(12);
-    if (reduced()) fadeOut(700); else F.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1.12, offset: .3 }, { opacity: 1, scale: 1, offset: .65 }, { opacity: 0, scale: 1.05 }], { duration: 800, easing: 'ease-out' });
+    heartPop(!liked);
     if (liked) { qToast('Already in your Liked Songs'); return; } // two taps never unlike
     setTimeout(() => { if (cur === s && !liked) $('like').click(); }, 400); // after the heart, and after this touch's own click, so it can't land on the playlist page
   };
@@ -3596,7 +3665,7 @@ function tvTick() {
 let tvNote = '';
 function tvSay(t) { tvNote = t; tvHint(); }
 function tvHint() { $('tvMsg').textContent = tvNote || (innerHeight > innerWidth ? 'Turn the phone sideways to fill the TV. If it doesn’t turn, switch off the rotation lock in Control Center.' : 'Tap the screen to show or hide these buttons.'); }
-function tvCtl(on) { $('tvs').classList.toggle('ctl', on); clearTimeout(tv.hideT); if (on) { tvHint(); tv.hideT = setTimeout(() => tvCtl(false), 6000); } }
+function tvCtl(on) { $('tvs').classList.toggle('btns', on); clearTimeout(tv.hideT); if (on) { tvHint(); tv.hideT = setTimeout(() => tvCtl(false), 6000); } }
 function tvNudge(by) {
   if (!tv.v || !tv.ready) return;
   const o = { ...LS.get('tvOff', {}) }, n = Math.round((tvOff() + by) * 100) / 100; delete o[tv.v]; o[tv.v] = n;
@@ -3606,7 +3675,7 @@ function tvNudge(by) {
 }
 $('caTv').onclick = () => { caClose(); $('tvs').hidden = false; trFlush(); tv.sid = null; tvCtl(true); clearInterval(tv.t); tv.t = setInterval(tvTick, 400); tvTick(); };
 $('tvX').onclick = e => { e.stopPropagation(); clearInterval(tv.t); tv.tok++; tvMovOff(); tvCmReset(); if (tv.ready) tv.p.pauseVideo(); $('tvs').hidden = true; };
-$('tvs').onclick = e => { if (!e.target.closest('.tvb')) tvCtl(!$('tvs').classList.contains('ctl')); };
+$('tvs').onclick = e => { if (!e.target.closest('.tvb')) tvCtl(!$('tvs').classList.contains('btns')); };
 $('tvb').onclick = () => tvCtl(true);
 $('tvPrev').onclick = () => control('previous'); $('tvNext').onclick = () => control('next'); $('tvPP').onclick = () => control('pp');
 $('tvEarly').onclick = () => tvNudge(0.5); $('tvLate').onclick = () => tvNudge(-0.5);
@@ -3629,7 +3698,10 @@ $('like').onclick = async () => {
   if (!need() || likeBusy) return;
   const was = liked, want = !liked, uri = cur.uri;
   likeBusy = true; setLike(want); amsg(want ? 'Added to Liked Songs. Pick its playlists:' : 'Removed from Liked Songs.');
-  if (want) { $('plSheet').hidden = false; renderPls(); }
+  if (want) { // the heart first (unless two taps on the cover just showed it), then the playlists
+    const pick = () => { if (cur?.uri === uri) { $('plSheet').hidden = false; renderPls(); } };
+    if (Date.now() - popAt < 900) pick(); else { heartPop(true); setTimeout(pick, 550); }
+  }
   try { await sp('me/library?uris=' + encodeURIComponent(uri), want ? 'PUT' : 'DELETE'); }
   catch (e) { if (cur?.uri === uri) { setLike(was); amsg(e.message); } }
   likeBusy = false;
