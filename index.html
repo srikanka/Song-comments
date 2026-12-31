@@ -6486,7 +6486,7 @@ function wpFacts(w, o) {
       if ((s.match(/["“”]/g) || []).length % 2 || (s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length || /^\S+ \(\d{4}\)/.test(s)) continue;
       const here = o.song && (quoted(s, o.song) || (o.song.split(' ').length > 2 && says(s, o.song))); // it names the song that's playing
       if (o.only && !here) continue;
-      if (person && wrong?.test(s)) continue;
+      if (person && (o.person ? wrong.test(s) : /\b(he|she|his|her)\b/i.test(s))) continue; // a line about one member isn't about the band
       if (o.kind === 'song' && /\bvideos?\b/i.test(top + ' ' + sub) && !/\bvideo\b/i.test(s)) continue; // what happens in the video isn't what the song is about
       if (/\bof the year\b/i.test(s) && !/\b\d{4}\b/.test(s)) continue;
       if (person) {
