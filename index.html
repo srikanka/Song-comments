@@ -1084,7 +1084,7 @@ body:has(#t3Edge[hidden]) #spot .spft{max-width:calc(100% - 54px)}
   <div class="dprog" id="dprog"><i id="dBar"></i></div>
   <div class="dq" id="upn" hidden>
     <button class="dqh" id="upnTog" aria-expanded="false"><b>Up next</b><span id="upnNext"></span><small id="upnN"></small><i id="upnArr">▴</i></button>
-    <div class="dqb" id="upnBody"><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button></div>
+    <div class="dqb" id="upnBody"><p class="dqt dql" id="upnLeft" hidden></p><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button></div>
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
   <div class="dpc" id="dPc" hidden role="button" tabindex="0"></div>
@@ -1487,6 +1487,7 @@ async function poll() {
       const artist = (it.artists || []).map(a => a.name).join(', ') || it.show?.name || '';
       pos = { ms: j.progress_ms || 0, at: Date.now(), playing: !!j.is_playing, dur: it.duration_ms || 0 };
       status(j.is_playing ? 'Playing on Spotify' : 'Paused', j.is_playing); setPP(j.is_playing); $('ctl').hidden = false;
+      lfSet(j.context);
       if (!cur || cur.id !== it.id) newSong({ id: it.id, uri: it.type === 'track' ? it.uri : '', aids: (it.artists || []).map(a => a.id).filter(Boolean), anames: (it.artists || []).map(a => a.name).filter(Boolean), name: it.name, artist, album: it.album?.name || '', released: it.album?.release_date || '', albumType: it.album?.album_type || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
       next = j.is_playing && pos.dur ? Math.max(2000, Math.min(10000, pos.dur - pos.ms + 800)) : 15000; // checks right as the song ends, otherwise every 10 s
     }
@@ -3620,6 +3621,32 @@ function renderHist() {
     d.append(t, a); b.append(n, d, w); li.append(b); ol.append(li);
   }
 }
+/* Songs not played yet in the playlist that's playing (Kaj, Dec 31): "63 unplayed" in the Up next row, where the queue's own
+   length (Spotify never tells more than 20) was. The list comes from the hourly play log on GitHub ("lf", play_counts.py), so it
+   costs no Spotify request: the Genres Mix and Review Mix count songs not played since that morning's build, a GM playlist
+   songs never played. Songs this app has seen since the log's newest play are taken off here. Other playlists, or no
+   GitHub token: the queue's length, as before. */
+let lfId = null; // the playlist being played from (me/player's context)
+function lfSet(c) {
+  const id = c?.type === 'playlist' ? String(c.uri || '').split(':').pop() : null;
+  if (id !== lfId) { lfId = id; upnCount(); }
+}
+function lfGet() {
+  const d = cfg.ghTok ? psData() : null, x = lfId && d?.lf?.[lfId]; if (!x) return null;
+  const cut = Math.max((d.through || 0) * 1000 - 20000, x.at * 1000), got = new Set();
+  // a song changed in under 30 s doesn't count as played: Spotify never logs it, so it stays in the mix
+  for (const e of stLog()) if (e.t > cut && !(e.h < 30000 && e.sk === 1)) got.add(e.u.split(':').pop());
+  if (stNow?.u && stNow.t > cut) got.add(stNow.u.split(':').pop()); // the one playing now
+  return { name: x.n, of: x.of, at: x.at, n: x.u.filter(u => !u.split(' ').some(i => got.has(i))).length };
+}
+function upnCount() {
+  const x = lfGet(), el = $('upnLeft');
+  $('upnN').textContent = x ? (x.n ? x.n.toLocaleString() + ' unplayed' : 'All played') : qItems.length ? (qItems.length >= 20 ? '20+' : qItems.length) + (qItems.length === 1 ? ' song' : ' songs') : '';
+  el.hidden = !x; if (!x) return;
+  el.textContent = x.name + ': ' + (x.at
+    ? (x.n ? x.n + ' of ' + x.of + ' songs left to play' : 'you’ve played all ' + x.of + ' songs')
+    : (x.n ? x.n.toLocaleString() + ' of ' + x.of.toLocaleString() + ' songs never played' : 'you’ve played all ' + x.of.toLocaleString() + ' songs at least once'));
+}
 function renderQueue() {
   renderHist(); t3Sync();
   const ol = $('upnList'); ol.textContent = '';
@@ -3632,7 +3659,7 @@ function renderQueue() {
   if (!qItems.length) { const li = document.createElement('li'); li.textContent = 'Nothing queued after this song.'; li.style.color = 'var(--mute)'; ol.append(li); }
   $('upnMore').hidden = qItems.length <= 5; $('upnMore').textContent = qMore ? 'Show fewer' : 'Show all ' + Math.min(20, qItems.length);
   const nx = qItems[0]; $('upnNext').textContent = nx ? (nx.name || '') + ' · ' + ((nx.artists || []).map(x => x.name).join(', ') || nx.show?.name || '') : 'Nothing queued';
-  $('upnN').textContent = qItems.length ? (qItems.length >= 20 ? '20+' : qItems.length) + (qItems.length === 1 ? ' song' : ' songs') : ''; requestAnimationFrame(fitQueue);
+  upnCount(); requestAnimationFrame(fitQueue);
 }
 async function loadQueue() {
   if (!auth?.rt || !cur?.uri) { $('upn').hidden = true; return; }
@@ -4640,6 +4667,7 @@ function pcAgo(t, long) { // "12d ago" in the bar, "12 days ago" in the full lin
   return f(Math.round(days / 365), 'y', 'year');
 }
 function pcShow(s) {
+  upnCount();
   const el = $('dPc'); if (!el) return;
   const e = pcGet(s);
   el.textContent = ''; el.hidden = !e;
@@ -4682,6 +4710,7 @@ async function psFetch(force) {
   if (!j?.t) { LS.set('psErr', 'The play log summary looks broken.'); return false; }
   psMem = j; LS.set('psLog', j); LS.set('psTag', r.etag || ''); LS.set('psErr', '');
   if (cur) pcShow(cur);
+  upnCount();
   if (j.pl) refreshIn();
   return true;
 }
