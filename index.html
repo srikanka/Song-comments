@@ -1168,6 +1168,13 @@ body.crmp #bgArt{opacity:0!important;transition:none}
 :root.crmn .morph{animation-duration:.4s!important}
 :root.crmn #bgVid{opacity:0!important;transition:none}
 @media (prefers-reduced-motion:reduce){#spot.btns .spft{animation:none}}
+/* Kaj (Dec 31): Apple Music's moving cover, see mvTick(). It lies exactly over the still cover, under the same shade, and an old cover that sweeps
+   away goes beneath it so the moving one can fade out. Never drawn behind Lyrics, where blurring every frame would heat the phone. */
+#bgVid{position:absolute;z-index:-1;left:50%;bottom:var(--artB,320px);width:var(--cw);height:var(--ch);translate:-50% 0;object-fit:fill;opacity:0;transition:opacity .9s ease;pointer-events:none}
+#bgVid.on{opacity:1}
+#bgVid.off{opacity:0;transition-duration:.35s}
+#bgArt>.morph{z-index:-2}
+body[data-v=lyrics] #bgVid,body:not(.docked) #bgVid{visibility:hidden}
 /* Kaj (Dec 31): a short animation over the cover when a song starts, by what kind of song it is, see songPop(). Gone after 1 to 4 s. */
 .fpop{position:fixed;left:0;top:0;right:0;z-index:3;overflow:hidden;pointer-events:none}
 .fpop i{position:absolute;inset:0;background:radial-gradient(75% 60% at 50% 52%,rgb(12 6 4/.8),rgb(12 6 4/.5) 60%,rgb(12 6 4/.25))}
@@ -1871,7 +1878,7 @@ function setBgArt(u) {
   if (u) setBgArt.t = setTimeout(() => { b.style.backgroundImage = d.style.backgroundImage = 'url("' + u + '")'; { const f = $('bgFill'); if (f) { f.style.backgroundImage = b.style.backgroundImage; f.classList.add('on'); } } b.classList.add('on'); d.classList.add('on'); $('bgGlow')?.classList.add('on'); }, b.style.backgroundImage ? 500 : 0);
 }
 function newSong(s, guess) {
-  if (cur?.uri !== s.uri) covSet(false); // comments hidden with a tap come back with the next song (Kaj, Dec 31)
+  if (cur?.uri !== s.uri) { covSet(false); mvReset(s.uri); } // comments hidden with a tap come back with the next song (Kaj, Dec 31)
   $('ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.name + ' ' + s.artist); // until this song's video is found
   const same = !guess && stSong(s), prev = cur?.guess ? cur.guess.from : cur; // a guess that was wrong never played
   if (!guess && prev?.uri && prev.uri !== s.uri) addHist(prev);
@@ -3303,7 +3310,7 @@ $('dLine').addEventListener('click', e => {
    always opens with the comments showing, and so does each new song. */
 let swipeArt = () => false, peekLoad = () => {}, nextCover = () => '', nextIm = () => null; // the new song's cover has arrived; have the next song's cover ready
 let heartPop = () => {}, popAt = 0; // the heart burst over the cover, for two taps and for the Like button
-function covSet(on) { document.body.classList.toggle('cov', on); }
+function covSet(on) { if (on && mvs.st === 'done') mvs.st = 'ready'; document.body.classList.toggle('cov', on); }
 $('covBtn').onclick = () => covSet(false);
 {
   const ART = $('bgArt'), F = $('cgf'), HEART = 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z';
@@ -3884,7 +3891,7 @@ $('dMenu').onclick = e => { e.stopPropagation(); dMenu(!document.body.classList.
 $('dock').querySelector('.dvrow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   if (b.closest('.cord,.cmode,.views') || b.id === 'auto') covSet(false);
   if (b.closest('.cord,.cmode') || b.id === 'auto') { if (view !== 'comments') setView('comments'); } // these are about the comments, so show them
-  if (b.id !== 'auto') setTimeout(() => dMenu(false), 120); // Auto-scroll is tapped several times to pick a speed
+  if (b.id !== 'auto' && b.id !== 'mvBtn') setTimeout(() => dMenu(false), 120); // these are tapped several times to pick a speed, or once / all the time / off
 });
 document.addEventListener('click', e => { if ($('dock').classList.contains('menu') && !e.target.closest('.dvrow,#dMenu')) dMenu(false); }, true);
 // The pinned bar appears as soon as the song title or artist starts leaving the screen, so there's never a moment with neither showing.
@@ -4245,8 +4252,8 @@ $('tvWrong').onclick = () => {
   tvSong(true);
 };
 function tvLoad(id) { tv.tok++; tv.v = id; tv.bad = false; tv.hist = []; tvMovOff(); tvSay(''); if (tv.ready) { tv.w.v = id; sndMark('video'); tv.p.mute(); tv.p.loadVideoById({ videoId: id, startSeconds: Math.max(0, tvPos()) }); } }
-/* A song without a video shows Apple Music's moving album cover, where the album has one. Kaj had moving covers taken off
-   the phone to save battery (Dec 19), so they are looked up and played only here, while the TV screen is open. */
+/* A song without a video shows Apple Music's moving album cover, where the album has one. The now playing
+   screen uses the same lookup, see mvTick(). */
 const MC_MAXW = 800, MC_MAXB = 2400000;
 async function mcText(u) { const r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return r.text(); }
 async function mcPage(u) { const r = await fetch('https://r.jina.ai/' + u, { headers: { 'X-Return-Format': 'html' } }); if (!r.ok) throw new Error(String(r.status)); return r.text(); }
@@ -4302,6 +4309,66 @@ async function mcFind(s) {
   const ks = Object.keys(m); if (ks.length > 500) for (const x of ks.sort((p, q) => m[p].at - m[q].at).slice(0, ks.length - 400)) delete m[x];
   LS.set('mcovMap', m);
   return u;
+}
+/* ---------- Apple Music's moving cover on the now playing screen (Kaj, Dec 31) ----------
+   It looped all the time until Dec 19, when the phone ran hot. Now Apple's whole clip (about 16 to 23 seconds) plays once per song, after the
+   song-start animation, and ends where it began, on the still cover. Then the video is taken off the page, so nothing keeps running. A tap that hides the
+   comments plays it again. The ⋯ menu has the other choices: all the time, or off. Each clip is downloaded once and kept (the 30 newest). It waits
+   while another page, Lyrics or a pause is on, and a phone that refuses to play it (Low Power Mode) just keeps the still cover. */
+const mvs = { uri: '', st: '', since: 0, tok: 0, el: null, blob: null, src: '', n: 0 }, MV_MODES = ['once', 'loop', 'off'];
+const mvMode = () => { const m = LS.get('mvCov', 'once'); return MV_MODES.includes(m) ? m : 'once'; };
+function mvOff(slow) {
+  const v = mvs.el; if (!v) return; mvs.el = null; v.classList.remove('on'); if (!slow) v.classList.add('off');
+  setTimeout(() => { const u = v.src; v.pause(); v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(u); }, slow ? 950 : 400);
+}
+async function mvClip(u, signal) {
+  const box = await Promise.resolve().then(() => caches.open('mcov')).catch(() => null), hit = await box?.match(u).catch(() => null); if (hit) return hit.blob();
+  const r = await fetch(u, { signal }); if (!r.ok) throw new Error(String(r.status));
+  const b = new Blob([await r.arrayBuffer()], { type: 'video/mp4' });
+  if (box) try { await box.put(u, new Response(b, { headers: { 'Content-Type': 'video/mp4' } })); const ks = await box.keys(); for (const k of ks.slice(0, Math.max(0, ks.length - 30))) await box.delete(k); } catch {}
+  return b;
+}
+async function mvLoad(s) {
+  const my = mvs.tok, ab = mvs.ab = new AbortController(); mvs.st = 'load';
+  try {
+    const u = await mcFind(s); if (my !== mvs.tok) return; if (!u) { mvs.st = 'none'; return; }
+    if (mvs.src !== u) { const b = await mvClip(u, ab.signal); if (my !== mvs.tok) return; mvs.blob = b; mvs.src = u; }
+    mvs.st = 'ready';
+  } catch { if (my === mvs.tok) mvs.st = 'none'; }
+}
+// the cover is in its place: no sweep, swipe, crumple or song-start animation is on it
+const mvStill = () => $('bgArt').classList.contains('on') && !$('bgArt').style.translate && !popRun.stop && !document.body.classList.contains('crmp') && !document.documentElement.classList.contains('crmn') && !document.querySelector('#bgVid,.crm,.peek,.fpop,#bgArt>.morph');
+function mvPlay() {
+  const v = document.createElement('video'); v.id = 'bgVid'; v.muted = v.defaultMuted = v.playsInline = true; v.loop = mvMode() === 'loop'; v.preload = 'auto'; v.disablePictureInPicture = v.disableRemotePlayback = true;
+  for (const a of ['muted', 'playsinline']) v.setAttribute(a, ''); v.setAttribute('aria-hidden', 'true');
+  const end = slow => { if (mvs.el === v) { mvs.st = 'done'; mvOff(slow); } };
+  v.addEventListener('playing', () => { if (mvs.el === v) v.classList.add('on'); }); v.addEventListener('ended', () => end(true)); v.addEventListener('error', () => end());
+  mvs.el = v; mvs.st = 'play'; mvs.end = end; $('bgArt').prepend(v); v.src = URL.createObjectURL(mvs.blob);
+  if (mvs.n++ < 2) sndMark('video'); // should it cut Spotify off, Spotify is started again; twice, and there are no more videos (tv.noVid)
+  mvGo(v);
+}
+function mvGo(v) { v.play().catch(e => { if (e?.name !== 'AbortError' && mvs.el === v) mvs.end(); }); }
+function mvReset(uri) { mvs.ab?.abort(); mvs.tok++; mvOff(); Object.assign(mvs, { uri, st: uri ? 'wait' : '', since: Date.now() }); }
+function mvTick() {
+  const s = cur, now = Date.now(), ms = pos.ms + (pos.playing ? now - pos.at : 0);
+  if (!s?.uri || mvMode() === 'off' || tv.noVid || reduced()) { if (mvs.uri) { mvReset(''); mvs.blob = null; mvs.src = ''; } return; }
+  if (s.uri !== mvs.uri || (mvs.st === 'done' && ms < 5000 && now - mvs.since > 30000)) mvReset(s.uri); // a new song, or the same one from the top (Repeat)
+  const seen = pos.playing && view === 'comments' && document.body.classList.contains('docked') && !sheetOpen(), v = mvs.el;
+  if (v) {
+    if (document.documentElement.classList.contains('crmn') || document.body.classList.contains('crmp')) { mvOff(); mvs.st = 'ready'; } // crumpled up: the paper has its picture already
+    else if (seen && v.paused && !v.ended) mvGo(v); else if (!seen && !v.paused) v.pause();
+    return;
+  }
+  if (!seen || now - mvs.since < 1200) return; // not for songs that are only skipped past
+  if (mvs.st === 'wait') mvLoad(s); else if (mvs.st === 'ready' && now - mvs.since > 2000 && mvStill()) mvPlay();
+}
+every(200, mvTick);
+{
+  const b = document.createElement('button'), L = { once: 'Moving cover: once a song', loop: 'Moving cover: all the time', off: 'Moving cover: off' };
+  b.className = 'dvi dfx wide'; b.id = 'mvBtn'; b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>';
+  const show = () => { const m = mvMode(); b.dataset.l = b.title = b.ariaLabel = L[m]; b.setAttribute('aria-pressed', String(m !== 'off')); }; show();
+  b.onclick = () => { LS.set('mvCov', MV_MODES[(MV_MODES.indexOf(mvMode()) + 1) % 3]); show(); if (mvs.el) mvs.el.loop = mvMode() === 'loop'; else if (mvs.st === 'done') mvs.st = 'ready'; mvTick(); };
+  $('todBtn').before(b);
 }
 // made only when a cover plays and removed after, so there's no media on the page the rest of the time
 function tvMovOff() { const m = $('tvMov'); if (!m) return; m.pause(); m.removeAttribute('src'); m.load(); m.remove(); }
@@ -7042,8 +7109,6 @@ paceI = (+LS.get('spPace', 1) || 0) % PACES.length; showPace(); spotPlayBtn(); s
   if (q.has('code') || q.has('error')) { if (!(await finishSignIn(q))) return; }
   if (auth?.rt) startApp(); else showGate('');
 })();
-// Moving album covers removed (Kaj, Dec 19): the looping video heated the phone and drained the battery.
-try { localStorage.removeItem('sc.mcovMap'); } catch (e) {}
 }
 </script>
 </body>
