@@ -1168,6 +1168,13 @@ body.crmp #bgArt{opacity:0!important;transition:none}
 :root.crmn .morph{animation-duration:.4s!important}
 :root.crmn #bgVid{opacity:0!important;transition:none}
 @media (prefers-reduced-motion:reduce){#spot.btns .spft{animation:none}}
+/* Kaj (Dec 31): Apple Music's moving cover, see mvTick(). It lies exactly over the still cover, under the same shade, and an old cover that sweeps
+   away goes beneath it so the moving one can fade out. Never drawn behind Lyrics, where blurring every frame would heat the phone. */
+#bgVid{position:absolute;z-index:-1;left:50%;bottom:var(--artB,320px);width:var(--cw);height:var(--ch);translate:-50% 0;object-fit:fill;opacity:0;transition:opacity .9s ease;pointer-events:none}
+#bgVid.on{opacity:1}
+#bgVid.off{opacity:0;transition-duration:.35s}
+#bgArt>.morph{z-index:-2}
+body[data-v=lyrics] #bgVid,body:not(.docked) #bgVid{visibility:hidden}
 /* Kaj (Dec 31): a short animation over the cover when a song starts, by what kind of song it is, see songPop(). Gone after 1 to 4 s. */
 .fpop{position:fixed;left:0;top:0;right:0;z-index:3;overflow:hidden;pointer-events:none}
 .fpop i{position:absolute;inset:0;background:radial-gradient(75% 60% at 50% 52%,rgb(12 6 4/.8),rgb(12 6 4/.5) 60%,rgb(12 6 4/.25))}
@@ -1871,7 +1878,7 @@ function setBgArt(u) {
   if (u) setBgArt.t = setTimeout(() => { b.style.backgroundImage = d.style.backgroundImage = 'url("' + u + '")'; { const f = $('bgFill'); if (f) { f.style.backgroundImage = b.style.backgroundImage; f.classList.add('on'); } } b.classList.add('on'); d.classList.add('on'); $('bgGlow')?.classList.add('on'); }, b.style.backgroundImage ? 500 : 0);
 }
 function newSong(s, guess) {
-  if (cur?.uri !== s.uri) covSet(false); // comments hidden with a tap come back with the next song (Kaj, Dec 31)
+  if (cur?.uri !== s.uri) { covSet(false); mvReset(s.uri); } // comments hidden with a tap come back with the next song (Kaj, Dec 31)
   $('ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.name + ' ' + s.artist); // until this song's video is found
   const same = !guess && stSong(s), prev = cur?.guess ? cur.guess.from : cur; // a guess that was wrong never played
   if (!guess && prev?.uri && prev.uri !== s.uri) addHist(prev);
@@ -3255,7 +3262,7 @@ function tempoSave(id, b) {
     for (const el of [b, $('bgFill'), $('dBg')]) {
       if (!el || (el === b && swp)) continue;
       const old = el.style.backgroundImage;
-      if (old && old !== url && !(el === b && (crm || document.querySelector('.fpop.dust')))) {
+      if (old && old !== url && !(el === b && crm)) {
         for (const m of el.querySelectorAll(':scope > .morph')) m.remove();
         const m = document.createElement('div'); m.className = 'morph'; m.style.backgroundImage = old;
         m.addEventListener('animationend', () => m.remove(), { once: true }); setTimeout(() => m.remove(), 2500);
@@ -3303,7 +3310,7 @@ $('dLine').addEventListener('click', e => {
    always opens with the comments showing, and so does each new song. */
 let swipeArt = () => false, peekLoad = () => {}, nextCover = () => '', nextIm = () => null; // the new song's cover has arrived; have the next song's cover ready
 let heartPop = () => {}, popAt = 0; // the heart burst over the cover, for two taps and for the Like button
-function covSet(on) { document.body.classList.toggle('cov', on); }
+function covSet(on) { if (on && mvs.st === 'done') mvs.st = 'ready'; document.body.classList.toggle('cov', on); }
 $('covBtn').onclick = () => covSet(false);
 {
   const ART = $('bgArt'), F = $('cgf'), HEART = 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z';
@@ -3437,11 +3444,21 @@ function popFacts(s) {
   const e = pcGet(s); if (!s.guess) return pcOld(s, e);
   return e ? { ...e, prev: e.all ? e.prev : LS.get('plays', {})[s.uri]?.last || e.prev } : { n: 0, prev: 0, ng: psNeg(s, 0) }; // shown before Spotify has confirmed the song
 }
+/* The animations start the moment the new cover can be seen in full (Kaj, Dec 31): its picture has loaded, the old cover has swept away, slid
+   out or been crumpled, and an old moving cover has faded. popArt: the picture that has to be up; null = not known yet, '' = there is none. */
+const popArt = s => s.art || '';
+function coverUp(s) {
+  const u = popArt(s), b = $('bgArt'), v = $('bgVid'); if (u == null) return false; if (!u || !b) return true;
+  let i = coverUp.i; if (i?.u !== u) { i = coverUp.i = { u, ok: false }; const im = new Image(), ok = () => { i.ok = true; }; im.src = u; im.decode().then(ok, ok); } // a picture that can't load: don't wait for it
+  if (!i.ok || b.style.backgroundImage !== 'url("' + u + '")' || !b.classList.contains('on') || document.querySelector('.peek')) return false;
+  if ((v && !v.classList.contains('on') && getComputedStyle(v).opacity > .05) || b.getAnimations().some(a => a.transitionProperty === 'opacity')) return false;
+  const m = b.querySelector(':scope > .morph'); return !m || parseFloat(getComputedStyle(m).getPropertyValue('--sw')) < -18; // what's left of the sweep by then can't be seen
+}
 function songPop(s) {
   const at = () => pos.ms + (pos.playing ? Date.now() - pos.at : 0), t0 = Date.now();
   const go = () => {
-    if (cur !== s || Date.now() - t0 > 7000) return;
-    if (document.querySelector('.crm') || document.body.classList.contains('crmp') || Date.now() - popAt < 1000) { songPop.t = setTimeout(go, 60); return; }
+    if (cur !== s || Date.now() - t0 > 20000) return;
+    if (document.querySelector('.crm') || document.body.classList.contains('crmp') || Date.now() - popAt < 1000 || (!document.hidden && !coverUp(s))) { songPop.t = setTimeout(go, 50); return; }
     const start = Date.now() - at(), l = songPop.last;
     if ((at() > 25000 || !pos.playing) && Date.now() - t0 < 1500) { songPop.t = setTimeout(go, 150); return; } // the play position can arrive a moment after the song
     if (at() > 25000 || !pos.playing || (l && l.u === s.uri && Math.abs(start - l.start) < 15000)) return; // opened mid-song, or already shown for this play
@@ -3449,7 +3466,7 @@ function songPop(s) {
     const o = popKind(popFacts(s)); if (!o) return;
     songPop.last = { u: s.uri, start }; popRun(s, o);
   };
-  clearTimeout(songPop.t); songPop.t = setTimeout(go, 0); // right away, as the new cover comes in (Kaj, Dec 31)
+  clearTimeout(songPop.t); songPop.t = setTimeout(go, 0);
 }
 function popRun(s, o) {
   popRun.stop?.();
@@ -3461,7 +3478,7 @@ function popRun(s, o) {
     for (const id of ['dLike', 'dDis']) an.push($(id).animate([{ scale: 1 }, { scale: 1.07 }, { scale: 1 }, { scale: 1.07 }, { scale: 1 }], { duration: 950, easing: 'ease-in-out' }));
     popRun.stop = () => { for (const a of an) a.cancel(); popRun.stop = null; }; an[0].onfinish = () => { popRun.stop = null; }; return;
   }
-  const W = innerWidth, H = $('dock').getBoundingClientRect().top, box = document.createElement('div'), END = still ? 1800 : { mega: 4200, gold: 3200, hit: 2600, first: 2800, new: 2000, dust: 2700 + 700 * o.amt, hot: 2400 }[K];
+  const W = innerWidth, H = $('dock').getBoundingClientRect().top, box = document.createElement('div'), END = still ? 1800 : { mega: 4200, gold: 3200, hit: 2600, first: 2800, new: 2000, dust: 2800 + 700 * o.amt, hot: 2400 }[K];
   box.className = 'fpop ' + K; box.setAttribute('aria-hidden', 'true'); box.style.height = H + 'px';
   box.innerHTML = '<i></i><canvas></canvas>' + (o.name ? '<b>' + o.name + '</b>' : ''); document.body.append(box);
   if (K === 'dust' && !still) box.append(box.children[1]); // the dust lies over the words, so they show where it's blown clear
@@ -3471,9 +3488,8 @@ function popRun(s, o) {
   dim.animate([{ opacity: 0 }, { opacity: full, offset: .1 }, { opacity: full, offset: .72 }, { opacity: 0 }], { duration: END, fill: 'both' });
   if (still) { name.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: END, fill: 'both' }); return; }
   if (K === 'dust') {
-    name.animate([{ opacity: 0 }, { opacity: 0, offset: 420 * k }, { opacity: 1, offset: 720 * k }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: END, fill: 'both' });
-    for (const m of document.querySelectorAll('#bgArt > .morph')) m.remove(); // the new cover is already there under its dust
-    an.push($('cview').animate([{ opacity: 0 }, { opacity: 0, offset: .84 }, { opacity: 1 }], { duration: END })); // the comment waits until the cover is clean
+    name.animate([{ opacity: 0 }, { opacity: 0, offset: 520 * k }, { opacity: 1, offset: 820 * k }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: END, fill: 'both' });
+    an.push($('cview').animate([{ opacity: 1 }, { opacity: 0, offset: .07 }, { opacity: 0, offset: .84 }, { opacity: 1 }], { duration: END })); // the comment waits until the cover is clean
   }
   else if (name) {
     const shake = mega ? [[-5, 3], [5, -3], [-4, -2], [3, 2], [0, 0]].map(([x, y], i) => ({ transform: `translate(${x}px,${y}px)`, opacity: 1, offset: (520 + i * 60) * k })) : [];
@@ -3518,7 +3534,7 @@ function popRun(s, o) {
     t.globalCompositeOperation = 'destination-in'; // soft edges, where the cover fades too
     for (const [a, b, c1, d] of [[0, 0, tw, 0], [0, 0, 0, th]]) { const g = t.createLinearGradient(a, b, c1, d); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.05, '#000'); g.addColorStop(c1 ? .95 : 1, '#000'); if (c1) g.addColorStop(1, 'rgba(0,0,0,0)'); t.fillStyle = g; t.fillRect(0, 0, tw, th); }
     // when each spot is blown clean: the breath lands at (sx, sy) and runs upward; its middle is fastest, the sides and the corners below come last
-    const LIE = 350, SPAN = 1250 + 350 * A, GW = 96, GH = Math.round(GW * th / tw), wave = n => { const v = Array.from({ length: n + 2 }, () => rnd(-1, 1)); return x => { const f = Math.max(0, Math.min(.9999, x)) * n, i = f | 0, m = f - i, e = m * m * (3 - 2 * m); return v[i] + (v[i + 1] - v[i]) * e; }; };
+    const LIE = 450, SPAN = 1250 + 350 * A, GW = 96, GH = Math.round(GW * th / tw), wave = n => { const v = Array.from({ length: n + 2 }, () => rnd(-1, 1)); return x => { const f = Math.max(0, Math.min(.9999, x)) * n, i = f | 0, m = f - i, e = m * m * (3 - 2 * m); return v[i] + (v[i + 1] - v[i]) * e; }; };
     const w1 = wave(9), w2 = wave(26), w3 = wave(70), rows = Array.from({ length: 9 }, () => wave(7)), patch = (x, y) => { const f = Math.max(0, Math.min(.9999, y)) * 8, i = f | 0, m = f - i; return rows[i](x) * (1 - m) + rows[i + 1](x) * m; };
     const clean = (x, y) => { // 0 = first, 1 = last
       const dx = x - sx, dy = sy - y, d = Math.hypot(dx, dy) / ch, a = Math.abs(Math.atan2(dx, dy)) / Math.PI, f = Math.atan2(dx, dy) / (2 * Math.PI) + .5, near = Math.min(1, d / .16);
@@ -3531,7 +3547,7 @@ function popRun(s, o) {
     const G = fly(100 + 140 * A, () => ({ l: rnd(650, 1150), r: rnd(12, 32), v: rnd(130, 340), p: puff[Math.random() * 3 | 0] })), S = fly(220 + 420 * A, () => ({ l: rnd(600, 1150), r: rnd(.7, 2), v: rnd(180, 520) })), C = ['#f3ebd8', '#cfc2a6', '#a8997c'];
     draw = ms => {
       const b = innerHeight - (parseFloat(document.body.style.getPropertyValue('--artB')) || innerHeight - H); if (b !== box.b) { box.b = b; box.style.height = Math.min(b, H + LOW) + 'px'; }
-      c.globalAlpha = Math.min(1, .35 + ms / 180);
+      c.globalAlpha = Math.min(1, ms / 280); // it settles on the cover first
       if (ms < LIE + SPAN + 140) {
         c.drawImage(tex, x0, y0);
         if (ms > LIE) { for (let i = 0; i < field.length; i++) mi.data[i * 4 + 3] = (ms - when(field[i])) * 1.9; mc.putImageData(mi, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; c.drawImage(mask, x0, y0, tw, th); c.globalCompositeOperation = 'source-over'; }
@@ -3884,7 +3900,7 @@ $('dMenu').onclick = e => { e.stopPropagation(); dMenu(!document.body.classList.
 $('dock').querySelector('.dvrow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   if (b.closest('.cord,.cmode,.views') || b.id === 'auto') covSet(false);
   if (b.closest('.cord,.cmode') || b.id === 'auto') { if (view !== 'comments') setView('comments'); } // these are about the comments, so show them
-  if (b.id !== 'auto') setTimeout(() => dMenu(false), 120); // Auto-scroll is tapped several times to pick a speed
+  if (b.id !== 'auto' && b.id !== 'mvBtn') setTimeout(() => dMenu(false), 120); // these are tapped several times to pick a speed, or once / all the time / off
 });
 document.addEventListener('click', e => { if ($('dock').classList.contains('menu') && !e.target.closest('.dvrow,#dMenu')) dMenu(false); }, true);
 // The pinned bar appears as soon as the song title or artist starts leaving the screen, so there's never a moment with neither showing.
@@ -4245,8 +4261,8 @@ $('tvWrong').onclick = () => {
   tvSong(true);
 };
 function tvLoad(id) { tv.tok++; tv.v = id; tv.bad = false; tv.hist = []; tvMovOff(); tvSay(''); if (tv.ready) { tv.w.v = id; sndMark('video'); tv.p.mute(); tv.p.loadVideoById({ videoId: id, startSeconds: Math.max(0, tvPos()) }); } }
-/* A song without a video shows Apple Music's moving album cover, where the album has one. Kaj had moving covers taken off
-   the phone to save battery (Dec 19), so they are looked up and played only here, while the TV screen is open. */
+/* A song without a video shows Apple Music's moving album cover, where the album has one. The now playing
+   screen uses the same lookup, see mvTick(). */
 const MC_MAXW = 800, MC_MAXB = 2400000;
 async function mcText(u) { const r = await fetch(u); if (!r.ok) throw new Error(String(r.status)); return r.text(); }
 async function mcPage(u) { const r = await fetch('https://r.jina.ai/' + u, { headers: { 'X-Return-Format': 'html' } }); if (!r.ok) throw new Error(String(r.status)); return r.text(); }
@@ -4302,6 +4318,79 @@ async function mcFind(s) {
   const ks = Object.keys(m); if (ks.length > 500) for (const x of ks.sort((p, q) => m[p].at - m[q].at).slice(0, ks.length - 400)) delete m[x];
   LS.set('mcovMap', m);
   return u;
+}
+/* ---------- Apple Music's moving cover on the now playing screen (Kaj, Dec 31) ----------
+   It looped all the time until Dec 19, when the phone ran hot. Now Apple's whole clip (about 16 to 23 seconds) plays once per song, after the
+   song-start animation, and ends where it began, on the still cover. Then the video is taken off the page, so nothing keeps running. A tap that hides the
+   comments plays it again. The ⋯ menu has the other choices: all the time, or off. Each clip is downloaded once and kept (the 30 newest). It waits
+   while another page, Lyrics or a pause is on, and a phone that refuses to play it (Low Power Mode) just keeps the still cover. */
+const mvs = { uri: '', st: '', since: 0, tok: 0, el: null, blob: null, src: '', n: 0 }, MV_MODES = ['once', 'loop', 'off'];
+const mvMode = () => { const m = LS.get('mvCov', 'once'); return MV_MODES.includes(m) ? m : 'once'; };
+function mvOff(slow) {
+  const v = mvs.el; if (!v) return; mvs.el = null; v.classList.remove('on'); if (!slow) v.classList.add('off');
+  setTimeout(() => { const u = v.src; v.pause(); v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(u); }, slow ? 950 : 400);
+}
+// Apple's clips count their time from 10 seconds, so a player can sit still for 10 seconds first (and again at each loop): moved to start at 0
+function mvZero(ab) {
+  const d = new DataView(ab); let t0 = null;
+  const walk = (s, e) => {
+    while (s + 8 <= e) {
+      const n = d.getUint32(s), t = d.getUint32(s + 4); if (n < 8 || s + n > e) return;
+      if (t === 0x6d6f6f66 || t === 0x74726166) walk(s + 8, s + n); // moof, traf
+      else if (t === 0x74666474) { const v1 = d.getUint8(s + 8) === 1, x = v1 ? Number(d.getBigUint64(s + 12)) : d.getUint32(s + 12); t0 ??= x; if (x >= t0) { if (v1) d.setBigUint64(s + 12, BigInt(x - t0)); else d.setUint32(s + 12, x - t0); } } // tfdt
+      s += n;
+    }
+  };
+  try { walk(0, ab.byteLength); } catch {} return ab;
+}
+async function mvClip(u, signal) {
+  const box = await Promise.resolve().then(() => caches.open('mcov')).catch(() => null), hit = await box?.match(u).catch(() => null); if (hit) return hit.blob();
+  const r = await fetch(u, { signal }); if (!r.ok) throw new Error(String(r.status));
+  const b = new Blob([mvZero(await r.arrayBuffer())], { type: 'video/mp4' });
+  if (box) try { await box.put(u, new Response(b, { headers: { 'Content-Type': 'video/mp4' } })); const ks = await box.keys(); for (const k of ks.slice(0, Math.max(0, ks.length - 30))) await box.delete(k); } catch {}
+  return b;
+}
+async function mvLoad(s) {
+  const my = mvs.tok, ab = mvs.ab = new AbortController(); mvs.st = 'load';
+  try {
+    const u = await mcFind(s); if (my !== mvs.tok) return; if (!u) { mvs.st = 'none'; return; }
+    if (mvs.src !== u) { const b = await mvClip(u, ab.signal); if (my !== mvs.tok) return; mvs.blob = b; mvs.src = u; }
+    mvs.st = 'ready';
+  } catch { if (my === mvs.tok) mvs.st = 'none'; }
+}
+// the cover is in its place: no sweep, swipe, crumple or song-start animation is on it
+const mvStill = () => $('bgArt').classList.contains('on') && !$('bgArt').style.translate && !popRun.stop && !document.body.classList.contains('crmp') && !document.documentElement.classList.contains('crmn') && !document.querySelector('#bgVid,.crm,.peek,.fpop,#bgArt>.morph');
+function mvPlay() {
+  const v = document.createElement('video'); v.id = 'bgVid'; v.muted = v.defaultMuted = v.playsInline = true; v.loop = mvMode() === 'loop'; v.preload = 'auto'; v.disablePictureInPicture = v.disableRemotePlayback = true;
+  for (const a of ['muted', 'playsinline']) v.setAttribute(a, ''); v.setAttribute('aria-hidden', 'true');
+  const end = slow => { if (mvs.el === v) { mvs.st = 'done'; mvOff(slow); } };
+  v.addEventListener('playing', () => { if (mvs.el === v) v.classList.add('on'); }); v.addEventListener('ended', () => end(true)); v.addEventListener('error', () => end());
+  mvs.el = v; mvs.st = 'play'; mvs.end = end; $('bgArt').prepend(v); v.src = URL.createObjectURL(mvs.blob);
+  if (mvs.n++ < 2) sndMark('video'); // should it cut Spotify off, Spotify is started again; twice, and there are no more videos (tv.noVid)
+  mvGo(v);
+}
+function mvGo(v) { v.play().catch(e => { if (e?.name !== 'AbortError' && mvs.el === v) mvs.end(); }); }
+function mvReset(uri) { mvs.ab?.abort(); mvs.tok++; mvOff(); Object.assign(mvs, { uri, st: uri ? 'wait' : '', since: Date.now() }); }
+function mvTick() {
+  const s = cur, now = Date.now(), ms = pos.ms + (pos.playing ? now - pos.at : 0);
+  if (!s?.uri || mvMode() === 'off' || tv.noVid || reduced()) { if (mvs.uri) { mvReset(''); mvs.blob = null; mvs.src = ''; } return; }
+  if (s.uri !== mvs.uri || (mvs.st === 'done' && ms < 5000 && now - mvs.since > 30000)) mvReset(s.uri); // a new song, or the same one from the top (Repeat)
+  const seen = pos.playing && view === 'comments' && document.body.classList.contains('docked') && !sheetOpen(), v = mvs.el;
+  if (v) {
+    if (document.documentElement.classList.contains('crmn') || document.body.classList.contains('crmp')) { mvOff(); mvs.st = 'ready'; } // crumpled up: the paper has its picture already
+    else if (seen && v.paused && !v.ended) mvGo(v); else if (!seen && !v.paused) v.pause();
+    return;
+  }
+  if (!seen || now - mvs.since < 1200) return; // not for songs that are only skipped past
+  if (mvs.st === 'wait') mvLoad(s); else if (mvs.st === 'ready' && now - mvs.since > 2000 && mvStill()) mvPlay();
+}
+every(200, mvTick);
+{
+  const b = document.createElement('button'), L = { once: 'Moving cover: once a song', loop: 'Moving cover: all the time', off: 'Moving cover: off' };
+  b.className = 'dvi dfx wide'; b.id = 'mvBtn'; b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></svg>';
+  const show = () => { const m = mvMode(); b.dataset.l = b.title = b.ariaLabel = L[m]; b.setAttribute('aria-pressed', String(m !== 'off')); }; show();
+  b.onclick = () => { LS.set('mvCov', MV_MODES[(MV_MODES.indexOf(mvMode()) + 1) % 3]); show(); if (mvs.el) mvs.el.loop = mvMode() === 'loop'; else if (mvs.st === 'done') mvs.st = 'ready'; mvTick(); };
+  $('todBtn').before(b);
 }
 // made only when a cover plays and removed after, so there's no media on the page the rest of the time
 function tvMovOff() { const m = $('tvMov'); if (!m) return; m.pause(); m.removeAttribute('src'); m.load(); m.remove(); }
@@ -6046,7 +6135,7 @@ const mxDay = t => new Date(t).toDateString() === new Date().toDateString() ? ''
 const mxT = t => mxDay(t) + svAt(t);
 const mxNames = l => l.slice(0, 2).map(x => '“' + x.name + '”').join(l.length === 2 ? ' and ' : ', ') + (l.length > 2 ? ' and ' + (l.length - 2) + ' more' : '');
 // k = which problem (only then is there a card), h = its heading, t = the text
-function mxState() {
+function mxMix() {
   if (!cfg.ghTok) return { t: 'Add the GitHub token in Settings to see if the morning mix is up to date.' };
   const st = LS.get('mxSt', null), now = Date.now(), d = st?.d;
   if (st?.bad === 401) return { k: 'tok', h: 'Can’t check your mix', t: 'GitHub no longer accepts the token, so the app can’t see if the morning mix is up to date. Put a new one in Settings.' };
@@ -6069,10 +6158,17 @@ function mxState() {
   }
   return { ok: true, t: 'Built ' + (mxDay(built) || 'today at ') + svAt(built) + ' with ' + d.songs + ' songs. What you played or disliked was last taken out at ' + mxT(d.trim.ok * 1000) + '.' };
 }
+// The nightly check that no play goes missing (play_check.py, Kaj, Dec 31) comes with the mix report. A mix problem goes first.
+function mxState() {
+  const m = mxMix(), c = LS.get('mxSt', null)?.d?.pc;
+  if (!c?.at || !cfg.ghTok || m.k) return m;
+  if (c.k) return { k: 'pc ' + c.k, h: c.h, t: c.t };
+  return { ...m, t: m.t + ' ' + (Date.now() / 1000 - c.at > 36 * 3600 ? 'Play counts were last checked ' + (mxDay(c.at * 1000) || 'at ') + svAt(c.at * 1000) + '.' : c.t) };
+}
 function mxDraw(m) {
   const el = $('mxNote'), hide = LS.get('mxHide', ''), on = !!m.k && hide !== m.k;
-  if (m.ok && (hide || mxDraw.on)) { LS.set('mxHide', ''); qToast('Your Genres Mix is up to date again', 4000); }
-  if (!m.wait) mxDraw.on = !!m.k;
+  if (m.ok && (hide || mxDraw.on)) { LS.set('mxHide', ''); qToast(/^pc /.test(mxDraw.k || hide) ? 'Play counts are fine again' : 'Your Genres Mix is up to date again', 4000); }
+  if (!m.wait) { mxDraw.on = !!m.k; mxDraw.k = m.k; }
   if (el.hidden === on) el.hidden = !on;
   if (on) { const [b, t] = el.children; if (b.textContent !== m.h) b.textContent = m.h; if (t.textContent !== m.t) t.textContent = m.t; }
 }
@@ -6170,13 +6266,16 @@ function psMix(s) {
 // {n, first, prev, all, apple, top}: all = from the shared log (every device), else this device's own count.
 // The plays this app heard that the shared log doesn't have. Spotify's recently played list, which the log copies, leaves out
 // most songs that weren't played to near the end, so the count used to drop back (Kaj, Dec 31: "plays from phone or mac should count").
-// logged = the song's plays in the log, epoch seconds when each one ended. Returns start times, the play now included.
-const pcCounts = x => x.c != null ? !!x.c : x.h >= PC_MIN; // 30 seconds heard, like Spotify; c is set by stFinish
-function pcMine(s, logged, through) {
+// logged = the song's plays in the log, epoch seconds when each one ended; done = starts of the plays the apps saw that the log's
+// count already covers. Returns start times, the play now included.
+const pcCounts = (x, nxt = Infinity) => x.c != null ? !!x.c : Math.min(x.h, nxt - x.t) >= PC_MIN; // 30 seconds heard, like Spotify; c is set by stFinish. Without it: jumping ahead can't have been longer than until the next song (nxt)
+function pcMine(s, logged, through, done = []) {
   const L = stLog(), now = stNow && stNow.u === s.uri ? stNow.t : 0, left = logged.map(t => t * 1000).sort((a, b) => a - b), out = [];
   let end = 0; // the same play written down twice counts once
   for (let i = 0; i < L.length; i++) {
-    const x = L[i]; if (x.u !== s.uri || !pcCounts(x) || (x.r && x.t + x.h < through) || x.t < end) continue;
+    const x = L[i]; if (x.u !== s.uri || (x.r && x.t + x.h < through) || x.t < end || done.some(t => Math.abs(t * 1000 - x.t) < 3000)) continue;
+    let nx = i + 1; while (nx < L.length && (L[nx].r || L[nx].u === x.u)) nx++;
+    if (!pcCounts(x, L[nx]?.t)) continue;
     end = x.t + x.h * .9; if (Math.abs(x.t - now) < 25000) continue; // this very play, seen by the other device
     // the log's time is when the song ended: a pause makes it later, but not past the next song seen here
     let nxt = Infinity; for (let j = i + 1; j < L.length; j++) if (!L[j].r && L[j].t > x.t && pcCounts(L[j])) { nxt = L[j].t; break; }
@@ -6193,7 +6292,7 @@ function pcGet(s) {
   const e = d.t[s.id || s.uri.split(':').pop()], cut = (d.through || 0) * 1000 - 20000;
   const nowT = stNow && stNow.u === s.uri ? stNow.t : 0;
   const seen = e ? e[8] : d.r ? [] : null; // the log's recent plays of this song; a summary from before Dec 31 doesn't have them
-  let ts = seen ? pcMine(s, seen, (d.through || 0) * 1000) : stLog().filter(x => x.u === s.uri && x.t > cut && pcCounts(x)).map(x => x.t);
+  let ts = seen ? pcMine(s, seen, (d.through || 0) * 1000, e?.[9]) : stLog().filter(x => x.u === s.uri && x.t > cut && pcCounts(x)).map(x => x.t);
   if (!seen && nowT > cut) ts.push(nowT);
   ts.sort((a, b) => a - b);
   const mine = ts.filter((t, i) => !i || t - ts[i - 1] > (seen ? 20000 : 60000)); // the same play logged twice counts once
@@ -7042,8 +7141,6 @@ paceI = (+LS.get('spPace', 1) || 0) % PACES.length; showPace(); spotPlayBtn(); s
   if (q.has('code') || q.has('error')) { if (!(await finishSignIn(q))) return; }
   if (auth?.rt) startApp(); else showGate('');
 })();
-// Moving album covers removed (Kaj, Dec 19): the looping video heated the phone and drained the battery.
-try { localStorage.removeItem('sc.mcovMap'); } catch (e) {}
 }
 </script>
 </body>
