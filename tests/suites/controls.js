@@ -13,8 +13,9 @@ const wants = async (n, f, show) => ok(k + ' ' + n, await until(f), JSON.stringi
    await until(() => E(`!$('plSheet').hidden`)); await E(`$('plClose').click()`); await press(); await wants('unlike: taken out, heart off', async () => !w.liked && n(UNLIB) === 1 && !await pressed(), () => w.calls);
    const real = w.api; w.api = (m, u, x) => m === 'PUT' && /me\/library/.test(u) ? { status: 403, text: '{"error":{"message":"no"}}' } : real(m, u, x); await W8(400); await press(); await W8(300);
    await wants('like refused by Spotify: heart goes off again', async () => !w.liked && !await pressed(), () => w.calls); ok(k + ' like: no errors', !p.errs.length, p.errs.join()); },
-  skip: async () => { const { w, p, E, n, on, log } = await app();
+  skip: async () => { const { w, p, E, n, on, log } = await app(), cols = () => E(`['--q0', '--q1', '--q2', '--q3', '--ac'].map(k => document.documentElement.style.getPropertyValue(k)).join(' | ')`), c0 = await cols();
    await E('next.click()'); ok(k + ' skip: one skip, next song shows', await on(B) && n(NEXT) === 1, w.calls);
+   await wants('the colours come from the cover and change with the song', async () => { const c = await cols(); return /^(rgb\([\d ]+\)( \| )?){5}$/.test(c0) && /^(rgb\([\d ]+\)( \| )?){5}$/.test(c) && c !== c0; }, async () => [c0, await cols()]);
    let l = await log(A); ok(k + ' skip at 1 minute of 3:35 is noted once, as a skip', l.length === 1 && l[0].sk === 1 && l[0].h > 55000 && l[0].h < 80000, JSON.stringify(l));
    await W8(3500); await E('next.click()'); await on(A); l = await log(B); ok(k + ' skip within seconds: a skip, not a play', l.length === 1 && l[0].sk === 1 && l[0].h < 20000 && !l[0].c, JSON.stringify(l));
    await W8(3500); w.t0 = Date.now() - 1000; w.calls.length = 0; if (P) await E('poll()'); await W8(1500); await E('prev.click()'); ok(k + ' previous: goes back', await on(B) && n(PREV) >= 1 && !n(NEXT), w.calls); ok(k + ' skip: no errors', !p.errs.length, p.errs.join()); },

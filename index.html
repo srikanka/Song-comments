@@ -18,14 +18,11 @@ try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } cat
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<!-- the fonts load beside the page, so a slow connection never holds up the first look -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://api.spotify.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Song Comments (phone), same design as the Mac app. Dark, glassy and tinted by the album cover: --ac/--ac2 come from the cover (artGlow) and fade
-   over 1.4 s, and every surface, button and highlight is mixed from them. Plus Jakarta Sans for titles, Inter for text. */
+   over 1.4 s, and every surface, button and highlight is mixed from them. The look is the Aurora block at the end of this style. */
 @property --ac{syntax:'<color>';inherits:true;initial-value:rgb(227 57 43)}
 @property --ac2{syntax:'<color>';inherits:true;initial-value:rgb(122 29 74)}
 @property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
@@ -782,7 +779,7 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
 .tvcb div{min-width:0}.tvcb small{display:block;font-size:.82em;color:rgb(255 255 255/.72);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tvcb p{margin:.1em 0 0;overflow-wrap:anywhere}.tvcb p+p{margin-top:.35em;font-size:.88em;color:rgb(255 255 255/.8)}
 .tvb button[aria-pressed=true]{background:var(--grad);color:var(--onac)}
 @media (prefers-reduced-motion:reduce){.tvcb{animation:none}.tvcb,.tvs .tvv>div{transition:none}}
-.tvs .tvc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5vmin;padding:6vmin max(6vmin,env(safe-area-inset-right)) 6vmin max(6vmin,env(safe-area-inset-left));background:radial-gradient(90% 90% at 25% 20%,color-mix(in oklab,var(--ac) 42%,transparent),transparent 70%),radial-gradient(90% 90% at 85% 90%,color-mix(in oklab,var(--ac2) 40%,transparent),transparent 70%),#0b0a0d;transition:opacity .6s}
+.tvs .tvc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:5vmin;padding:6vmin max(6vmin,env(safe-area-inset-right)) 6vmin max(6vmin,env(safe-area-inset-left));background:radial-gradient(85% 75% at 0% 0%,var(--q1),transparent 78%),radial-gradient(80% 80% at 104% 26%,var(--q2),transparent 76%),radial-gradient(95% 70% at 38% 108%,var(--q3),transparent 78%),var(--q0);transition:opacity .6s}
 .tvs.tvon .tvc{opacity:0}
 .tvp{flex:none;position:relative;width:min(62vmin,42vw);aspect-ratio:1;border-radius:3vmin;overflow:hidden;box-shadow:0 2vmin 8vmin rgb(0 0 0/.55)}
 .tvp img,.tvp video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.tvp video{opacity:0;transition:opacity .8s}.tvp video.on{opacity:1}
@@ -1234,6 +1231,46 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
 #dCur.in{animation:lyrIn .42s .12s cubic-bezier(.2,.8,.2,1) backwards}
 #dTr.in{animation:lyrIn .42s .17s cubic-bezier(.2,.8,.2,1) backwards}
 @media (prefers-reduced-motion:reduce){.sheet,#dTr.in{animation:none}}
+
+/* Aurora (Kaj, Dec 31: "visually stunning", colours and font; picked from three looks). artGlow reads up to three real colours from the
+   cover: --q0..--q3 melt into each other behind the controls, --qb/--qb2 are deep shades for bubbles and menus, --p1/--p2 bright ones for
+   buttons, --l1/--l2 pale ones for small text. Still gradients only: no blur, nothing moves. The cover itself is never touched.
+   Outfit (Catamaran for Tamil) is drawn 13% larger (size-adjust), so text is at least as big as it was in Inter. */
+@property --q0{syntax:'<color>';inherits:true;initial-value:rgb(74 15 20)}
+@property --q1{syntax:'<color>';inherits:true;initial-value:rgb(176 22 44)}
+@property --q2{syntax:'<color>';inherits:true;initial-value:rgb(128 40 128)}
+@property --q3{syntax:'<color>';inherits:true;initial-value:rgb(58 62 150)}
+:root,:root[data-theme],:root[data-tod]{--qb:rgb(48 12 18);--qb2:rgb(66 24 60);--p1:rgb(255 140 140);--p2:rgb(224 150 255);--l1:rgb(255 205 200);--l2:rgb(240 208 255);
+ --disp:'Outfit SC','Catamaran SC',system-ui,sans-serif;--ui:'Outfit SC','Catamaran SC',system-ui,-apple-system,sans-serif;
+ --hi:var(--l1);--hi2:var(--l2);--grad:linear-gradient(135deg,var(--p1),var(--p2));--grad2:linear-gradient(135deg,var(--p2),var(--l2));
+ --menu:color-mix(in srgb,var(--qb) 62%,rgb(14 12 18));--bg:color-mix(in oklab,var(--q0) 48%,#08070a);--solid:var(--q0)}
+:root:root{transition:--ac 1.4s steps(18),--ac2 1.4s steps(18),--q0 1.4s steps(18),--q1 1.4s steps(18),--q2 1.4s steps(18),--q3 1.4s steps(18)}
+:root[data-tod=night]{--bg:color-mix(in oklab,var(--q0) 30%,#050403)}
+.dbg{display:none}
+.dbgw,.sheet{background:radial-gradient(85% 75% at 0% 0%,var(--q1),transparent 78%),radial-gradient(80% 80% at 104% 26%,var(--q2),transparent 76%),radial-gradient(95% 70% at 38% 108%,var(--q3),transparent 78%),var(--q0)}
+.sheet{background:radial-gradient(90% 34% at 0% 0%,var(--q1),transparent 85%),radial-gradient(70% 40% at 105% 12%,var(--q2),transparent 80%),var(--bg);background-attachment:scroll}
+.shead{background:linear-gradient(90deg,color-mix(in oklab,var(--q1) 72%,var(--bg)),color-mix(in oklab,var(--q2) 72%,var(--bg)))}
+.dbgw::after,:root[data-tod=evening] .dbgw::after{background:linear-gradient(180deg,rgb(255 255 255/.07),transparent 22%)}
+:root[data-tod=night] .dbgw::after{background:rgb(8 4 1/.3)} /* a little dimmer at night */
+.dprog{background:rgb(0 0 0/.35)}.dprog i{background:linear-gradient(90deg,var(--p2),var(--p1),#fff)}
+.spc.bub .bb,.spc.bub.spf .bb{background:linear-gradient(150deg,color-mix(in srgb,var(--qb) 84%,transparent),color-mix(in srgb,var(--qb2) 84%,transparent));border-color:rgb(255 255 255/.2)}
+.spc.bub.spf .bb{background:linear-gradient(150deg,color-mix(in srgb,var(--qb2) 90%,transparent),color-mix(in srgb,var(--qb) 88%,transparent))}
+.spc.bub .sph b{color:var(--l2)}.spc.bub .bav:not(.fic){background:var(--grad);color:var(--onac)}
+:root:root .fact,:root:root .top3,:root:root .vid,:root:root #aview .facts{background:color-mix(in srgb,var(--qb) calc(66% + var(--shadeP,0%) * .5),transparent)}
+:root[data-tod] body[data-cm=list] #list,body[data-cm=list] #list{background:color-mix(in srgb,var(--qb) calc(74% + var(--shadeP,0%) * .5),transparent)}
+:root:root body .top3.edge.edge,.dock.menu .dvrow,.svp,#mxNote,.t3edge,#covBtn,#disUn{background:var(--menu)}
+.dctl .dpp,.dctl .dpp:hover:not(:disabled){background:#fff;color:var(--qb);box-shadow:0 8px 24px rgb(0 0 0/.3)}
+.dqh,.dctl.dmini .dn,.drow2>.dl,.drow2>#dLike,.drow2>#dDis{background-color:rgb(255 255 255/.16)}
+.dlyr{background:rgb(0 0 0/.24);border:1px solid rgb(255 255 255/.16)}
+#dSong{font-weight:700;letter-spacing:-.01em}#dWho{color:rgb(255 255 255/.92)}.dock .dtime,.dqh small,.dqh i{color:rgb(255 255 255/.8)}.dqh span{color:rgb(255 255 255/.92)}
+#dCur{font-weight:700;letter-spacing:-.005em}
+.dpc,.dmore{color:rgb(255 255 255/.8)}
+#bgArt::before{background:var(--qb)}
+:root:root body[data-v=about] #bgArt::before{opacity:.68}:root:root body[data-v=lyrics] #bgArt::before{opacity:calc(.12 + var(--shade,0))} /* words lie right on the cover in these two */
+@media (max-width:480px) and (hover:none){#dCur{font-size:19.5px}} /* looks as big as before; the font is drawn larger */
+@font-face{font-family:'Outfit SC';font-weight:400 900;font-display:swap;size-adjust:113%;src:url(fonts/outfit.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Outfit SC';font-weight:400 900;font-display:swap;size-adjust:113%;src:url(fonts/outfit-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Catamaran SC';font-weight:400 900;font-display:swap;size-adjust:110%;src:url(fonts/catamaran-tamil.woff2) format('woff2');unicode-range:U+0964-0965, U+0B82-0BFA, U+20B9}
 </style>
 </head>
 <body>
@@ -1808,28 +1845,64 @@ every(500, () => {
   setT($('tNow'), a); setT($('tDur'), b); timeShow(a, b);
 });
 
-// Two strong colours from the album cover theme the whole app (--ac/--ac2 fade over 1.4 s) and the lyric glow (--lc/--lc2).
-// Spotify's image server allows reading the pixels (crossOrigin); if a cover can't be read the last colours stay.
+// The cover's own colours theme the whole app (Aurora, Kaj, Dec 31). coverCols() groups the cover's pixels by hue and keeps up to three that
+// are really there, strongest first; a black and white cover stays silver. artGlow() turns them into the shades in the Aurora CSS block.
+const lchLin = x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4;
+function toLch(r, g, b) {
+  r = lchLin(r); g = lchLin(g); b = lchLin(b);
+  const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+  const A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s;
+  return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+}
+function lchRgb(L, C, H) { // the strongest colour of this lightness and hue the screen can show, up to C
+  let v; const co = Math.cos(H * Math.PI / 180), si = Math.sin(H * Math.PI / 180);
+  for (let c = C; ; c -= .004) {
+    if (c < 0) c = 0;
+    const l = (L + (.3963377774 * co + .2158037573 * si) * c) ** 3, m = (L - (.1055613458 * co + .0638541728 * si) * c) ** 3, s = (L - (.0894841775 * co + 1.291485548 * si) * c) ** 3;
+    v = [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+    if (!c || v.every(x => x > -.0005 && x < 1.0005)) break;
+  }
+  return v.map(x => { x = Math.max(0, Math.min(1, x)); return Math.round(255 * (x <= .0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - .055)); });
+}
+const rgbLum = c => .2126 * lchLin(c[0]) + .7152 * lchLin(c[1]) + .0722 * lchLin(c[2]);
+function coverCols(px) { // px = [[L, C, H], ...]
+  const R = Math.PI / 180, bins = Array.from({ length: 24 }, () => ({ w: 0, x: 0, y: 0, p: [] })), hue = (x, y) => (Math.atan2(y, x) / R + 360) % 360;
+  let col = 0, gx = 0, gy = 0;
+  for (const [L, C, H] of px) {
+    gx += C * Math.cos(H * R); gy += C * Math.sin(H * R); if (C >= .045) col++;
+    if (C < .045 || L < .14 || L > .97) continue;
+    const b = bins[Math.floor(H / 15) % 24], w = C * C; b.w += w; b.p.push(C); b.x += w * Math.cos(H * R); b.y += w * Math.sin(H * R);
+  }
+  const out = [], score = bins.map((b, i) => [b, b.w + .6 * (bins[(i + 1) % 24].w + bins[(i + 23) % 24].w)]).sort((a, b) => b[1] - a[1]);
+  for (const [b] of score) {
+    if (out.length > 2 || b.p.length < px.length * .006) continue;
+    const H = hue(b.x, b.y); if (out.some(o => Math.abs((o.H - H + 540) % 360 - 180) < 38)) continue;
+    b.p.sort((a, z) => a - z); out.push({ H, C: b.p[Math.floor(b.p.length * .8)] });
+  }
+  if (!out.length || col < px.length * .02) { const H = hue(gx, gy); return { grey: true, cs: [{ H, C: .012 }, { H, C: .008 }, { H, C: .012 }] }; }
+  for (const o = out[0]; out.length < 3;) out.push({ H: (o.H + (out.length === 1 ? 32 : 328)) % 360, C: o.C * .85 }); // one or two colours only: their near neighbours
+  return { grey: false, cs: out };
+}
 function artGlow(u, ready) { // ready = the same picture, already loaded: the colours change at once
-  const im = ready?.naturalWidth ? ready : new Image(); im.crossOrigin = 'anonymous';
+  const im = ready?.naturalWidth ? ready : new Image(); im.crossOrigin = 'anonymous'; // Spotify's image server allows reading the pixels; if a cover can't be read the last colours stay
   im.onload = () => {
     try {
-      const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 16, 16);
-      const d = g.getImageData(0, 0, 16, 16).data, px = [];
-      for (let i = 0; i < d.length; i += 4) { const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b); px.push({ r, g: gg, b, s: mx ? (mx - mn) / mx : 0, v: mx }); }
-      const vivid = px.filter(p => p.v > 60).sort((a, b) => b.s * b.v - a.s * a.v);
-      const pick = vivid[0] || px[0], far = vivid.find(p => Math.abs(p.r - pick.r) + Math.abs(p.g - pick.g) + Math.abs(p.b - pick.b) > 120) || vivid[Math.floor(vivid.length / 3)] || pick;
-      const sc = (p, top) => { const m = Math.max(p.r, p.g, p.b) || 1, k = Math.min(2.2, top / m); return [p.r, p.g, p.b].map(x => Math.round(Math.min(255, x * k))).join(' '); };
-      const st = document.documentElement.style;
-      const lum = c => c.reduce((t, x, i) => { x /= 255; return t + [.2126, .7152, .0722][i] * (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); }, 0);
-      st.setProperty('--onac', lum(sc(pick, 210).split(' ').map(Number)) > .19 ? '#0b0a0d' : '#fff'); st.setProperty('--onac2', lum(sc(far, 210).split(' ').map(Number)) > .19 ? '#0b0a0d' : '#fff');
-      st.setProperty('--lc', sc(pick, 230)); st.setProperty('--lc2', sc(far, 230)); st.setProperty('--ac', 'rgb(' + sc(pick, 210) + ')'); st.setProperty('--ac2', 'rgb(' + sc(far, 210) + ')');
+      const c = document.createElement('canvas'), N = 48; c.width = c.height = N; const g = c.getContext('2d'); g.drawImage(im, 0, 0, N, N);
+      const d = g.getImageData(0, 0, N, N).data, px = []; let avg = 0;
+      for (let i = 0; i < d.length; i += 4) { px.push(toLch(d[i], d[i + 1], d[i + 2])); avg += rgbLum([d[i], d[i + 1], d[i + 2]]) / (N * N); }
+      const { grey, cs: [A, B, C] } = coverCols(px), R = document.documentElement.style, set = (k, v) => R.setProperty(k, 'rgb(' + v.join(' ') + ')');
+      const tone = (o, L, k, min) => lchRgb(L, grey ? o.C : Math.max(min, o.C * k), o.H);
+      // orange and yellow turn brown or olive when darkened: these lean to red and amber and stay lighter, like a sunset
+      const deep = (o, L, k, min) => !grey && o.H > 38 && o.H < 118 ? tone({ C: o.C, H: o.H - (o.H - 30) * .42 }, L + (L > .4 ? .06 : L > .24 ? .09 : .04), k * 1.1, min) : tone(o, L, k, min);
+      const ac = tone(A, .7, 1.25, .16), ac2 = tone(B, .74, 1.25, .15), p1 = tone(A, .8, 1.1, .13), q0 = deep(A, .25, .8, .07);
+      set('--q0', q0); set('--q1', deep(A, grey ? .42 : .5, 1.3, .17)); set('--q2', deep(B, grey ? .34 : .48, 1.3, .17)); set('--q3', deep(C, grey ? .5 : .46, 1.3, .15));
+      set('--qb', deep(A, .2, .6, .05)); set('--qb2', deep(B, .3, .9, .08)); set('--p1', p1); set('--p2', tone(B, .78, 1.1, .14)); set('--l1', tone(A, .88, .6, .07)); set('--l2', tone(B, .88, .6, .07));
+      set('--ac', ac); set('--ac2', ac2); R.setProperty('--lc', p1.join(' ')); R.setProperty('--lc2', ac2.join(' ')); R.setProperty('--onac', '#0b0a0d'); R.setProperty('--onac2', '#0b0a0d'); // buttons are always light enough for dark text
       // how bright the cover is overall: brighter covers get more shade behind the text
-      const avg = px.reduce((t2, p) => t2 + lum([p.r, p.g, p.b]), 0) / px.length, sh = Math.max(0, Math.min(.38, (avg - .15) * .6));
-      st.setProperty('--shade', sh.toFixed(3)); st.setProperty('--shadeP', Math.round(sh * 60) + '%');
-      const ac = sc(pick, 210).split(' ').map(Number), base = [10, 9, 12]; // phone status bar follows the album too (same mix as --bg)
-      document.querySelector('meta[name=theme-color]')?.setAttribute('content', 'rgb(' + ac.map((x, k) => Math.round(x * 0.11 + base[k] * 0.89)).join(',') + ')');
-    } catch {}
+      const sh = Math.max(0, Math.min(.38, (avg - .15) * .6));
+      R.setProperty('--shade', sh.toFixed(3)); R.setProperty('--shadeP', Math.round(sh * 60) + '%');
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', 'rgb(' + q0.map((x, k) => Math.round(x * .48 + [8, 7, 10][k] * .52)).join(',') + ')'); // the phone's status bar, same mix as --bg
+    } catch (e) { console.warn('cover colours', e); }
   };
   if (im === ready) im.onload(); else im.src = u;
 }
@@ -3259,7 +3332,7 @@ function tempoSave(id, b) {
     if (!u || !b || !b.style.backgroundImage || !b.classList.contains('on') || reduced()) return fade(u);
     const swp = swipeArt(u), crm = crumpleArt(u); // the old cover was just crumpled up, so it doesn't sweep away too
     clearTimeout(setBgArt.t);
-    for (const el of [b, $('bgFill'), $('dBg')]) {
+    for (const el of [b, $('bgFill')]) {
       if (!el || (el === b && swp)) continue;
       const old = el.style.backgroundImage;
       if (old && old !== url && !(el === b && crm)) {
@@ -3592,7 +3665,7 @@ let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop
     if (t.nx || t.got || T !== t || cur?.uri !== t.uri) return;
     const u = nextCover(), url = 'url("' + u + '")'; if (!u) return;
     t.nx = u; document.documentElement.classList.add('crmn'); artGlow(u, nextIm()); clearTimeout(setBgArt.t);
-    for (const el of [$('bgArt'), $('bgFill'), $('dBg')]) {
+    for (const el of [$('bgArt'), $('bgFill')]) {
       if (!el) continue; const old = el.style.backgroundImage;
       for (const m of el.querySelectorAll(':scope > .morph')) m.remove();
       if (old && old !== url && !(el.id === 'bgArt' && (t.full || document.body.classList.contains('crmp')))) {
@@ -3620,7 +3693,7 @@ let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop
   uncrumple = uri => { crumpleEnd(); if (last?.uri === uri) crumple(last); };
   const unfold = t => {
     const url = 'url("' + t.nx + '")'; document.documentElement.classList.add('crmn'); artGlow(t.nx); clearTimeout(setBgArt.t);
-    for (const el of [$('bgArt'), $('bgFill'), $('dBg')]) {
+    for (const el of [$('bgArt'), $('bgFill')]) {
       if (!el) continue; const old = el.style.backgroundImage; for (const m of el.querySelectorAll(':scope > .morph')) m.remove();
       if (old && old !== url && el.id !== 'bgArt') { const m = document.createElement('div'); m.className = 'morph'; m.style.backgroundImage = old; setTimeout(() => m.remove(), 450); el.append(m); }
       el.style.backgroundImage = url; el.classList.add('on');
