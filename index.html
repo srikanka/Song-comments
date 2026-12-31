@@ -1106,6 +1106,10 @@ body.docked::before{height:calc(env(safe-area-inset-top) + 30px);pointer-events:
 #cview,.t3edge{transition:opacity .22s ease,visibility 0s}
 body.docked.cov[data-v=comments] :is(#cview,.t3edge){opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility 0s .22s}
 :root:has(body.docked.cov[data-v=comments]){overflow:hidden}
+/* Kaj (Dec 31): a stray tap hid the comments and they looked lost. While they're hidden this button says so, and the next song brings them back. */
+#covBtn{display:none;position:fixed;z-index:4;right:12px;bottom:calc(var(--dockH,320px) + 14px);align-items:center;gap:9px;min-height:52px;padding:0 20px 0 16px;border-radius:26px;border:1px solid var(--line);background:rgb(16 14 20/.88);color:var(--ink);font:700 18px/1 var(--disp);box-shadow:0 8px 24px rgb(0 0 0/.45)}
+#covBtn svg{width:24px;height:24px;fill:none;stroke:var(--hi);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.docked.cov[data-v=comments]:not(.mnu) #covBtn{display:flex}
 body.cgd{-webkit-user-select:none;user-select:none}
 .cgf{position:fixed;z-index:5;left:50%;top:calc((var(--artTop,0px) + 100vh - var(--artB,320px)) / 2);translate:-50% -50%;pointer-events:none;opacity:0;display:flex;align-items:center;gap:10px;color:#fff;font:800 22px/1 var(--disp)}
 .cgf svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -1280,6 +1284,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
   <div id="aview" hidden></div>
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
+<button id="covBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l1.8-3.2A8 8 0 1 1 21 12z"/></svg>Show comments</button>
 <button id="t3Edge" class="t3edge" hidden aria-label="Show more songs from this artist" title="More from this artist"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>♪</span></button>
 <div class="dock" id="dock" hidden>
   <div class="dbgw" aria-hidden="true"><div class="dbg" id="dBg"></div></div>
@@ -1832,6 +1837,7 @@ function setBgArt(u) {
   if (u) setBgArt.t = setTimeout(() => { b.style.backgroundImage = d.style.backgroundImage = 'url("' + u + '")'; { const f = $('bgFill'); if (f) { f.style.backgroundImage = b.style.backgroundImage; f.classList.add('on'); } } b.classList.add('on'); d.classList.add('on'); $('bgGlow')?.classList.add('on'); }, b.style.backgroundImage ? 500 : 0);
 }
 function newSong(s, guess) {
+  if (cur?.uri !== s.uri) covSet(false); // comments hidden with a tap come back with the next song (Kaj, Dec 31)
   $('ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.name + ' ' + s.artist); // until this song's video is found
   const same = !guess && stSong(s), prev = cur?.guess ? cur.guess.from : cur; // a guess that was wrong never played
   if (!guess && prev?.uri && prev.uri !== s.uri) addHist(prev);
@@ -3166,14 +3172,11 @@ $('dLine').addEventListener('click', e => {
 /* ---------- the cover takes taps and swipes (Kaj, Dec 31) ----------
    One tap hides the comments, another shows them. Two taps like the song. A swipe left plays the next song, right the previous one.
    Swiping a comment still turns to the next comment. They press the bar's own buttons, so they do exactly the same thing. The app
-   always opens with the comments showing. */
+   always opens with the comments showing, and so does each new song. */
 let swipeArt = () => false, peekLoad = () => {}; // the new song's cover has arrived; have the next song's cover ready
 let heartPop = () => {}, popAt = 0; // the heart burst over the cover, for two taps and for the Like button
-function covSet(on) {
-  if (document.body.classList.contains('cov') === on) return;
-  document.body.classList.toggle('cov', on);
-  if (on) { const n = LS.get('covTip', 0); if (n < 3) { LS.set('covTip', n + 1); qToast('Tap the cover to show comments'); } }
-}
+function covSet(on) { document.body.classList.toggle('cov', on); }
+$('covBtn').onclick = () => covSet(false);
 {
   const ART = $('bgArt'), F = $('cgf'), HEART = 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z';
   const GO = 70, DBL = 300; let g = null, last = null, tapT = 0;
