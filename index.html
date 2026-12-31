@@ -2354,6 +2354,7 @@ async function loadSong() {
   if (!cfg.apiKey) { msg('Add your YouTube API key to load comments.', { label: 'Open Settings', fn: openSettings }); return; }
   const k = norm(cur.name) + '|' + norm(cur.artist);
   let c = cache[k];
+  if (!c && cur.uri) { const s = cur; msg('Finding the video…'); c = await ytNew(k, s); if (t !== tok) return; } // the other device may have searched for it already
   if (!c && altMode()) { altLoadSong(t); return; }
   if (!c && cur.uri) {
     // Free first try: song.link (Odesli) knows the YouTube upload for a Spotify track, so no YouTube search is used.
@@ -2364,8 +2365,8 @@ async function loadSong() {
   if (!c && Date.now() - (LS.get('noVid', {})[k] || 0) < 14 * 864e5) { msg('No YouTube video found for this song.'); return; } // searched lately: not again
   if (!c) {
     msg('Searching YouTube for this song…');
-    try { c = { cands: [], pick: null }; await searchMore(c); if (t !== tok) return; } catch (e) { if (t === tok) { if (isQuota(e)) { markQuota(); altLoadSong(t); } else msg(errText(e)); } return; }
-    if (!c.cands.length) { const o = { ...LS.get('noVid', {}), [k]: Date.now() }, ks = Object.keys(o); if (ks.length > 200) delete o[ks[0]]; LS.set('noVid', o); msg('No YouTube video found for this song.'); return; }
+    try { c = { cands: [], pick: null }; await searchMore(c); if (c.cands.length) { cache[k] = c; saveCache(); ytPut(k); } if (t !== tok) return; } catch (e) { if (t === tok) { if (isQuota(e)) { markQuota(); altLoadSong(t); } else msg(errText(e)); } return; }
+    if (!c.cands.length) { const o = { ...LS.get('noVid', {}), [k]: Date.now() }, ks = Object.keys(o); if (ks.length > 200) delete o[ks[0]]; LS.set('noVid', o); ytPut(k); msg('No YouTube video found for this song.'); return; }
     cache[k] = c; saveCache();
   }
   c.cands = rank(c.cands, cur.name, cur.artist);
@@ -2421,16 +2422,17 @@ async function odesli(id) {
   return /^[\w-]{11}$/.test(e?.id || '') ? e.id : null;
 }
 async function searchMore(c) {
-  const its = items(await yt('search', { part: 'snippet', type: 'video', maxResults: '25', q: cur.name + ' ' + cur.artist.split(',')[0] }));
+  const s = cur; if (await ytHave(c, s)) return;
+  const its = items(await yt('search', { part: 'snippet', type: 'video', maxResults: '25', q: s.name + ' ' + s.artist.split(',')[0] }));
   const seen = new Set(c.cands.map(x => x.id));
-  c.cands = rank(c.cands.concat(its.filter(x => !seen.has(x.id))), cur.name, cur.artist);
+  c.cands = rank(c.cands.concat(its.filter(x => !seen.has(x.id))), s.name, s.artist);
   c.src = 'search'; c.stats = 0; c.wide = true; c.mvAt = Date.now(); // 25 results cost the same one search as 8, and serve the comments and the TV screen
 }
 $('findMore').onclick = async () => {
   const k = cur && norm(cur.name) + '|' + norm(cur.artist), c = k && cache[k];
   if (!c) return;
   $('findMore').disabled = true;
-  try { await searchMore(c); saveCache(); loadSong(); } catch (e) { msg(errText(e)); }
+  const s = cur; try { await searchMore(c); saveCache(); ytPut(sySong(s.name, s.artist)); if (cur === s) loadSong(); } catch (e) { msg(errText(e)); }
   $('findMore').disabled = false;
 };
 /* ---------- auto-scroll through comments ---------- */
@@ -4104,13 +4106,15 @@ async function tvFind(s) {
   const sec = pos.dur / 1000, have = tvPick(c, s, sec); if (have) return have;
   if (c.manual) return null; // the video was picked by hand
   const again = c.wide || c.mvAt; // looked before and there was none
-  const n = LS.get('mvAgain', {}), due = () => cfg.apiKey && searchesToday() < MV_MAX && !altMode() && (!again || (Date.now() - (c.mvAt || c.stats || 0) >= mvEvery(s) && !(n.d === today() && n.n >= MV_AGAIN)));
+  const n = LS.get('mvAgain', {}), due = () => cfg.apiKey && ytUsed() < MV_MAX && !altMode() && (!again || (Date.now() - (c.mvAt || c.stats || 0) >= mvEvery(s) && !(n.d === today() && n.n >= MV_AGAIN)));
   if (!due()) return null;
   if (again) tvSay('No music video for this song.');
   await sleep((again ? 30000 : 5000) - (Date.now() - t0)); if (!here() || !pos.playing || !due()) return null;
+  if (await ytHave(c, s, again ? c.mvAt || c.stats || 0 : 0)) return tvPick(c, s, sec); // the Mac already searched for it
+  if (!here()) return null;
   if (again) LS.set('mvAgain', { d: today(), n: (n.d === today() ? n.n : 0) + 1 });
   const its = items(await yt('search', { part: 'snippet', type: 'video', maxResults: '25', q: (coreTitle(s.name) || s.name) + ' ' + s.artist.split(',')[0] + ' official video' }));
-  c.mvAt = Date.now(); c.wide = true;
+  c.mvAt = Date.now(); c.wide = true; ytPut(sySong(s.name, s.artist));
   c.mvs = rank(its.filter(x => artistLinked(x, s.artist) && isMV(x, s) && !(c.noV || []).includes(x.id)), s.name, s.artist).slice(0, 8);
   if (c.mvs.length) try { // their lengths: one small request, not a search
     const j = await yt('videos', { part: 'contentDetails', id: c.mvs.map(x => x.id).join(',') });
@@ -4130,7 +4134,7 @@ async function tvAhead() {
     let c = cacheOf(s);
     if (!c && !nx.asked && pos.dur - songNow() < 45000 && !altMode()) {
       nx.asked = true;
-      try { c = (await odCand(s)).c; } catch (e) { if (isQuota(e)) markQuota(); }
+      try { c = await ytNew(sySong(s.name, s.artist), s) || (await odCand(s)).c; } catch (e) { if (isQuota(e)) markQuota(); }
       if (c && !cacheOf(s)) { cache[norm(s.name) + '|' + norm(s.artist)] = c; saveCache(); }
     }
     nx.v = c && tvPick(c, s, (q.duration_ms || 0) / 1000) || undefined;
@@ -5129,17 +5133,19 @@ async function ytVideos(name, noApi) {
       return out;
     });
   } catch {}
+  if (!v && !noApi) { const j = await ytRead('artist:' + k); if (Array.isArray(j?.r) && Date.now() - j.at < 30 * 864e5) v = j.r.filter(x => Array.isArray(x) && typeof x[0] === 'string'); if (!v?.length) v = null; }
+  let paid = false;
   if (!v && !noApi && cfg.apiKey && !altMode()) {
     try {
       const sr = await yt('search', { part: 'snippet', q: name, type: 'video', order: 'viewCount', maxResults: 50 });
       const ids = (sr.items || []).map(x => x.id?.videoId).filter(Boolean);
       const st2 = ids.length ? await yt('videos', { part: 'statistics', id: ids.join(',') }) : { items: [] };
       const views = Object.fromEntries((st2.items || []).map(x => [x.id, +x.statistics?.viewCount || 0]));
-      v = (sr.items || []).filter(x => x.id?.videoId).map(x => [vnorm(x.snippet?.title), views[x.id.videoId] || 0]);
+      v = (sr.items || []).filter(x => x.id?.videoId).map(x => [vnorm(x.snippet?.title), views[x.id.videoId] || 0]); paid = true;
     } catch (e) { if (isQuota(e)) markQuota(); }
   }
   if (!v) return [];
-  all[k] = { at: Date.now(), v }; keepNewest(all, 60); LS.set('ytRank', all);
+  all[k] = { at: Date.now(), v }; keepNewest(all, 60); LS.set('ytRank', all); if (paid) ytPut('artist:' + k);
   return v;
 }
 function ytViews(t, vids) {
@@ -5780,7 +5786,7 @@ setInterval(() => { rrRun().catch(() => {}); }, 30 * 60000);
 function openSettings() {
   $('key').value = cfg.apiKey || ''; $('cid').value = cfg.cid || ''; $('keyMsg').textContent = ''; $('impMsg').textContent = ''; $('lfKey').value = cfg.lfKey || ''; $('lfMsg').textContent = ''; $('ghTok').value = cfg.ghTok || ''; psShowStatus();
   $('spMsg').textContent = auth?.rt ? (canEdit() ? 'Connected, with liking and playlists.' : 'Connected for now playing only. Tap Connect again to allow liking and adding to playlists.') : 'Not connected.'; $('spMsg').className = auth?.rt ? 'ok' : '';
-  $('where').textContent = REDIR; $('sqn').textContent = searchesToday() + ' (on this phone)';
+  $('where').textContent = REDIR; $('sqn').textContent = searchesToday() + ' on this phone' + (ytOthers() ? ' and ' + ytOthers() + ' on your other devices' : '');
   $('settings').hidden = false;
 }
 $('gear').onclick = openSettings;
@@ -5804,7 +5810,7 @@ $('imp').onchange = async e => {
     $('impMsg').textContent = 'Added ' + n + ' songs. ' + Object.keys(cache).length + ' songs known on this phone.'; $('impMsg').className = 'ok';
   } catch { $('impMsg').textContent = 'That file isn’t the Mac app’s cache.json.'; $('impMsg').className = ''; }
 };
-$('reload').onclick = () => { if ($('app').hidden) return; LS.set('noVid', {}); for (const b of Object.values(rlState)) b.until = 0; saveRl(); plMem = null; if (cur?.uri) addHist(cur); cur = null; poll(); }; // Refresh also tries Spotify again right away
+$('reload').onclick = () => { LS.set('noVidAt', Date.now()); ytAsk.clear(); if ($('app').hidden) return; LS.set('noVid', {}); for (const b of Object.values(rlState)) b.until = 0; saveRl(); plMem = null; if (cur?.uri) addHist(cur); cur = null; poll(); }; // Refresh also tries Spotify again right away
 $('vidSel').onchange = e => {
   const id = e.target.value, k = cur && norm(cur.name) + '|' + norm(cur.artist);
   if (k && cache[k]) {
@@ -6341,9 +6347,64 @@ function syFiles() { // what this device should have saved: {file: text}
   for (const f of Object.keys(LS.get('syUp', {}))) { const d = f.split('.')[1]; if (f.startsWith(dev + '.') && d !== 'marks' && d >= from) days[d] ||= []; } // its plays were taken back (Undo dislike)
   for (const [d, p] of Object.entries(days)) out[dev + '.' + d + '.json'] = JSON.stringify({ v: 1, p });
   const w = LS.get('syWv', {}), k = LS.get('stKeep', {});
-  if (Object.keys(w).length || Object.keys(k).length) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k });
+  const n = searchesToday(), q = n ? { d: today(), n } : undefined; // how many of the shared 100 searches this device used
+  if (Object.keys(w).length || Object.keys(k).length || q) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q });
   return out;
 }
+/* ---------- One set of YouTube lookups for both apps (Kaj, Dec 31) ----------
+   Both apps share YouTube's 100 searches a day, so what one has searched for, the other reuses. Each searched song is one small file on
+   the same branch (yt/xx/<song>.json: the videos found, their numbers and when), written a few seconds after the search. Before a new song is
+   looked up, or any search is spent, that file is asked for first (one small GitHub request, 2.5 seconds at most). Nothing is copied in
+   bulk, so the phone's storage doesn't fill up. Which videos are wrong isn't in these files: that is checked on use (syNo), so a video marked
+   wrong on either device stays out. */
+const YT_FILES = 'https://api.github.com/repos/srikanka/spotify-genres-mix/contents/', ytAsk = new Map();
+const ytFile = k => { const h = syHash(k); return 'yt/' + h.slice(0, 2) + '/' + h + '.json'; };
+async function ytRead(k) { // the shared file for a song or artist, or null; asked again after a minute at the earliest
+  if (!cfg.ghTok || !syReady()) return null;
+  const m = ytAsk.get(k); if (m && Date.now() - m.at < 60000) return m.p;
+  const p = Promise.race([sleep(2500).then(() => null), psGet(cfg.ghTok, '', YT_FILES + ytFile(k) + '?ref=' + SY_REF).then(r => { const j = r.status === 200 ? JSON.parse(r.text) : null; return j?.k === k ? j : null; })]).catch(() => null);
+  if (ytAsk.size > 200) ytAsk.clear();
+  ytAsk.set(k, { at: Date.now(), p }); return p;
+}
+const ytRow = x => [x.id, x.t || '', x.ch || '', x.d ?? null, x.cm ?? null, x.v ?? null, x.cat ?? null, x.st ?? null];
+function ytMerge(c, j) { // adds the shared videos to what this device knows about the song
+  for (const r of Array.isArray(j.c) ? j.c : []) {
+    if (!Array.isArray(r) || !/^[\w-]{11}$/.test(r[0]) || typeof r[1] !== 'string' || typeof r[2] !== 'string') continue;
+    let x = c.cands.find(v => v.id === r[0]); if (!x) c.cands.push(x = { id: r[0], t: r[1], ch: r[2] });
+    ['d', 'cm', 'v', 'cat', 'st'].forEach((f, i) => { if (x[f] == null && r[i + 3] != null) x[f] = r[i + 3]; });
+  }
+  c.src = 'search'; if (j.w) c.wide = true; c.mvAt = Math.max(c.mvAt || 0, +j.m || 0); c.dur = 1;
+  c.stats = c.cands.some(x => x.cm == null) ? 0 : Math.max(c.stats || 0, +j.s || 0) || Date.now(); // numbers missing: one small request, not a search
+  return c;
+}
+async function ytNew(k, s) { // a song this device doesn't know yet
+  const j = await ytRead(k); if (!j) return null;
+  if (!j.c?.length) { if (j.n > (LS.get('noVidAt', 0) || 0)) LS.set('noVid', { ...LS.get('noVid', {}), [k]: Math.max(LS.get('noVid', {})[k] || 0, +j.n) }); return null; }
+  if (cache[k]) return cache[k];
+  const c = ytMerge({ cands: [], pick: null }, j); if (!c.cands.length) return null;
+  cache[k] = c; saveCache(); return c;
+}
+async function ytHave(c, s, after = 0) { // has the other device already made this search? (after: only one newer than this counts)
+  const j = await ytRead(sySong(s.name, s.artist)); if (!j?.c?.length || !j.w || !(j.m > after)) return false;
+  ytMerge(c, j); c.cands = rank(c.cands, s.name, s.artist); saveCache(); return true;
+}
+function ytPut(k) { ytAsk.delete(k); const Q = LS.get('syQ', {}); Q[k] = 1; LS.set('syQ', Q); sySoon(20000); }
+function ytText(k) { // the file to save for a song (or "artist:" with its most viewed videos)
+  if (k.startsWith('artist:')) { const r = LS.get('ytRank', {})[k.slice(7)]; return r ? JSON.stringify({ v: 1, k, at: r.at, r: r.v }) : ''; }
+  const c = cache[k]; if (!c?.cands?.length) { const n = LS.get('noVid', {})[k]; return n ? JSON.stringify({ v: 1, k, n }) : ''; }
+  const L = [...c.cands]; for (const x of c.mvs || []) if (!L.some(y => y.id === x.id)) L.push(x);
+  return JSON.stringify({ v: 1, k, w: c.wide ? 1 : 0, m: c.mvAt || c.stats || 0, s: c.stats || 0, c: L.slice(0, 50).map(ytRow) });
+}
+async function ytSeed() { // once: the songs searched before the apps shared this, except those already there
+  if (LS.get('ytSeed', 0)) return;
+  const r = await psGet(cfg.ghTok, '', SY_API + 'trees/' + SY_REF + '?recursive=1'); if (r.status !== 200 && r.status !== 404) return;
+  const have = new Set(r.status === 200 ? JSON.parse(r.text).tree.map(x => x.path) : []), Q = LS.get('syQ', {});
+  for (const [k, c] of Object.entries(cache)) if ((c?.src === 'search' || c?.wide || c?.mvs?.length) && c.cands?.length && !have.has(ytFile(k))) Q[k] = 1;
+  LS.set('syQ', Q); LS.set('ytSeed', 1);
+}
+// today's searches on every device, for the limits above
+const ytOthers = () => Object.values(LS.get('syQn', {})).reduce((n, q) => n + (q?.d === today() ? +q.n || 0 : 0), 0);
+const ytUsed = () => searchesToday() + ytOthers();
 async function syPull() {
   const F0 = LS.get('lfor', null), r = await psGet(cfg.ghTok, F0 ? LS.get('syTag', '') : '', SY_API + 'trees/' + SY_REF);
   if (r.status === 304) return LS.get('syTree', {});
@@ -6357,7 +6418,7 @@ async function syPull() {
     if (m[2] === 'marks' ? M[f] === sha : F0?.[f]?.s === sha) { if (m[2] !== 'marks') F[f] = F0[f]; continue; }
     const b = await psGet(cfg.ghTok, '', SY_API + 'blobs/' + sha); if (b.status !== 200) throw Object.assign(new Error('GitHub answered ' + b.status), { status: b.status });
     let j = null; try { j = JSON.parse(b.text); } catch {}
-    if (m[2] === 'marks') { if (j && syTake(j)) ch = true; M[f] = sha; } else { F[f] = { s: sha, p: (j?.p || []).filter(syRowOK) }; ch = true; }
+    if (m[2] === 'marks') { if (j && syTake(j)) ch = true; if (j?.q) LS.set('syQn', { ...LS.get('syQn', {}), [m[1]]: j.q }); M[f] = sha; } else { F[f] = { s: sha, p: (j?.p || []).filter(syRowOK) }; ch = true; }
   }
   if (Object.keys(F0 || {}).length !== Object.keys(F).length) ch = true;
   LS.set('lfor', F); LS.set('syMk', M); LS.set('syTree', tree); LS.set('syTag', r.etag || '');
@@ -6366,13 +6427,14 @@ async function syPull() {
 }
 async function syPush(tree) {
   const files = syFiles(), up = LS.get('syUp', {}), send = Object.entries(files).filter(([f, t]) => up[f] !== syHash(t) || (tree !== undefined && !tree?.[f]));
-  if (!send.length) return false;
+  const Q = Object.keys(LS.get('syQ', {})).slice(0, 60), yts = Q.map(k => [ytFile(k), ytText(k)]).filter(x => x[1]); // searched songs, 60 at a time
+  if (!send.length && !yts.length) { if (Q.length) ytDone(Q); return false; }
   const call = async (m, p, body) => {
     const r = await syReq(m, SY_API + p, body); if (r.status >= 200 && r.status < 300) return JSON.parse(r.text);
     throw Object.assign(new Error('GitHub answered ' + r.status), { status: r.status, push: true });
   };
   const old = syDay(Date.now() - ST_KEEP - 5 * 864e5);
-  const items = send.map(([path, content]) => ({ path, mode: '100644', type: 'blob', content }));
+  const items = [...send, ...yts].map(([path, content]) => ({ path, mode: '100644', type: 'blob', content }));
   for (const f of Object.keys(tree || {})) { const d = f.split('.')[1]; if (/^\d{4}-/.test(d) && d < old) items.push({ path: f, mode: '100644', type: 'blob', sha: null }); } // over five weeks old
   for (let i = 0; ; i++) {
     const h = await syReq('GET', SY_API + 'ref/heads/' + SY_REF), head = h.status === 200 ? JSON.parse(h.text).object.sha : '';
@@ -6384,8 +6446,9 @@ async function syPush(tree) {
     catch (e) { if (i >= 2 || (e.status !== 422 && e.status !== 409)) throw e; await sleep(500 + Math.random() * 1500); } // the other device saved at the same moment: again on top of it
   }
   const U = {}; for (const [f, t] of Object.entries(files)) U[f] = syHash(t);
-  LS.set('syUp', U); return true;
+  LS.set('syUp', U); ytDone(Q); return true;
 }
+function ytDone(ks) { const Q = { ...LS.get('syQ', {}) }; for (const k of ks) delete Q[k]; LS.set('syQ', Q); if (Object.keys(Q).length) sySoon(5000); }
 let syBusy = null, syTm = 0, syAt = 0;
 function sySync(o = {}) {
   if (!cfg.ghTok || !syReady()) return Promise.resolve(false);
@@ -6394,7 +6457,7 @@ function sySync(o = {}) {
     syAt = Date.now(); let err = '';
     try {
       sySeed();
-      const tree = await syPull();
+      const tree = await syPull(); await ytSeed();
       if (o.force || Date.now() - (LS.get('syDeny', 0) || 0) > 30 * 60000) { await syPush(tree); LS.set('syDeny', 0); LS.set('syOkAt', Date.now()); }
       else err = LS.get('syErr', '');
     } catch (e) {
@@ -6416,7 +6479,7 @@ $('syNow').onclick = async () => { $('syMsg').textContent = 'Checking…'; $('sy
 setInterval(() => { if (Date.now() - syAt >= SY_EVERY - 5000) sySync().catch(() => {}); }, 60000);
 setTimeout(() => { sySync().catch(() => {}); }, 8000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cfg.ghTok && syUnsaved()) sySync({ leaving: true }).catch(() => {}); } else if (Date.now() - syAt > 60000) sySoon(1500); });
-const syUnsaved = () => { const up = LS.get('syUp', {}); return Object.entries(syFiles()).some(([f, t]) => up[f] !== syHash(t)); };
+const syUnsaved = () => { if (Object.keys(LS.get('syQ', {})).length) return true; const up = LS.get('syUp', {}); return Object.entries(syFiles()).some(([f, t]) => up[f] !== syHash(t)); };
 function dateFacts(s, a) {
   const rel = a?.cred?.first && (!s.released || a.cred.first < s.released) ? a.cred.first : s.released, m = /^(\d{4})(?:-(\d\d)-(\d\d))?/.exec(rel || '');
   if (!m) return [];
