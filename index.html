@@ -1076,6 +1076,14 @@ body.docked::before{height:calc(env(safe-area-inset-top) + 30px);pointer-events:
 .dock .svc::before{content:"";position:absolute;inset:-10px -8px}
 .dock .sv{display:block;flex:none;height:15px;width:auto;fill:#8d8d94;stroke:none;opacity:.75;transition:fill .4s,opacity .4s}
 .dock .sv path{fill:none;stroke:#17151b;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* Kaj (Dec 31): the morning mix check. A card at the top while something is waiting (until "Got it"), a dot on the status icons, a line in their card. */
+#mxNote{position:fixed;z-index:4;left:50%;translate:-50% 0;bottom:20px;box-sizing:border-box;width:calc(100vw - 24px);max-width:440px;padding:14px 16px;border-radius:22px;background:rgb(16 14 20/.96);border:1px solid rgb(255 184 77/.5);box-shadow:0 14px 40px rgb(0 0 0/.55);color:rgb(255 255 255/.84);font:500 16px/1.4 var(--ui)}
+body.docked #mxNote{bottom:auto;top:calc(env(safe-area-inset-top) + 10px)}
+#mxNote[hidden],body.mnu #mxNote{display:none}
+#mxNote b{display:block;margin-bottom:3px;color:#ffc46b;font:700 18px/1.25 var(--disp)}
+#mxNote button{display:block;min-height:44px;margin:10px 0 0 auto;padding:0 22px;border:0;border-radius:22px;background:rgb(255 255 255/.14);color:#fff;font:700 16px/1 var(--ui);cursor:pointer}
+.dock .svc.warn::after{content:"";position:absolute;top:-5px;right:-5px;width:11px;height:11px;border-radius:50%;background:#ffb84d;border:2px solid #17151b}
+.dock .svm.ok{fill:#ffc46b;opacity:1}
 .dock .svy path{fill:#17151b;stroke-width:1}
 .dock .svs.ok{fill:#1ed760;opacity:1}.dock .svy.ok{fill:#ff2d2d;opacity:1}.dock .svy.ok path{fill:#fff;stroke:#fff}
 .svp{display:none;position:absolute;left:12px;bottom:calc(100% + 8px);z-index:5;box-sizing:border-box;flex-direction:column;gap:12px;padding:14px;border-radius:20px;background:rgb(16 14 20/.96);border:1px solid var(--line);box-shadow:0 14px 40px rgb(0 0 0/.55)}
@@ -1303,6 +1311,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
   <div id="aview" hidden></div>
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
+<div id="mxNote" role="status" hidden><b></b><span></span><button type="button">Got it</button></div>
 <button id="disUn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4L3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12H9"/></svg>Undo dislike<i></i></button>
 <button id="covBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l1.8-3.2A8 8 0 1 1 21 12z"/></svg>Show comments</button>
 <button id="t3Edge" class="t3edge" hidden aria-label="Show more songs from this artist" title="More from this artist"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>♪</span></button>
@@ -1314,7 +1323,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
     <div class="dqb" id="upnBody"><div class="dqs"><p class="dqt dql" id="upnLeft" hidden></p><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button></div><button class="dqx" id="upnX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>Close list</button></div>
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
-  <div class="svp" id="svp" role="status"><p><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><span><b></b><span></span></span></p><p><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg><span><b></b><span></span></span></p></div>
+  <div class="svp" id="svp" role="status"><p><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><span><b></b><span></span></span></p><p><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg><span><b></b><span></span></span></p><p><svg class="sv svm" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="2" width="22" height="20" rx="6"/><path d="M6 8.5h12M6 12.5h8M6 16.5h5"/></svg><span><b></b><span></span></span></p></div>
   <div class="dline" id="dLine"><div class="dpc" id="dPc" hidden role="button" tabindex="0"></div><div class="dinrow" id="dInW" hidden><p class="inlist din" id="dIn" hidden></p><button data-p="addPl" class="chip add">+ Playlist</button></div><button id="dMore" class="dmore" aria-expanded="false" aria-label="Show more about this song" title="Show more about this song"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
   <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="svc" class="svc" aria-expanded="false"><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Repeat, Play on TV, Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><i class="dmr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg></i></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
@@ -1339,13 +1348,16 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
   <p id="lfMsg"></p>
   </div>
   <div class="card">
-    <h3>Play counts on every device</h3>
+    <h3>Play counts and memory on every device</h3>
     <p>With this, the play count shows every play of the song on Spotify (Mac, phone or anywhere else), from the Genres Mix play log on GitHub, which logs plays every hour and keeps them forever, plus your Apple Music plays from before you moved. The Mac and phone apps then show the same number.</p>
-    <p>Paste a GitHub token that can only read the spotify-genres-mix repository: on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Fine-grained tokens</a> pick <b>Only select repositories › spotify-genres-mix</b>, Expiration <b>No expiration</b>, and Repository permissions › <b>Contents: Read-only</b>. Use the same token on both apps. It stays on this device.</p>
+    <p>The same token also keeps one memory for both apps: Your week, skips, songs you chose to keep and wrong videos. It is saved in that private repository. Already have a token? Open it on <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">github.com › Fine-grained tokens</a>, choose Edit, and set Contents to <b>Read and write</b>; there's nothing to paste again.</p>
+    <p>For a new token: on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Fine-grained tokens</a> pick <b>Only select repositories › spotify-genres-mix</b>, Expiration <b>No expiration</b>, and Repository permissions › <b>Contents: Read and write</b>. Use the same token on both apps. It stays on this device.</p>
     <label for="ghTok" class="vh">GitHub token</label>
     <input id="ghTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
     <div class="row"><button class="primary" id="saveGh">Save token</button></div>
     <p id="ghMsg"></p>
+    <p id="syMsg"></p>
+    <div class="row"><button id="syNow" hidden>Sync now</button></div>
   </div>
   <div class="card">
   <h3>Lyrics translation</h3>
@@ -1441,7 +1453,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
 {
 const $ = id => document.getElementById(id);
 // Kept in memory after the first read (Kaj, Dec 31): these are big, and one song change used to read and unpack them 14 times.
-const LS_MEM = new Set(['lstat', 'plays', 'facts', 'arRel']), lsMem = {};
+const LS_MEM = new Set(['lstat', 'plays', 'facts', 'arRel', 'lfor', 'syWv']), lsMem = {};
 const LS = {
   get(k, d) { if (lsMem[k]) return lsMem[k]; if (LS_MEM.has(k)) { const v = LS.read(k); return v == null ? d : (lsMem[k] = v); } return LS.read(k, d); },
   read(k, d = null) { try { const v = localStorage.getItem('sc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -4034,7 +4046,7 @@ $('caYt').onclick = () => window.open($('ytLink').href, '_blank', 'noopener');
    Spotify plays every song. The video follows Spotify's position; a song without one shows its cover and lyrics. */
 const MVRE = /official (music )?video|music video|\bm\/?v\b|full video|video song|official film|performance video/i;
 const fitsLen = (x, sec) => !x.d || !sec || (x.d >= sec * 0.6 && x.d <= sec * 2 + 120); // not a short clip, not hours of it
-const isMV = (x, s) => !x.st && !x.no && titleOK(x, s.name) && !/ - topic$/i.test(x.ch) && !/lyric|\baudio\b|visuali[sz]er/i.test(x.t) && !(BAD.test(x.t) && !BAD.test(s.name)) && !(VER.test(x.t) && !VER.test(s.name)) && (MVRE.test(x.t) || byArtist(x, s.artist));
+const isMV = (x, s) => !x.st && !syNo(x, s.name, s.artist) && titleOK(x, s.name) && !/ - topic$/i.test(x.ch) && !/lyric|\baudio\b|visuali[sz]er/i.test(x.t) && !(BAD.test(x.t) && !BAD.test(s.name)) && !(VER.test(x.t) && !VER.test(s.name)) && (MVRE.test(x.t) || byArtist(x, s.artist));
 const tv = { p: null, ready: false, w: null, z: null, nx: null, sid: null, v: null, bad: false, tok: 0, t: null, hideT: null, hist: [], seekAt: 0, gap: 0, lead: 0.6, land: false };
 /* Parts of a music video that aren't the song (talking, intros), as marked by SponsorBlock's users (sponsor.ajay.app, free, CC BY-NC-SA), so
    the picture follows the song through them. Only the first 4 characters of the video id's fingerprint are sent. Kept 60 days, 14 if none. */
@@ -4082,7 +4094,7 @@ function mvEvery(s) {
 }
 function tvPick(c, s, sec) {
   const a = [...(c.cands || []), ...(c.mvs || [])].filter(x => isMV(x, s) && fitsLen(x, sec));
-  const known = c.mv && !a.some(x => x.id === c.mv) && ![...(c.cands || []), ...(c.mvs || [])].some(x => x.id === c.mv) && !(c.noV || []).includes(c.mv) ? c.mv : null;
+  const known = c.mv && !a.some(x => x.id === c.mv) && ![...(c.cands || []), ...(c.mvs || [])].some(x => x.id === c.mv) && !(c.noV || []).includes(c.mv) && !syNo({ id: c.mv }, s.name, s.artist) ? c.mv : null;
   return (a.find(x => x.id === c.pick) || a.find(x => MVRE.test(x.t)) || a[0])?.id || known;
 }
 async function tvFind(s) {
@@ -4222,9 +4234,9 @@ function tvWrEnd() { clearTimeout(tvWr?.t); tvWr = null; $('tvWrong').textConten
 $('tvWrong').onclick = () => {
   const c = cur && cacheOf(cur); if (!c) return;
   const all = id => [...(c.cands || []), ...(c.mvs || [])].filter(x => x.id === id);
-  if (tvWr && tvWr.sid === cur.id) { const id = tvWr.id; for (const x of all(id)) delete x.no; c.noV = (c.noV || []).filter(x => x !== id); saveCache(); tvWrEnd(); tv.nx = { uri: cur.uri, v: id }; tvLoad(id); return; }
+  if (tvWr && tvWr.sid === cur.id) { const id = tvWr.id; syMark(id, cur, 0); for (const x of all(id)) delete x.no; c.noV = (c.noV || []).filter(x => x !== id); saveCache(); tvWrEnd(); tv.nx = { uri: cur.uri, v: id }; tvLoad(id); return; }
   if (!tv.v) return;
-  tvWrEnd(); const id = tv.v; for (const x of all(id)) x.no = 1; c.noV = [...(c.noV || []), id].slice(-20); if (c.manual && c.pick === id) c.manual = false; saveCache();
+  tvWrEnd(); const id = tv.v; syMark(id, cur, 1); for (const x of all(id)) x.no = 1; c.noV = [...(c.noV || []), id].slice(-20); if (c.manual && c.pick === id) c.manual = false; saveCache();
   tvWr = { id, sid: cur.id, t: setTimeout(tvWrEnd, 12000) }; $('tvWrong').textContent = 'Undo wrong video';
   tvSong(true);
 };
@@ -5086,7 +5098,7 @@ async function dislikeRow(t, cb, xb) {
     xb.textContent = '✕ Disliked'; xb.setAttribute('aria-pressed', 'true');
     cb.checked = false; cb.disabled = true; arBtn();
     if (res === 'saved') $('arMsg').textContent = 'Kept “' + t.name + '” for Disliked. ' + SAVED_TXT();
-    cleanOut(t.uri, t.name, res === 'saved');
+    cleanOut(t.uri, t.name, res === 'saved'); mxDis(t.uri, t.name);
   } catch (e) { xb.disabled = false; xb.textContent = 'Dislike'; $('arMsg').textContent = 'Couldn\u2019t dislike “' + t.name + '”: ' + e.message; }
 }
 // YouTube views for Tamil, Hindi and Punjabi songs (Deezer isn't in India, so its ranking is thin there).
@@ -5204,6 +5216,7 @@ function disStart() { // at the press
   return { s, uri: s.uri, name: s.name || 'the song', ms: stPosNow(), t0: stNow?.u === s.uri ? stNow.t : Date.now(), had: false, log: [], dur: pos.dur, q: qFor === s.uri ? qItems.slice() : [] };
 }
 function disOffer(u, sv) { // it's in Disliked: show the button
+  mxDis(u.uri, u.name);
   disU = u; LS.set('disOut', [...LS.get('disOut', []).filter(x => x.uri !== u.uri), { uri: u.uri, name: u.name, sv }]);
   const b = $('disUn'); b.hidden = false; b.ariaLabel = 'Undo: take ' + u.name + ' out of Disliked and go back to it'; b.getAnimations({ subtree: true }).forEach(a => a.cancel());
   if (!reduced()) b.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
@@ -5238,7 +5251,7 @@ $('disUn').onclick = async () => {
   const back = await disBack(u).catch(() => false), bad = await off;
   if (back && cur?.uri === u.uri) { // as if it never happened: not a skip, not an extra play, for this song and the one that came on
     const P = LS.get('plays', {}); for (const [k, was] of u.log.reverse()) { if (was) P[k] = was; else delete P[k]; } LS.set('plays', P);
-    stStore(stLog().filter(x => x.t < u.t0 - 3000)); if (stNow?.u === u.uri) stNow.t = u.t0;
+    stStore(stOwn().filter(x => x.t < u.t0 - 3000)); if (stNow?.u === u.uri) stNow.t = u.t0;
     setDis(u.had || !!bad); pcShow(cur);
   }
   if (disU === u) disU = null;
@@ -5306,8 +5319,9 @@ $('dislike').onclick = async () => {
 const ST_KEEP = 35 * 864e5, ST_DAY = 864e5;
 const canRecent = () => /user-read-recently-played/.test(auth?.sc || '');
 const stLive = () => !document.hidden, stOnline = () => !document.hidden;
-const stLog = () => LS.get('lstat', []).slice(); // a copy: some callers add to it
-function stStore(L) { const cut = Date.now() - ST_KEEP; LS.set('lstat', L.filter(x => x.t >= cut).sort((a, b) => a.t - b.t).slice(-5000)); }
+const stOwn = () => LS.get('lstat', []).slice(); // this device's own log (a copy: some callers add to it)
+const stLog = () => syLog().slice(); // every device's plays together (only for reading; changes go through stOwn)
+function stStore(L) { const cut = Date.now() - ST_KEEP; LS.set('lstat', L.filter(x => x.t >= cut).sort((a, b) => a.t - b.t).slice(-5000)); syLogMem = null; }
 let stNow, stSaveAt = 0; // the play in progress (restored from LS lstNow when the first song shows up)
 const stPosNow = () => Math.max(0, pos.ms + (pos.playing ? Date.now() - pos.at : 0));
 function stDisliked(u) {
@@ -5332,7 +5346,8 @@ function stFinish(e, now) {
   const s = e.s || {}, an = (s.anames?.length ? s.anames : e.an) || [], ids = (s.aids?.length ? s.aids : e.ids) || [];
   const x = stDisliked(e.u) ? 1 : 0;
   const sk = gap || x ? null : (e.d && h < e.d * 0.5 && e.d - h > 30000 ? 1 : 0);
-  const L = stLog(); L.push({ u: e.u, id: e.id, n: s.name || e.n, a: s.artist || e.a, an, ids, d: e.d, t: e.t, h, sk, x }); stStore(L);
+  const L = stOwn(); const k = pcAt.k, c = !gap && k && k.id === e.u + '@' + e.t ? { c: k.t || k.h + Math.max(0, Math.min(h - k.p, now - k.at)) >= PC_MIN ? 1 : 0 } : {}; // did it reach 30 seconds of listening
+  L.push({ ...c, u: e.u, id: e.id, n: s.name || e.n, a: s.artist || e.a, an, ids, d: e.d, t: e.t, h, sk, x }); stStore(L);
 }
 // Called as each new song shows up (before anything else about it loads).
 function stSong(s) {
@@ -5357,7 +5372,7 @@ async function stFill(force) {
   if (Date.now() - (+LS.get('stFillAt', 0) || 0) < (force ? 10 : 30) * 60000) return false;
   LS.set('stFillAt', Date.now());
   let j; try { j = await sp('me/player/recently-played?limit=50'); } catch { return false; }
-  const L = stLog(), add = [];
+  const L = stOwn(), add = [];
   for (const it of j?.items || []) {
     const tr = it.track, at = Date.parse(it.played_at || ''); if (!tr?.uri || !at || at < Date.now() - ST_KEEP) continue;
     const d = tr.duration_ms || 0, near = x => x.u === tr.uri && x.t >= at - d - 180000 && x.t <= at + 180000;
@@ -5372,7 +5387,8 @@ setInterval(() => { stFill().catch(() => {}); }, 5 * 60000);
 setTimeout(() => { stFill().catch(() => {}); }, 20000);
 const stGKey = g => g.toLowerCase().replace(/[-_\s]+/g, ' ').trim();
 const stGName = g => g.replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\bR&b\b/, 'R&B').replace(/\bEdm\b/, 'EDM');
-function stGenres(x) {
+const stGenres = x => x.g?.length ? x.g : stGenOwn(x);
+function stGenOwn(x) { // from this device's own lookups
   let g = [];
   for (const id of x.ids || []) for (const v of gens[id]?.g || []) if (!g.includes(v)) g.push(v);
   if (!g.length) for (const n of x.an?.length ? x.an : [x.a]) { if (n && gens2['mb:' + n.toLowerCase()]?.g?.length) { g = gens2['mb:' + n.toLowerCase()].g; break; } }
@@ -5454,11 +5470,11 @@ function stRender() {
     const bx = el('div', 'skb'), dis = el('button', 'rdis', 'Dislike'), keep = el('button', 'rkeep', 'Keep');
     dis.title = 'Add to Disliked and take it out of your other playlists'; keep.title = 'Stop suggesting this one (it comes back if you skip it twice more)';
     dis.onclick = () => stDislike(p, dis, keep);
-    keep.onclick = () => { const k = LS.get('stKeep', {}); k[p.u] = Date.now(); LS.set('stKeep', k); li.remove(); if (!S.children.length) $('stSkE').hidden = false; };
+    keep.onclick = () => { const k = LS.get('stKeep', {}); k[p.u] = Date.now(); LS.set('stKeep', k); sySoon(3000); li.remove(); if (!S.children.length) $('stSkE').hidden = false; };
     bx.append(dis, keep); li.append(d, bx); S.append(li);
   }
   $('stSkE').hidden = !!r.skipped.length;
-  $('stFoot').textContent = 'Counted on this phone from songs played while the app was open' + (canRecent() ? ', plus Spotify’s list of recently played songs.' : '. To also count songs played while it was closed, press Connect again in Settings once.') + ' Since ' + new Date(r.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + '. None of this uses up Spotify’s limits.';
+  $('stFoot').textContent = 'Counted on ' + (cfg.ghTok && syNames() ? 'this phone and ' + syNames() : 'this phone') + ' from songs played while the app was open' + (canRecent() ? ', plus Spotify’s list of recently played songs.' : '. To also count songs played while it was closed, press Connect again in Settings once.') + ' Since ' + new Date(r.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + '. None of this uses up Spotify’s limits.';
   return r;
 }
 async function stDislike(p, dis, keep) {
@@ -5478,6 +5494,7 @@ async function openStats() {
   const my = ++stTok;
   $('stMsg').textContent = ''; $('stSheet').hidden = false; LS.set('stSeen', Date.now());
   const r = stRender();
+  sySync().catch(() => {}); // newest plays from the other device; the page redraws itself if there are any
   if (await stFill(true).catch(() => false) && my === stTok && !$('stSheet').hidden) stRender();
   // genres for top artists the app has never looked up (MusicBrainz, about 2 s each, free)
   const todo = r.artists.filter(a => ![...a.ids].some(id => gens[id]?.g?.length) && !gens2['mb:' + a.name.toLowerCase()]).slice(0, 8);
@@ -5791,7 +5808,7 @@ $('reload').onclick = () => { if ($('app').hidden) return; LS.set('noVid', {}); 
 $('vidSel').onchange = e => {
   const id = e.target.value, k = cur && norm(cur.name) + '|' + norm(cur.artist);
   if (k && cache[k]) {
-    { const x = cache[k].cands.find(v => v.id === id); if (x) delete x.no; }
+    { const x = cache[k].cands.find(v => v.id === id); if (x) { if (syNo(x, cur.name, cur.artist)) syMark(id, cur, 0); delete x.no; } if (cache[k].noV) cache[k].noV = cache[k].noV.filter(y => y !== id); }
     cache[k].pick = id; cache[k].manual = true; saveCache();
   }
   $('ytLink').href = 'https://www.youtube.com/watch?v=' + id;
@@ -5944,7 +5961,7 @@ async function psFetch(force) {
   let r; try { r = await psGet(cfg.ghTok, psData() && !old ? LS.get('psTag', '') : ''); } catch (e) { LS.set('psErr', 'Couldn’t reach GitHub: ' + e.message); return false; }
   if (r.status === 304) { LS.set('psErr', ''); return false; }
   if (r.status === 401) { LS.set('psErr', 'GitHub didn’t accept the token (it may have expired or been deleted).'); return false; }
-  if (r.status === 403 || r.status === 404) { LS.set('psErr', 'The token can’t read the spotify-genres-mix repository. Give it Contents: Read-only on that repository.'); return false; }
+  if (r.status === 403 || r.status === 404) { LS.set('psErr', 'The token can’t read the spotify-genres-mix repository. Give it Contents: Read and write on that repository.'); return false; }
   if (r.status !== 200) { LS.set('psErr', 'GitHub answered ' + r.status + '.'); return false; }
   let j; try { j = JSON.parse(r.text); } catch {}
   if (!j?.t) { LS.set('psErr', 'The play log summary looks broken.'); return false; }
@@ -5996,23 +6013,83 @@ function svYouTube() {
   if (ytBad) return { t: ytBad };
   return { ok: true, t: 'Working: new songs can be looked up.' };
 }
+/* ---------- the morning mix check (Kaj, Dec 31) ----------
+   The Genres Mix job writes data/mix_status.json every hour and after each build (mix_status.py there): whether the 5 AM build
+   happened, since when Spotify refuses to take songs out of the mix, and what's still in it. If something is waiting, a card says
+   what, until "Got it" (kept in LS mxHide for that one problem) or until it's fixed, which a short message then says.
+   Read from GitHub every 10 minutes at most. No Spotify requests. */
+const MX_URL = PS_URL.replace('play_counts.json', 'mix_status.json'), MX_H = 36e5;
+async function mxFetch() {
+  if (!cfg.ghTok || !stOnline() || Date.now() - (+LS.get('mxAt', 0) || 0) < 10 * 60000) return;
+  LS.set('mxAt', Date.now());
+  const old = LS.get('mxSt', null), r = await psGet(cfg.ghTok, old?.d ? old.tag : '', MX_URL);
+  if (r.status === 304 && old?.d) LS.set('mxSt', { ...old, got: Date.now(), bad: 0 });
+  else if (r.status === 200) { const d = JSON.parse(r.text); if (d?.at) LS.set('mxSt', { d, tag: r.etag || '', got: Date.now(), bad: 0 }); }
+  else if (r.status === 401) LS.set('mxSt', { ...old, got: Date.now(), bad: 401 });
+  svDraw();
+}
+// Songs disliked with this app, by name: while Spotify refuses, the job can't read Disliked and so can't count them itself.
+function mxDis(uri, name) { LS.set('disLog', [...LS.get('disLog', []).filter(x => x.uri !== uri), { uri, name, at: Date.now() }].slice(-50)); }
+function mxLeft(d) { // disliked since the last clean-out, in this mix, and not undone
+  const inMix = psData()?.mx?.s, p = (plMem?.list || LS.get('plList', []) || []).find(x => x.name === 'Disliked');
+  if (!inMix || !p) return [];
+  const has = withQ(p.id, idx[p.id]?.uris || []), from = Math.max(d.trim.ok, d.built) * 1000;
+  return LS.get('disLog', []).filter(x => x.at > from && inMix[x.uri.split(':').pop()] && has.includes(x.uri));
+}
+const mxDay = t => new Date(t).toDateString() === new Date().toDateString() ? '' : new Date(t).toLocaleDateString([], { weekday: 'long' }) + ' ';
+const mxT = t => mxDay(t) + svAt(t);
+const mxNames = l => l.slice(0, 2).map(x => '“' + x.name + '”').join(l.length === 2 ? ' and ' : ', ') + (l.length > 2 ? ' and ' + (l.length - 2) + ' more' : '');
+// k = which problem (only then is there a card), h = its heading, t = the text
+function mxState() {
+  if (!cfg.ghTok) return { t: 'Add the GitHub token in Settings to see if the morning mix is up to date.' };
+  const st = LS.get('mxSt', null), now = Date.now(), d = st?.d;
+  if (st?.bad === 401) return { k: 'tok', h: 'Can’t check your mix', t: 'GitHub no longer accepts the token, so the app can’t see if the morning mix is up to date. Put a new one in Settings.' };
+  if (!d || now - st.got > MX_H) return { wait: true, t: d ? 'Not checked since ' + mxT(st.got) + '.' : 'No report from the mix yet.' };
+  const at = d.at * 1000, built = d.built * 1000, old = 'You still have the mix from ' + mxT(built) + '.';
+  if (st.got - at > 2.5 * MX_H) return { k: 'stop' + d.at, h: 'The hourly update has stopped', t: 'It last ran at ' + mxT(at) + '. Until it runs again, songs you play or dislike stay in the Genres Mix' + (now - built > 25 * MX_H ? ', and there’s no new morning mix' : '') + '.' };
+  const dis = d.trim.fail ? mxLeft(d) : [], ids = dis.map(x => x.uri.split(':').pop()), n = (d.played || []).filter(x => !ids.includes(x)).length;
+  const what = [dis.length ? mxNames(dis) + ', which you disliked' : '', n ? n + (n === 1 ? ' song' : ' songs') + ' you’ve played' : ''].filter(Boolean).join(', and ');
+  const add = d.add && d.trim.fail ? ' ' + d.add + (d.add === 1 ? ' song is' : ' songs are') + ' waiting to be added to your playlists.' : '';
+  if (d.missed && (d.why !== 'starting' || now - at > 15 * 60000)) {
+    const why = { quota: 'Spotify isn’t taking playlist changes.', empty: 'Spotify sent back an empty list of playlists.', starting: 'It was started again but hasn’t finished.' }[d.why] || 'The build stopped with an error.';
+    return { k: 'miss' + d.missed, h: 'The ' + mxDay(d.missed * 1000) + '5 AM mix didn’t build', t: why + ' ' + old + (what ? ' Still in it: ' + what + '.' : '') + ' It tries again every hour by itself.' + add };
+  }
+  if (d.missed) return { wait: true, t: 'The 5 AM mix is being built now. ' + old };
+  if (d.trim.fail) {
+    const who = d.trim.why === 'quota' ? 'Spotify hasn’t taken playlist changes since ' + mxT(d.trim.fail * 1000) + '.' : 'Taking songs out of the mix has failed since ' + mxT(d.trim.fail * 1000) + '.';
+    if (!what && !add) return { wait: true, t: who + ' Nothing the app knows of is waiting. It tries again every hour.' };
+    const c = dis.length + n;
+    return { k: 'trim' + d.trim.fail, h: c ? (c === 1 ? '1 song is' : c + ' songs are') + ' waiting to leave your mix' : 'Songs are waiting to be added', t: who + (what ? ' Still in the Genres Mix: ' + what + '.' : '') + add + ' It tries again every hour by itself.' };
+  }
+  return { ok: true, t: 'Built ' + (mxDay(built) || 'today at ') + svAt(built) + ' with ' + d.songs + ' songs. What you played or disliked was last taken out at ' + mxT(d.trim.ok * 1000) + '.' };
+}
+function mxDraw(m) {
+  const el = $('mxNote'), hide = LS.get('mxHide', ''), on = !!m.k && hide !== m.k;
+  if (m.ok && (hide || mxDraw.on)) { LS.set('mxHide', ''); qToast('Your Genres Mix is up to date again', 4000); }
+  if (!m.wait) mxDraw.on = !!m.k;
+  if (el.hidden === on) el.hidden = !on;
+  if (on) { const [b, t] = el.children; if (b.textContent !== m.h) b.textContent = m.h; if (t.textContent !== m.t) t.textContent = m.t; }
+}
+$('mxNote').querySelector('button').onclick = () => { const m = mxState(); LS.set('mxHide', m.k || ''); $('mxNote').hidden = true; };
 function svDraw() {
   const open = $('svp').classList.contains('on');
-  const s = [svSpotify(), svYouTube()], key = s.map(x => +!!x.ok).join('');
+  const m = mxState(), s = [svSpotify(), svYouTube(), m], key = s.map(x => +!!x.ok).join('') + (m.k || '');
+  mxDraw(m);
   if (key !== svDraw.k) {
     svDraw.k = key;
-    s.forEach((x, i) => { for (const e of document.querySelectorAll(i ? '.svy' : '.svs')) e.classList.toggle('ok', !!x.ok); });
-    $('svc').title = 'Spotify ' + (s[0].ok ? 'is' : 'isn’t') + ' taking changes, YouTube ' + (s[1].ok ? 'is' : 'isn’t') + ' available';
+    s.forEach((x, i) => { for (const e of document.querySelectorAll(['.svs', '.svy', '.svm'][i])) e.classList.toggle('ok', !!x.ok); });
+    $('svc').title = 'Spotify ' + (s[0].ok ? 'is' : 'isn’t') + ' taking changes, YouTube ' + (s[1].ok ? 'is' : 'isn’t') + ' available' + (m.k ? '. ' + m.h : '');
+    $('svc').classList.toggle('warn', !!m.k);
     $('svc').setAttribute('aria-label', $('svc').title + '. Show details');
   }
-  if (open) s.forEach((x, i) => { const r = $('svp').children[i]; r.querySelector('b').textContent = i ? 'YouTube' : 'Spotify'; const t = r.querySelector('span span'); if (t.textContent !== x.t) t.textContent = x.t; });
+  if (open) s.forEach((x, i) => { const r = $('svp').children[i]; r.querySelector('b').textContent = ['Spotify', 'YouTube', 'Genres Mix'][i]; const t = r.querySelector('span span'); if (t.textContent !== x.t) t.textContent = x.t; });
 }
 function svOpen(on) { $('svp').classList.toggle('on', on); $('svc').setAttribute('aria-expanded', String(on)); clearTimeout(svOpen.t); if (on) { svDraw(); svOpen.t = setTimeout(() => svOpen(false), 12000); } }
 $('svc').onclick = e => { e.stopPropagation(); const on = !$('svp').classList.contains('on'); if (on) dMenu(false); svOpen(on); };
 document.addEventListener('click', e => { if ($('svp').classList.contains('on') && !e.target.closest('#svc')) svOpen(false); }, true);
 every(1000, svDraw); svDraw();
-setInterval(() => { qlFetch().catch(() => {}); }, 60000); setTimeout(() => { qlFetch().catch(() => {}); }, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) qlFetch().catch(() => {}); });
+setInterval(() => { qlFetch().catch(() => {}); mxFetch().catch(() => {}); }, 60000); setTimeout(() => { qlFetch().catch(() => {}); mxFetch().catch(() => {}); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { qlFetch().catch(() => {}); mxFetch().catch(() => {}); } });
 // Apple Music plays from before the move to Spotify (Kaj, Dec 19): the log's "a" part, matched by title + a shared
 // artist, the same rule as the Genres Mix build (title without brackets or " - …", letters and digits only).
 const psClean = x => (x || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -6085,19 +6162,38 @@ function psMix(s) {
   return { kind, why, txt: 'In the Genres Mix of ' + new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' (' + genre + ') because ' + txt + '.' };
 }
 // {n, first, prev, all, apple, top}: all = from the shared log (every device), else this device's own count.
+// The plays this app heard that the shared log doesn't have. Spotify's recently played list, which the log copies, leaves out
+// most songs that weren't played to near the end, so the count used to drop back (Kaj, Dec 31: "plays from phone or mac should count").
+// logged = the song's plays in the log, epoch seconds when each one ended. Returns start times, the play now included.
+const pcCounts = x => x.c != null ? !!x.c : x.h >= PC_MIN; // 30 seconds heard, like Spotify; c is set by stFinish
+function pcMine(s, logged, through) {
+  const L = stLog(), now = stNow && stNow.u === s.uri ? stNow.t : 0, left = logged.map(t => t * 1000).sort((a, b) => a - b), out = [];
+  let end = 0; // the same play written down twice counts once
+  for (let i = 0; i < L.length; i++) {
+    const x = L[i]; if (x.u !== s.uri || !pcCounts(x) || (x.r && x.t + x.h < through) || x.t < end) continue;
+    end = x.t + x.h * .9; if (Math.abs(x.t - now) < 25000) continue; // this very play, seen by the other device
+    // the log's time is when the song ended: a pause makes it later, but not past the next song seen here
+    let nxt = Infinity; for (let j = i + 1; j < L.length; j++) if (!L[j].r && L[j].t > x.t && pcCounts(L[j])) { nxt = L[j].t; break; }
+    const till = Math.min(Math.max(x.t + (x.d || x.h) + 180000, nxt + 60000), x.t + 108e5), k = left.findIndex(t => t >= x.t + 25000 && t <= till);
+    if (k >= 0) left.splice(k, 1); else out.push(x.t);
+  }
+  if (now && !left.some(t => t >= now + 25000)) out.push(now);
+  return out;
+}
 function pcGet(s) {
   if (!s?.uri) return null;
   const loc = LS.get('plays', {})[s.uri], d = psData();
   if (!cfg.ghTok || !d?.t) return loc ? { n: loc.n, first: loc.first, prev: loc.prev || 0, all: false } : null;
   const e = d.t[s.id || s.uri.split(':').pop()], cut = (d.through || 0) * 1000 - 20000;
   const nowT = stNow && stNow.u === s.uri ? stNow.t : 0;
-  const ts = stLog().filter(x => x.u === s.uri && x.t > cut && !(x.h < PC_MIN && x.sk === 1)).map(x => x.t);
-  if (nowT > cut) ts.push(nowT);
+  const seen = e ? e[8] : d.r ? [] : null; // the log's recent plays of this song; a summary from before Dec 31 doesn't have them
+  let ts = seen ? pcMine(s, seen, (d.through || 0) * 1000) : stLog().filter(x => x.u === s.uri && x.t > cut && pcCounts(x)).map(x => x.t);
+  if (!seen && nowT > cut) ts.push(nowT);
   ts.sort((a, b) => a - b);
-  const mine = ts.filter((t, i) => !i || t - ts[i - 1] > 60000); // the same play logged twice counts once
+  const mine = ts.filter((t, i) => !i || t - ts[i - 1] > (seen ? 20000 : 60000)); // the same play logged twice counts once
   const ap = psApple(s), n = (e ? e[0] : 0) + mine.length + (ap ? ap.n : 0);
   if (!n) return null;
-  const before = mine.filter(t => Math.abs(t - nowT) > 60000);
+  const before = mine.filter(t => Math.abs(t - nowT) > 25000);
   const prev = Math.max(before.length ? before[before.length - 1] : 0, e ? e[2] * 1000 : 0, ap ? ap.last : 0);
   // Skips, all time (Kaj, Dec 19): the log's skips + this device's own: plays after the log's newest one, and songs
   // changed in under 30 s, which Spotify never lists. Often skipped = at least 3 skips, in at least half of 4+ plays.
@@ -6117,14 +6213,16 @@ function psStatus() {
   if (!d?.t) return ['Saved. Reading the log…', ''];
   return ['Working. ' + Object.keys(d.t).length.toLocaleString() + ' songs in the log, newest play ' + pcAgo(d.through * 1000, 1) + '.', 'ok'];
 }
-function psShowStatus() { const [t, c] = psStatus(); $('ghMsg').textContent = t; $('ghMsg').className = c; }
+function psShowStatus() { const [t, c] = psStatus(); $('ghMsg').textContent = t; $('ghMsg').className = c; syShow(); }
 $('saveGh').onclick = async () => {
   const v = $('ghTok').value.trim();
   if (v && !/^(github_pat_|ghp_)[\w]{20,}$/.test(v)) { $('ghMsg').textContent = 'That doesn’t look like a GitHub token (it starts with github_pat_).'; $('ghMsg').className = 'err'; return; }
   cfg.ghTok = v; await saveCfg(); LS.set('psErr', ''); LS.set('psTag', '');
-  if (!v) { psMem = null; LS.set('psLog', null); psShowStatus(); if (cur) pcShow(cur); return; }
+  if (!v) { syLogMem = null; psMem = null; LS.set('psLog', null); psShowStatus(); if (cur) pcShow(cur); return; }
   $('ghMsg').textContent = 'Checking…'; $('ghMsg').className = '';
+  syLogMem = null; LS.set('syTag', '');
   await psFetch(true).catch(() => {}); psShowStatus(); if (cur) pcShow(cur);
+  await sySync({ force: true }).catch(() => {}); syShow();
 };
 async function psGet(tok, tag, url = PS_URL) {
   const h = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' };
@@ -6132,6 +6230,183 @@ async function psGet(tok, tag, url = PS_URL) {
   const r = await fetch(url, { headers: h, cache: 'no-store' });
   return { status: r.status, text: r.status === 200 ? await r.text() : '', etag: r.headers.get('etag') || '' };
 }
+/* ---------- One memory for both apps (Kaj, Dec 31): Your week, skips, Keep and wrong videos match on the phone and the Mac ----------
+   Each device writes only its own files on a branch of the private Genres Mix repo (SY_REF; it holds nothing else, so the mix's own
+   files are never touched): <device>.<day>.json with that day's plays and skips, and <device>.marks.json with wrong videos and Keep.
+   Every device reads the others' files and puts the logs together at reading time, by the same rules, so they show the same thing.
+   Nothing is ever overwritten by another device; for a wrong video or Keep the latest choice wins. Uses the GitHub token from
+   Settings, which needs Contents: Read and write to save (reading works without). Checks every 5 minutes ("unchanged" costs nothing)
+   and only saves when something is new. No Spotify or YouTube requests. */
+const SY_KIND = 'phone', syReady = () => true;
+async function syReq(m, url, body) {
+  const r = await fetch(url, { method: m, cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.ghTok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  return { status: r.status, text: await r.text() };
+}
+const SY_API = 'https://api.github.com/repos/srikanka/spotify-genres-mix/git/', SY_REF = 'app-sync', SY_EVERY = 5 * 60000;
+const syDev = () => { let d = LS.get('syDev', ''); if (!d) { d = SY_KIND + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); LS.set('syDev', d); } return d; };
+const syDay = t => new Date(t).toISOString().slice(0, 10);
+const syHash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length; };
+// a play as a short row [uri, title, artists, artist ids, length ms, start ms, heard ms, skipped 1/0/null, disliked, from Spotify's list, genres, c], and back
+const syEnc = x => [x.u, x.n || '', x.an?.length ? x.an : [x.a || ''], x.ids || [], Math.round(x.d || 0), Math.round(x.t), Math.round(x.h || 0), x.sk ?? null, x.x ? 1 : 0, x.r ? 1 : 0, stGenOwn(x), x.c ?? null]; // c: 30 seconds really heard. The genres go along, since each device looks them up by itself
+const syDec = r => ({ u: r[0], id: r[0].split(':').pop(), n: r[1], a: r[2].join(', '), an: r[2], ids: r[3], d: r[4], t: r[5], h: r[6], sk: r[7], x: r[8], g: Array.isArray(r[10]) ? r[10].filter(v => typeof v === 'string') : [], ...(r[9] ? { r: 1 } : {}), ...(r[11] === 0 || r[11] === 1 ? { c: r[11] } : {}) });
+const syRowOK = r => Array.isArray(r) && typeof r[0] === 'string' && Array.isArray(r[2]) && Array.isArray(r[3]) && Number.isFinite(r[5]) && Number.isFinite(r[6]) && (r[7] === null || r[7] === 0 || r[7] === 1);
+/* The same play seen by two devices counts once. Two that watched it: they started within most of a song's length of each other. One
+   that only got it from Spotify's recently played list (r): that time can be off by a pause or the song's length, as in stFill. */
+function sySame(p, q) {
+  const d = Math.max(p.d, q.d) || 200000;
+  if (p.r && q.r) return Math.abs(p.t - q.t) < 60000;
+  if (p.r || q.r) { const [w, f] = p.r ? [q, p] : [p, q]; return w.t >= f.t - 180000 && w.t <= f.t + d + 180000; }
+  return Math.abs(p.t - q.t) < Math.max(60000, d * 0.8);
+}
+// of two sightings, the one that knows more: whether it was skipped, then watched rather than listed, then the longest listen
+function syBest(p, q) {
+  const v = x => (x.sk != null ? 2 : 0) + (x.r ? 0 : 1), b = v(q) > v(p) || (v(q) === v(p) && q.h > p.h) ? q : p, g = p.g?.length ? p.g : q.g, c = p.c == null && q.c == null ? {} : { c: Math.max(p.c || 0, q.c || 0) };
+  return p.x || q.x ? { ...b, g, ...c, x: 1, sk: null } : { ...b, g, ...c };
+}
+function syMerge(byDev) { // {device: [plays]}, in device order so every device gets the same answer
+  const out = new Map();
+  for (const dev of Object.keys(byDev).sort()) {
+    const mine = new Map();
+    for (const x of byDev[dev]) (mine.get(x.u) || mine.set(x.u, []).get(x.u)).push(x);
+    for (const [u, L] of mine) {
+      const had = out.get(u) || [], pairs = [];
+      had.forEach((p, i) => L.forEach((q, j) => { if (sySame(p, q)) pairs.push([Math.abs(p.t - q.t), i, j]); }));
+      pairs.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+      const ui = new Set(), uj = new Set(); // nearest first, each play used once, so a song on repeat keeps all its plays
+      for (const [, i, j] of pairs) if (!ui.has(i) && !uj.has(j)) { ui.add(i); uj.add(j); had[i] = syBest(had[i], L[j]); }
+      L.forEach((q, j) => { if (!uj.has(j)) had.push(q); });
+      out.set(u, had);
+    }
+  }
+  return [...out.values()].flat().sort((a, b) => a.t - b.t || (a.u < b.u ? -1 : 1));
+}
+let syLogMem = null;
+function syLog() { // every device's plays together; just this device's own while there's no other
+  if (syLogMem) return syLogMem;
+  const F = LS.get('lfor', null), own = stOwn();
+  if (!cfg.ghTok || !F || !Object.keys(F).length) return own;
+  const cut = Date.now() - ST_KEEP, by = { [syDev()]: own.map(x => syDec(syEnc(x))) };
+  for (const [f, o] of Object.entries(F)) { const L = by[f.split('.')[0]] ||= []; for (const r of o.p) if (r[5] >= cut) L.push(syDec(r)); }
+  return syLogMem = syMerge(by);
+}
+/* Wrong videos: LS syWv {video: {song: [1 wrong / 0 taken back, when]}}. Songs match by title and artist, also when one device only knew the first artist. */
+const sySong = (n, a) => norm(n) + '|' + norm(a);
+const sySongIs = (p, q) => p === q || (p.split('|')[0] === q.split('|')[0] && !p.endsWith('|') && !q.endsWith('|') && (p.startsWith(q + ' ') || q.startsWith(p + ' ')));
+function syNo(x, name, artist) { // is this video marked wrong for this song, on any device
+  const m = LS.get('syWv', {})[x.id]; if (!m) return !!x.no;
+  const k = sySong(name, artist); let b = null;
+  for (const [s, v] of Object.entries(m)) if (sySongIs(s, k) && (!b || v[1] > b[1])) b = v;
+  return b ? !!b[0] : !!x.no;
+}
+function syMark(id, s, no) {
+  const W = LS.get('syWv', {}), m = W[id] ||= {}, k = sySong(s.name, s.artist), now = Date.now();
+  for (const q of Object.keys(m)) if (sySongIs(q, k)) m[q] = [no ? 1 : 0, now];
+  m[k] = [no ? 1 : 0, now]; LS.set('syWv', W); sySoon(15000); // after the 12 seconds in which it can be undone
+}
+function syTake(j) { // another device's marks; true if they changed anything here
+  let ch = false; const W = LS.get('syWv', {}), K = { ...LS.get('stKeep', {}) }, max = Date.now() + 3600000;
+  for (const [id, m] of Object.entries(j.w || {})) for (const [s, v] of Object.entries(m || {})) {
+    if (!/^[\w-]{11}$/.test(id) || !Array.isArray(v) || !(v[1] > ((W[id] || {})[s]?.[1] || 0)) || v[1] > max) continue;
+    (W[id] ||= {})[s] = [v[0] ? 1 : 0, v[1]]; ch = true;
+    for (const [k, c] of Object.entries(cache)) if (sySongIs(k, s) && c) {
+      for (const x of [...(c.cands || []), ...(c.mvs || [])]) if (x.id === id) { if (v[0]) x.no = 1; else delete x.no; }
+      if (v[0] && c.manual && c.pick === id) c.manual = false;
+      if (c.noV) c.noV = c.noV.filter(y => y !== id);
+      if (v[0]) c.noV = [...(c.noV || []), id].slice(-20);
+    }
+  }
+  for (const [u, t] of Object.entries(j.k || {})) if (t > (K[u] || 0) && t <= max) { K[u] = t; ch = true; }
+  if (ch) { LS.set('syWv', W); LS.set('stKeep', K); saveCache(); }
+  return ch;
+}
+function sySeed() { // videos marked wrong before the apps shared this
+  if (LS.get('sySeed', 0)) return;
+  const W = LS.get('syWv', {});
+  for (const [k, c] of Object.entries(cache)) for (const id of new Set([...(c?.noV || []), ...[...(c?.cands || []), ...(c?.mvs || [])].filter(x => x.no).map(x => x.id)])) { const m = W[id] ||= {}; m[k] ||= [1, 1]; }
+  LS.set('syWv', W); LS.set('sySeed', 1);
+}
+function syFiles() { // what this device should have saved: {file: text}
+  const dev = syDev(), from = syDay(Date.now() - ST_KEEP + 864e5), days = {}, out = {};
+  for (const x of stOwn()) { if (!Number.isFinite(x.t)) continue; const d = syDay(x.t); if (d >= from) (days[d] ||= []).push(syEnc(x)); }
+  for (const f of Object.keys(LS.get('syUp', {}))) { const d = f.split('.')[1]; if (f.startsWith(dev + '.') && d !== 'marks' && d >= from) days[d] ||= []; } // its plays were taken back (Undo dislike)
+  for (const [d, p] of Object.entries(days)) out[dev + '.' + d + '.json'] = JSON.stringify({ v: 1, p });
+  const w = LS.get('syWv', {}), k = LS.get('stKeep', {});
+  if (Object.keys(w).length || Object.keys(k).length) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k });
+  return out;
+}
+async function syPull() {
+  const F0 = LS.get('lfor', null), r = await psGet(cfg.ghTok, F0 ? LS.get('syTag', '') : '', SY_API + 'trees/' + SY_REF);
+  if (r.status === 304) return LS.get('syTree', {});
+  if (r.status === 404 || r.status === 409) return null; // nothing saved by any device yet
+  if (r.status !== 200) throw Object.assign(new Error('GitHub answered ' + r.status), { status: r.status });
+  const tree = {}; for (const x of JSON.parse(r.text).tree || []) if (x.type === 'blob') tree[x.path] = x.sha;
+  const dev = syDev(), from = syDay(Date.now() - ST_KEEP), F = {}, M = { ...LS.get('syMk', {}) }; let ch = false;
+  for (const [f, sha] of Object.entries(tree)) {
+    const m = /^([a-z]+-[a-z0-9]+)\.(marks|\d{4}-\d\d-\d\d)\.json$/.exec(f);
+    if (!m || m[1] === dev || (m[2] !== 'marks' && m[2] < from)) continue;
+    if (m[2] === 'marks' ? M[f] === sha : F0?.[f]?.s === sha) { if (m[2] !== 'marks') F[f] = F0[f]; continue; }
+    const b = await psGet(cfg.ghTok, '', SY_API + 'blobs/' + sha); if (b.status !== 200) throw Object.assign(new Error('GitHub answered ' + b.status), { status: b.status });
+    let j = null; try { j = JSON.parse(b.text); } catch {}
+    if (m[2] === 'marks') { if (j && syTake(j)) ch = true; M[f] = sha; } else { F[f] = { s: sha, p: (j?.p || []).filter(syRowOK) }; ch = true; }
+  }
+  if (Object.keys(F0 || {}).length !== Object.keys(F).length) ch = true;
+  LS.set('lfor', F); LS.set('syMk', M); LS.set('syTree', tree); LS.set('syTag', r.etag || '');
+  if (ch) { syLogMem = null; if (cur) pcShow(cur); if (!$('stSheet').hidden) stRender(); }
+  return tree;
+}
+async function syPush(tree) {
+  const files = syFiles(), up = LS.get('syUp', {}), send = Object.entries(files).filter(([f, t]) => up[f] !== syHash(t) || (tree !== undefined && !tree?.[f]));
+  if (!send.length) return false;
+  const call = async (m, p, body) => {
+    const r = await syReq(m, SY_API + p, body); if (r.status >= 200 && r.status < 300) return JSON.parse(r.text);
+    throw Object.assign(new Error('GitHub answered ' + r.status), { status: r.status, push: true });
+  };
+  const old = syDay(Date.now() - ST_KEEP - 5 * 864e5);
+  const items = send.map(([path, content]) => ({ path, mode: '100644', type: 'blob', content }));
+  for (const f of Object.keys(tree || {})) { const d = f.split('.')[1]; if (/^\d{4}-/.test(d) && d < old) items.push({ path: f, mode: '100644', type: 'blob', sha: null }); } // over five weeks old
+  for (let i = 0; ; i++) {
+    const h = await syReq('GET', SY_API + 'ref/heads/' + SY_REF), head = h.status === 200 ? JSON.parse(h.text).object.sha : '';
+    if (!head && h.status !== 404) throw Object.assign(new Error('GitHub answered ' + h.status), { status: h.status });
+    const base = head ? (await call('GET', 'commits/' + head)).tree.sha : '';
+    const t = await call('POST', 'trees', { ...(base ? { base_tree: base } : {}), tree: base ? items : items.filter(x => x.content) });
+    const c = await call('POST', 'commits', { message: 'App memory: ' + syDev(), tree: t.sha, parents: head ? [head] : [] });
+    try { if (head) await call('PATCH', 'refs/heads/' + SY_REF, { sha: c.sha }); else await call('POST', 'refs', { ref: 'refs/heads/' + SY_REF, sha: c.sha }); break; }
+    catch (e) { if (i >= 2 || (e.status !== 422 && e.status !== 409)) throw e; await sleep(500 + Math.random() * 1500); } // the other device saved at the same moment: again on top of it
+  }
+  const U = {}; for (const [f, t] of Object.entries(files)) U[f] = syHash(t);
+  LS.set('syUp', U); return true;
+}
+let syBusy = null, syTm = 0, syAt = 0;
+function sySync(o = {}) {
+  if (!cfg.ghTok || !syReady()) return Promise.resolve(false);
+  if (syBusy) return o.force ? syBusy.then(() => sySync({ ...o, force: false })) : syBusy;
+  return syBusy = (async () => {
+    syAt = Date.now(); let err = '';
+    try {
+      sySeed();
+      const tree = await syPull();
+      if (o.force || Date.now() - (LS.get('syDeny', 0) || 0) > 30 * 60000) { await syPush(tree); LS.set('syDeny', 0); LS.set('syOkAt', Date.now()); }
+      else err = LS.get('syErr', '');
+    } catch (e) {
+      if (e.push && (e.status === 403 || e.status === 404)) { LS.set('syDeny', Date.now()); err = 'This device can’t save yet: the token needs Contents: Read and write.'; }
+      else err = e.status === 401 ? 'GitHub didn’t accept the token (it may have expired or been deleted).' : e.status ? e.message + '. It tries again by itself.' : 'Couldn’t reach GitHub. It tries again by itself.';
+    }
+    LS.set('syErr', err); if (!$('settings').hidden) syShow(); return !err;
+  })().finally(() => { syBusy = null; });
+}
+function sySoon(ms) { clearTimeout(syTm); syTm = setTimeout(() => sySync({ force: false }).catch(() => {}), ms); }
+const syOthers = () => [...new Set([...Object.keys(LS.get('lfor', null) || {}), ...Object.keys(LS.get('syMk', {}))].map(f => f.split('.')[0]))];
+function syNames() { const n = {}; for (const d of syOthers()) { const k = d.split('-')[0]; n[k] = (n[k] || 0) + 1; } return Object.entries(n).map(([k, c]) => c > 1 ? c + (k === 'mac' ? ' Macs' : ' phones') : k === 'mac' ? 'your Mac' : 'your phone').join(' and '); }
+function syShow() {
+  const m = $('syMsg'), err = LS.get('syErr', ''), at = LS.get('syOkAt', 0), who = syNames();
+  $('syNow').hidden = !cfg.ghTok; m.className = !cfg.ghTok ? '' : err ? 'err' : at ? 'ok' : '';
+  m.textContent = !cfg.ghTok ? 'Not set up. Your week, skips and wrong videos stay on this device.' : err ? err : at ? 'Shared memory works' + (who ? ', together with ' + who : '. No other device has saved anything yet') + '. Last checked at ' + new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : 'Shared memory hasn’t been checked yet.';
+}
+$('syNow').onclick = async () => { $('syMsg').textContent = 'Checking…'; $('syMsg').className = ''; await sySync({ force: true }).catch(() => {}); syShow(); };
+setInterval(() => { if (Date.now() - syAt >= SY_EVERY - 5000) sySync().catch(() => {}); }, 60000);
+setTimeout(() => { sySync().catch(() => {}); }, 8000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cfg.ghTok && syUnsaved()) sySync({ leaving: true }).catch(() => {}); } else if (Date.now() - syAt > 60000) sySoon(1500); });
+const syUnsaved = () => { const up = LS.get('syUp', {}); return Object.entries(syFiles()).some(([f, t]) => up[f] !== syHash(t)); };
 function dateFacts(s, a) {
   const rel = a?.cred?.first && (!s.released || a.cred.first < s.released) ? a.cred.first : s.released, m = /^(\d{4})(?:-(\d\d)-(\d\d))?/.exec(rel || '');
   if (!m) return [];
