@@ -1140,6 +1140,7 @@ body.crmp #bgArt{opacity:0!important;transition:none}
 .fpop{position:fixed;left:0;top:0;right:0;z-index:3;overflow:hidden;pointer-events:none}
 .fpop i{position:absolute;inset:0;background:radial-gradient(75% 60% at 50% 52%,rgb(12 6 4/.8),rgb(12 6 4/.5) 60%,rgb(12 6 4/.25))}
 .fpop.hot i,.fpop.skip i{display:none}
+.fpop.dust i{background:radial-gradient(60% 34% at 50% 50%,rgb(12 8 4/.62),rgb(12 8 4/0))}
 .fpop canvas{position:absolute;inset:0;width:100%;height:100%}
 .fpop b{position:absolute;left:0;right:0;top:50%;translate:0 -50%;padding:0 12px .16em;text-align:center;font:900 min(21vw,104px)/.95 var(--disp);letter-spacing:-.02em;color:#ff9a3c;background:linear-gradient(0deg,#ff4a12,#ffb347 55%,#fff0c8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 10px rgb(40 8 0/.9))}
 .fpop.mega b{font-size:min(20vw,126px);background-image:linear-gradient(0deg,#ff6a12,#ffd23c 45%,#fffbe6);filter:drop-shadow(0 0 16px rgb(255 90 0/.85)) drop-shadow(0 4px 10px rgb(60 8 0/.9))}
@@ -3120,7 +3121,7 @@ function tempoSave(id, b) {
     for (const el of [b, $('bgFill'), $('dBg')]) {
       if (!el || (el === b && swp)) continue;
       const old = el.style.backgroundImage;
-      if (old && old !== url && !(el === b && crm)) {
+      if (old && old !== url && !(el === b && (crm || document.querySelector('.fpop.dust')))) {
         for (const m of el.querySelectorAll(':scope > .morph')) m.remove();
         const m = document.createElement('div'); m.className = 'morph'; m.style.backgroundImage = old;
         m.addEventListener('animationend', () => m.remove(), { once: true }); setTimeout(() => m.remove(), 2500);
@@ -3283,7 +3284,7 @@ function covSet(on) {
 }
 /* ---------- a short animation over the cover when a song starts (Kaj, Dec 31) ----------
    Massive Hit and Hit: fire. Milestone plays (10th, when it stops being New, 25th, 50th, every 100th): the number in gold. First play and New: sparkles. Neglected, or not
-   heard for a month: dust blows off, more the longer it's been. Often skipped: the cover wobbles. Hot: embers. Only the biggest one plays,
+   heard for a month: dust lies on the cover and is blown off from a small circle outward, more of it the longer it's been. Often skipped: the cover wobbles. Hot: embers. Only the biggest one plays,
    once per play, in a song's first seconds and only on the comments screen. One short canvas, then everything is removed: nothing keeps
    running (Kaj's phone ran hot). A crumpled cover or a heart goes first; a skip or Dislike ends it. */
 function popKind(e) { // the biggest one that fits; the tiers are the same as the pills
@@ -3298,18 +3299,27 @@ function popKind(e) { // the biggest one that fits; the tiers are the same as th
   if (e.n < 10) return { k: 'new', name: 'New' };
   return lv === 1 ? { k: 'hot' } : null;
 }
+// What the animation goes by. A song shown before Spotify has confirmed it (s.guess) isn't counted yet, so this play is added here;
+// if the guess was wrong, the real song's own animation takes over.
+function popFacts(s) {
+  const e = pcGet(s); if (!s.guess) return e;
+  if (!e) return { n: 1, prev: 0, ng: psNeg(s, 0) };
+  const n = e.n + 1, d = psData();
+  return { ...e, n, prev: e.all ? e.prev : LS.get('plays', {})[s.uri]?.last || e.prev, top: e.all ? psGenreTop(s, n) || psTop(n, d.dist) : e.top };
+}
 function songPop(s) {
   const at = () => pos.ms + (pos.playing ? Date.now() - pos.at : 0), t0 = Date.now();
   const go = () => {
     if (cur !== s || Date.now() - t0 > 7000) return;
-    if (document.querySelector('.crm') || document.body.classList.contains('crmp') || Date.now() - popAt < 1000) { songPop.t = setTimeout(go, 200); return; }
+    if (document.querySelector('.crm') || document.body.classList.contains('crmp') || Date.now() - popAt < 1000) { songPop.t = setTimeout(go, 60); return; }
     const start = Date.now() - at(), l = songPop.last;
+    if ((at() > 25000 || !pos.playing) && Date.now() - t0 < 1500) { songPop.t = setTimeout(go, 150); return; } // the play position can arrive a moment after the song
     if (at() > 25000 || !pos.playing || (l && l.u === s.uri && Math.abs(start - l.start) < 15000)) return; // opened mid-song, or already shown for this play
     if (document.hidden || view !== 'comments' || sheetOpen() || !document.body.classList.contains('docked') || document.body.classList.contains('mnu')) return;
-    const o = popKind(pcGet(s)); if (!o) return;
+    const o = popKind(popFacts(s)); if (!o) return;
     songPop.last = { u: s.uri, start }; popRun(s, o);
   };
-  clearTimeout(songPop.t); songPop.t = setTimeout(go, 600); // after the new cover has swept in
+  clearTimeout(songPop.t); songPop.t = setTimeout(go, 0); // right away, as the new cover comes in (Kaj, Dec 31)
 }
 function popRun(s, o) {
   popRun.stop?.();
@@ -3321,22 +3331,27 @@ function popRun(s, o) {
     for (const id of ['dLike', 'dDis']) an.push($(id).animate([{ scale: 1 }, { scale: 1.07 }, { scale: 1 }, { scale: 1.07 }, { scale: 1 }], { duration: 950, easing: 'ease-in-out' }));
     popRun.stop = () => { for (const a of an) a.cancel(); popRun.stop = null; }; an[0].onfinish = () => { popRun.stop = null; }; return;
   }
-  const W = innerWidth, H = $('dock').getBoundingClientRect().top, box = document.createElement('div'), END = still ? 1800 : { mega: 4200, gold: 3200, hit: 2600, first: 2800, new: 2000, dust: 2500 + 900 * o.amt, hot: 2400 }[K];
+  const W = innerWidth, H = $('dock').getBoundingClientRect().top, box = document.createElement('div'), END = still ? 1800 : { mega: 4200, gold: 3200, hit: 2600, first: 2800, new: 2000, dust: 2700 + 700 * o.amt, hot: 2400 }[K];
   box.className = 'fpop ' + K; box.setAttribute('aria-hidden', 'true'); box.style.height = H + 'px';
   box.innerHTML = '<i></i><canvas></canvas>' + (o.name ? '<b>' + o.name + '</b>' : ''); document.body.append(box);
-  const [dim, cv, name] = box.children; let raf = 0, over = false;
-  const stop = popRun.stop = () => { if (over) return; over = true; cancelAnimationFrame(raf); clearTimeout(end); box.remove(); if (popRun.stop === stop) popRun.stop = null; };
+  if (K === 'dust' && !still) box.append(box.children[1]); // the dust lies over the words, so they show where it's blown clear
+  const dim = box.querySelector('i'), cv = box.querySelector('canvas'), name = box.querySelector('b'); let raf = 0, over = false;
+  const stop = popRun.stop = () => { if (over) return; over = true; cancelAnimationFrame(raf); clearTimeout(end); box.remove(); for (const a of an) a.cancel(); if (popRun.stop === stop) popRun.stop = null; };
   const end = setTimeout(stop, END + 100), k = 1 / END, full = K === 'mega' || K === 'hit' ? 1 : .8;
   dim.animate([{ opacity: 0 }, { opacity: full, offset: .1 }, { opacity: full, offset: .72 }, { opacity: 0 }], { duration: END, fill: 'both' });
   if (still) { name.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: END, fill: 'both' }); return; }
-  if (K === 'dust') name.animate([{ opacity: 0 }, { opacity: 0, offset: 650 * k }, { opacity: 1, offset: 1150 * k }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: END, fill: 'both' }); // it appears from under the dust
+  if (K === 'dust') {
+    name.animate([{ opacity: 0 }, { opacity: 0, offset: 420 * k }, { opacity: 1, offset: 720 * k }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: END, fill: 'both' });
+    for (const m of document.querySelectorAll('#bgArt > .morph')) m.remove(); // the new cover is already there under its dust
+    an.push($('cview').animate([{ opacity: 0 }, { opacity: 0, offset: .84 }, { opacity: 1 }], { duration: END })); // the comment waits until the cover is clean
+  }
   else if (name) {
     const shake = mega ? [[-5, 3], [5, -3], [-4, -2], [3, 2], [0, 0]].map(([x, y], i) => ({ transform: `translate(${x}px,${y}px)`, opacity: 1, offset: (520 + i * 60) * k })) : [];
     name.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(.2)', opacity: 0, offset: 180 * k, easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: `scale(${mega ? 1.18 : 1.12})`, opacity: 1, offset: 380 * k }, { transform: 'none', opacity: 1, offset: 500 * k }, ...shake, { transform: 'scale(1.03)', opacity: 1, offset: .76, easing: 'ease-in' }, { transform: 'translateY(-30px) scale(1.08)', opacity: 0 }], { duration: END, fill: 'both' });
   }
   if (K !== 'hot') navigator.vibrate?.(mega ? [20, 50, 40] : 15);
-  // Where each spark or puff is follows from the time alone. Fire and dust are soft, so they are drawn at half size.
-  const fire = mega || K === 'hit', q = fire || K === 'dust' ? .5 : 1, w = cv.width = Math.ceil(W * q), h = cv.height = Math.ceil(H * q), c = cv.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a);
+  // Where each spark or puff is follows from the time alone. Fire is soft, so it is drawn at half size.
+  const fire = mega || K === 'hit', q = fire ? .5 : 1, w = cv.width = Math.ceil(W * q), h = cv.height = Math.ceil(H * q), c = cv.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a);
   const wide = Math.min(1.6, Math.max(1, W / 440)), dot = (rgb, a) => { const x = document.createElement('canvas'); x.width = x.height = 64; const y = x.getContext('2d'), g = y.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(.45, `rgba(${rgb},${a * .47})`); g.addColorStop(1, `rgba(${rgb},0)`); y.fillStyle = g; y.fillRect(0, 0, 64, 64); return x; };
   const list = (n, f) => Array.from({ length: Math.round(n * wide) }, f), life = (o, ms) => (ms - o.b) / o.l;
   let draw;
@@ -3360,15 +3375,35 @@ function popRun(s, o) {
         c.globalAlpha = 1 - a; c.beginPath(); c.arc(x, y, o.r, 0, 6.3); c.fill();
       }
     };
-  } else if (K === 'dust') { // a film of dust lies on the cover, then one breath from the left blows it off
-    const A = o.amt, puff = [dot('196,182,156', .5), dot('168,154,130', .5), dot('216,205,184', .45)], G = list(110 + 170 * A, () => ({ x: rnd(-.05, 1.05) * w, y: rnd(-.03, 1.03) * h, r: rnd(22, 52) * (.75 + .35 * A), v: rnd(.6, 1.3), u: rnd(-.32, .1), f: rnd(0, 6.3), j: rnd(0, 260), p: puff[Math.random() * 3 | 0] }));
-    const S = list(90 + 260 * A, () => ({ x: Math.random() * w, y: Math.random() * h, r: rnd(.4, 1.2), v: rnd(.8, 2), u: rnd(-.5, .25), f: rnd(0, 6.3), j: rnd(0, 420) })), T = END - 1300, BLOW = 420;
-    const move = (o, ms) => { const a = Math.max(0, Math.min(1, (ms - BLOW - o.x / w * 420 - o.j) / T)); return [a, o.x + w * 1.1 * o.v * Math.pow(a, 1.4) + Math.sin(o.f + a * 6) * 16 * a, o.y + h * .5 * o.u * a + Math.cos(o.f + a * 5) * 12 * a]; };
+  } else if (K === 'dust') { // dust lies on the cover; a breath clears a small circle in the middle, then pushes it outward until the cover is clean
+    const A = o.amt, LOW = 90, bs = getComputedStyle($('bgArt')).backgroundSize.split(' ').map(parseFloat), cw = Math.min(W, bs[0] > 0 ? bs[0] : W), ch = Math.min(H, bs[1] > 0 ? bs[1] : cw), bot = Math.min(H, innerHeight - (parseFloat(document.body.style.getPropertyValue('--artB')) || innerHeight - H));
+    cv.height = H + LOW; cv.style.height = H + LOW + 'px'; // some more below: the bar gets lower when the new song has no lyrics yet, and the cover grows with it
+    const x0 = (W - cw) / 2, y0 = Math.max(0, bot - ch), cx = W / 2, cy = y0 + ch / 2, far = Math.hypot(cw, ch) / 2, tex = document.createElement('canvas'), tw = tex.width = Math.ceil(cw), th = tex.height = Math.ceil(bot - y0) + LOW, t = tex.getContext('2d');
+    // the layer itself, drawn once: uneven patches, fine grain and a few bits of lint
+    const low = document.createElement('canvas'), LW = low.width = 14, LH = low.height = 18, lc = low.getContext('2d'), li = lc.createImageData(LW, LH);
+    for (let i = 0; i < LW * LH; i++) { const v = rnd(0, 1); li.data.set([186 + v * 22, 172 + v * 22, 146 + v * 22, 255 * (.4 + .42 * A + (v - .5) * .3)], i * 4); } lc.putImageData(li, 0, 0);
+    t.imageSmoothingQuality = 'high'; t.drawImage(low, -20, -20, tw + 40, th + 40);
+    const gr = t.getImageData(0, 0, tw, th), D = gr.data; for (let i = 0; i < D.length; i += 4) { const v = Math.random(), z = (v - .5) * 26; D[i] += z; D[i + 1] += z; D[i + 2] += z; D[i + 3] *= .9 + v * .2; } t.putImageData(gr, 0, 0);
+    for (let i = 0, n = 26 + 50 * A; i < n; i++) { const x = rnd(0, tw), y = rnd(0, th), r = rnd(4, 13), a = rnd(0, 6.3); t.strokeStyle = `rgba(${Math.random() < .6 ? '240,232,214' : '92,80,62'},${rnd(.25, .6)})`; t.lineWidth = rnd(.5, 1.1); t.beginPath(); t.moveTo(x, y); t.quadraticCurveTo(x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a + 1) * r * 1.4, y + Math.sin(a + 1) * r * 1.4); t.stroke(); }
+    t.globalCompositeOperation = 'destination-in'; // soft edges, where the cover fades too
+    for (const [a, b, c1, d] of [[0, 0, tw, 0], [0, 0, 0, th]]) { const g = t.createLinearGradient(a, b, c1, d); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.05, '#000'); g.addColorStop(c1 ? .95 : 1, '#000'); if (c1) g.addColorStop(1, 'rgba(0,0,0,0)'); t.fillStyle = g; t.fillRect(0, 0, tw, th); }
+    // the clean patch: a ragged circle with streaks, as breath leaves it
+    const hole = document.createElement('canvas'), hc = hole.getContext('2d'), HS = hole.width = hole.height = 512; hc.translate(HS / 2, HS / 2);
+    { const g = hc.createRadialGradient(0, 0, 0, 0, 0, HS * .36); g.addColorStop(0, '#000'); g.addColorStop(.72, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); hc.fillStyle = g; hc.fillRect(-HS / 2, -HS / 2, HS, HS); }
+    for (let i = 0; i < 150; i++) { const a = rnd(0, 6.283), r1 = HS * rnd(.33, .49), wd = rnd(.012, .05), g = hc.createRadialGradient(0, 0, HS * .2, 0, 0, r1), z = rnd(.3, .8); g.addColorStop(0, `rgba(0,0,0,${z})`); g.addColorStop(1, 'rgba(0,0,0,0)'); hc.fillStyle = g; hc.beginPath(); hc.moveTo(0, 0); hc.arc(0, 0, r1, a - wd, a + wd); hc.fill(); }
+    // how far the clean circle reaches: a small one first, then all the way out
+    const LIE = 380, PUFF = 420, OUT = 1050 + 350 * A, small = Math.min(cw, ch) * .15, big = far * 1.55, es = x => x * x * (3 - 2 * x);
+    const R = ms => { const a = (ms - LIE) / PUFF, b = (ms - LIE - PUFF * .75) / OUT; return a <= 0 ? 0 : small * (1 - Math.pow(1 - Math.min(1, a), 2)) + (b > 0 ? (big - small) * Math.pow(Math.min(1, b), 1.7) : 0); };
+    const when = d => { for (let m = LIE; m < LIE + PUFF + OUT; m += 16) if (R(m) >= d) return m; return LIE + PUFF + OUT; };
+    // the dust it lifts flies outward from the edge of the circle, spreads and thins out
+    const puff = [dot('200,187,162', .5), dot('176,162,138', .5), dot('222,212,192', .45)], fly = (n, f) => list(n, () => { const x = x0 + rnd(0, cw), y = y0 + rnd(0, th), d = Math.hypot(x - cx, y - cy) || 1; return { x, y, ux: (x - cx) / d, uy: (y - cy) / d, b: when(d) - rnd(0, 90), f: rnd(0, 6.3), ...f() }; });
+    const G = fly(90 + 130 * A, () => ({ l: rnd(550, 950), r: rnd(12, 30), v: rnd(60, 170), p: puff[Math.random() * 3 | 0] })), S = fly(200 + 380 * A, () => ({ l: rnd(500, 1000), r: rnd(.7, 2), v: rnd(90, 300) })), C = ['#f3ebd8', '#cfc2a6', '#a8997c'];
     draw = ms => {
-      const on = Math.min(1, ms / 260);
-      for (const o of G) { const [a, x, y] = move(o, ms); if (a >= 1) continue; const r = o.r * (1 + a * 1.3); c.globalAlpha = on * (1 - a) * (.3 + .3 * A); c.drawImage(o.p, x - r, y - r, r * 2, r * 2); }
-      c.fillStyle = '#efe6d2';
-      for (const o of S) { const [a, x, y] = move(o, ms); if (a >= 1) continue; c.globalAlpha = on * (1 - a) * .8; c.fillRect(x, y, o.r, o.r); }
+      const b = innerHeight - (parseFloat(document.body.style.getPropertyValue('--artB')) || innerHeight - H); if (b !== box.b) { box.b = b; box.style.height = Math.min(b, H + LOW) + 'px'; }
+      const r = R(ms) * 1.25, on = Math.min(1, .35 + ms / 180);
+      if (R(ms) < big) { c.globalAlpha = on; c.drawImage(tex, x0, y0); if (r > 0) { c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; const z = r / .36 / 1.25; c.drawImage(hole, cx - z / 2, cy - z / 2, z, z); c.globalCompositeOperation = 'source-over'; } }
+      for (const o of G) { const a = life(o, ms); if (a < 0 || a >= 1) continue; const m = o.v * (1 - (1 - a) * (1 - a)), q2 = o.r * (1 + a * 1.9), x = o.x + o.ux * m + Math.sin(o.f + a * 4) * 9 * a, y = o.y + o.uy * m + Math.cos(o.f + a * 4) * 9 * a - 14 * a * a; c.globalAlpha = Math.min(1, a * 8) * (1 - a) * (.55 + .3 * A); c.drawImage(o.p, x - q2, y - q2, q2 * 2, q2 * 2); }
+      S.forEach((o, i) => { const a = life(o, ms); if (a < 0 || a >= 1) return; const m = o.v * (1 - (1 - a) * (1 - a)); c.fillStyle = C[i % 3]; c.globalAlpha = 1 - a; c.fillRect(o.x + o.ux * m + Math.sin(o.f + a * 7) * 6 * a, o.y + o.uy * m + 10 * a * a, o.r, o.r); });
     };
   } else { // four-pointed stars that twinkle: over the whole cover, or bursting out from behind the gold number
     const gold = K === 'gold', col = gold ? ['#ffe9a0', '#ffc93c', '#fff8dc'] : ['#fff', '#bfeaff', '#ffeeb0'];
@@ -3387,7 +3422,7 @@ function popRun(s, o) {
   const T0 = performance.now(), step = () => {
     if (over) return; const ms = performance.now() - T0;
     if (ms >= END || cur !== s || view !== 'comments' || document.querySelector('.crm')) return stop();
-    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, w, h); draw(ms); raf = requestAnimationFrame(step);
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, w, cv.height); draw(ms); raf = requestAnimationFrame(step);
   };
   step();
 }
@@ -5605,7 +5640,7 @@ function pcShow(s) {
   upnCount();
   const el = $('dPc'); if (!el) return;
   if (pcShow.u !== s.uri) { pcShow.u = s.uri; dLineOpen(false); } // a new song starts with the short line
-  el.style.visibility = s.guess ? 'hidden' : ''; if (s.guess) return; // the count shows once Spotify confirms the song
+  el.style.visibility = s.guess ? 'hidden' : ''; if (s.guess) { songPop(s); return; } // the count shows once Spotify confirms the song
   const e = pcGet(s);
   el.textContent = ''; el.hidden = !e;
   if (!e) return;
