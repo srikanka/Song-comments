@@ -1040,10 +1040,48 @@ body.docked:not([data-v=lyrics]) #bgGlow{display:none}
 :root[data-tod=evening] body.docked:not([data-v=lyrics]) #bgFill.on{opacity:.93}
 /* the shade behind the phone's clock fades out instead of ending in a line */
 body.docked::before{height:calc(env(safe-area-inset-top) + 30px);pointer-events:none;background:linear-gradient(180deg,color-mix(in oklab,var(--bg) 80%,transparent) 0,color-mix(in oklab,var(--bg) 62%,transparent) 55%,transparent)}
+/* Kaj (Dec 31): slimmer bar. Repeat and Play on TV are in the ⋯ menu; the play count and the playlist share one line, and a tap on it
+   shows the rest (why it's in the mix, Top 10%, last played, every playlist). A playlist name wraps rather than being cut off. */
+.dline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dline .dpc{grid-column:1;margin:0;min-width:0}
+.dline .dinrow{grid-column:2;min-width:0;gap:6px}.dline .dinrow[hidden]{display:none}
+.dline .dmore{grid-column:3;grid-row:1}
+.dmore{display:grid;place-items:center;width:36px;height:34px;min-height:34px;padding:0;border:0;border-radius:999px;background:none;color:rgb(255 255 255/.6)}
+.dmore svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+.dline.open .dmore svg{transform:rotate(180deg)}
+.dline:not(.open) .dpc{white-space:nowrap}
+.dline:not(.open) :is(.pmix,.pskip,.pcp,.pcs){display:none}
+.dline:not(.open) #dInW{flex-wrap:nowrap}
+.dline:not(.open) #dIn:has(b)>span,.dline:not(.open) #dIn b~b{display:none}
+.dline:not(.open) #dIn{flex-wrap:nowrap}.dline #dIn b{border-radius:16px}
+.dline:not(.open) #dIn[data-more]::after{content:'+' attr(data-more);flex:none;font-weight:700;color:rgb(255 255 255/.7)}
+.dline:not(.open) .chip.add{width:34px;height:34px;min-height:34px;padding:0;font-size:0}
+.dline:not(.open) .chip.add::before{content:'+';font-size:20px;line-height:1}
+.dline.open{row-gap:7px}
+.dline.open .dpc{grid-column:1/3}
+.dline.open .dinrow{grid-column:1/-1;grid-row:2}
+.dmenu{position:relative}
+.dmr{display:none;position:absolute;right:-3px;top:-3px;width:19px;height:19px;border-radius:999px;background:var(--grad);color:var(--onac);box-shadow:0 0 0 2px rgb(16 14 20/.9)}
+.rpon .dmr{display:grid;place-items:center}
+.dock .dmenu .dmr svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.dmi .one{stroke-width:1.8}
+.dock .dvrow .dmi[aria-pressed=true]{background:var(--grad);color:var(--onac);border-color:transparent}
+/* Kaj (Dec 31): the cover takes taps and swipes. One tap hides the comments (body.cov) and another brings them back, two like the
+   song, a sideways swipe skips. Everything here runs once per touch: nothing loops (the phone overheats). */
+:root:has(body.docked[data-v=comments]),body.docked[data-v=comments]{touch-action:pan-y pinch-zoom}
+#cview,.t3edge{transition:opacity .22s ease,visibility 0s}
+body.docked.cov[data-v=comments] :is(#cview,.t3edge){opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility 0s .22s}
+:root:has(body.docked.cov[data-v=comments]){overflow:hidden}
+body.cgd{-webkit-user-select:none;user-select:none}
+.cgf{position:fixed;z-index:5;left:50%;top:calc((var(--artTop,0px) + 100vh - var(--artB,320px)) / 2);translate:-50% -50%;pointer-events:none;opacity:0;display:flex;align-items:center;gap:10px;color:#fff;font:800 22px/1 var(--disp)}
+.cgf svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.cgf.sw{padding:14px 20px;border-radius:999px;background:rgb(12 10 16/.62)}
+.cgf.sw.go{background:var(--grad);color:var(--onac)}
+.cgf.ht svg{width:128px;height:128px;fill:var(--hi);stroke:none;filter:drop-shadow(0 8px 26px rgb(0 0 0/.5))}
 </style>
 </head>
 <body>
-<div id="bgFill" aria-hidden="true"></div><div id="bgGlow" aria-hidden="true"></div><div id="bgArt" aria-hidden="true"></div>
+<div id="bgFill" aria-hidden="true"></div><div id="bgGlow" aria-hidden="true"></div><div id="bgArt" aria-hidden="true"></div><div id="cgf" class="cgf" aria-hidden="true"></div>
 <header class="bar"><b class="brand">Song Comments</b><span class="sp"></span><button id="reload" class="ico" aria-label="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button id="gear" class="ico" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></header>
 
 <section class="gate" id="gate" hidden>
@@ -1133,12 +1171,11 @@ body.docked::before{height:calc(env(safe-area-inset-top) + 30px);pointer-events:
     <div class="dqb" id="upnBody"><p class="dqt dql" id="upnLeft" hidden></p><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button></div>
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
-  <div class="dpc" id="dPc" hidden role="button" tabindex="0"></div>
-  <div class="dinrow" id="dInW" hidden><p class="inlist din" id="dIn" hidden></p><button data-p="addPl" class="chip add">+ Playlist</button></div>
-  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="dRep" class="dl drep" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dl dcast" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
+  <div class="dline" id="dLine"><div class="dpc" id="dPc" hidden role="button" tabindex="0"></div><div class="dinrow" id="dInW" hidden><p class="inlist din" id="dIn" hidden></p><button data-p="addPl" class="chip add">+ Playlist</button></div><button id="dMore" class="dmore" aria-expanded="false" aria-label="Show more about this song" title="Show more about this song"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
+  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Repeat, Play on TV, Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><i class="dmr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg></i></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
-  <div class="dvrow"><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><div class="seg cord" role="group" aria-label="Order of comments"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div><div class="seg cmode" id="cmode" role="group" aria-label="How comments are shown"><button data-m="spot" aria-pressed="true" title="One comment at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M8 10h8M8 14h5"/></svg><span>One by one</span></button><button data-m="list" aria-pressed="false" title="All the comments in a list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h11"/></svg><span>All</span></button></div><button id="auto" aria-pressed="false">Auto-scroll</button><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
+  <div class="dvrow"><button id="dRep" class="dvi dmi drep" data-l="Repeat song" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg class="i" viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dvi dmi dcast" data-l="Play on TV" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><div class="seg cord" role="group" aria-label="Order of comments"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div><div class="seg cmode" id="cmode" role="group" aria-label="How comments are shown"><button data-m="spot" aria-pressed="true" title="One comment at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M8 10h8M8 14h5"/></svg><span>One by one</span></button><button data-m="list" aria-pressed="false" title="All the comments in a list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h11"/></svg><span>All</span></button></div><button id="auto" aria-pressed="false">Auto-scroll</button><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
 </div>
 
 <section class="sheet" id="settings" hidden>
@@ -2134,7 +2171,7 @@ showAuto();
 function autoTick(now) {
   const dt = Math.min(0.1, (now - autoLast) / 1000); autoLast = now;
   const idle = () => { autoY = null; setTimeout(() => requestAnimationFrame(autoTick), 300); }; // battery: check 3 times a second when not scrolling
-  if (!autoSp || cmode !== 'list' || document.hidden || view !== 'comments' || $('app').hidden || sheetOpen() || !st.shown) return idle();
+  if (!autoSp || cmode !== 'list' || document.hidden || view !== 'comments' || document.body.classList.contains('cov') || $('app').hidden || sheetOpen() || !st.shown) return idle();
   if (Date.now() - userScroll < 4000) return idle();
   requestAnimationFrame(autoTick);
   const max = document.documentElement.scrollHeight - innerHeight;
@@ -2797,7 +2834,7 @@ $('spNext').onclick = spotFwd;
 $('spPace').onclick = () => { paceI = (paceI + 1) % PACES.length; LS.set('spPace', paceI); showPace(); for (const s of spot.steps) s.dur = s.fact ? factMs(s.t) : readMs(s.t, s.rep); };
 // touching the card holds it (4 s after the last touch); a sideways swipe goes to the next or previous comment
 let swX = null, swY = 0;
-$('spot').addEventListener('touchstart', e => { spot.touchAt = Date.now(); const t = e.touches[0]; swX = e.touches.length === 1 && !e.target.closest('button') ? t.clientX : null; swY = t.clientY; }, { passive: true });
+$('spot').addEventListener('touchstart', e => { spot.touchAt = Date.now(); const t = e.touches[0]; swX = e.touches.length === 1 && e.target.closest('.bb,.bav,.spft') && !e.target.closest('button') ? t.clientX : null; swY = t.clientY; }, { passive: true });
 $('spot').addEventListener('touchmove', () => { spot.touchAt = Date.now(); }, { passive: true });
 $('spot').addEventListener('touchend', e => {
   spot.touchAt = Date.now(); if (swX == null || !spot.c) return;
@@ -2805,7 +2842,7 @@ $('spot').addEventListener('touchend', e => {
   if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { spot.touchAt = 0; if (dx < 0) spotFwd(); else spotBack(); }
 }, { passive: true });
 addEventListener('keydown', e => {
-  if (cmode !== 'spot' || view !== 'comments' || !spot.c || sheetOpen() || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
+  if (cmode !== 'spot' || view !== 'comments' || document.body.classList.contains('cov') || !spot.c || sheetOpen() || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); spotFwd(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); spotBack(); }
 });
@@ -2948,9 +2985,76 @@ todSet(); setInterval(todSet, 60000); document.addEventListener('visibilitychang
     row?.append(btn);
   }
 }
+// The play count and playlist line: short until it's tapped (Kaj, Dec 31). Open, the parts work as before (the count shows its details, the names open the playlists).
+function dLineOpen(on) { $('dLine').classList.toggle('open', on); const b = $('dMore'); b.setAttribute('aria-expanded', String(on)); b.title = b.ariaLabel = on ? 'Show less' : 'Show more about this song'; }
+$('dLine').addEventListener('click', e => {
+  const open = $('dLine').classList.contains('open');
+  if (e.target.closest('.add') || (open && !e.target.closest('#dMore') && e.target.closest('#dPc,#dIn'))) return;
+  e.stopPropagation(); dLineOpen(!open);
+}, true);
+/* ---------- the cover takes taps and swipes (Kaj, Dec 31) ----------
+   One tap hides the comments, another shows them. Two taps like the song. A swipe left plays the next song, right the previous one.
+   Swiping a comment still turns to the next comment. They press the bar's own buttons, so they do exactly the same thing. The app
+   always opens with the comments showing. */
+function covSet(on) {
+  if (document.body.classList.contains('cov') === on) return;
+  document.body.classList.toggle('cov', on);
+  if (on) { const n = LS.get('covTip', 0); if (n < 3) { LS.set('covTip', n + 1); qToast('Tap the cover to show comments'); } }
+}
+{
+  const ART = $('bgArt'), F = $('cgf'), HEART = 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z';
+  const GO = 70, DBL = 300; let g = null, last = null, tapT = 0;
+  const onCover = t => view === 'comments' && document.body.classList.contains('docked') && !document.body.classList.contains('mnu') && !sheetOpen()
+    && !!t?.closest && !t.closest('.dock,.top3,.t3edge,.sheet,.bar,.bb,.bav,.spft,.fact,.vid,#list,#msg,button,a,input,select,textarea,label');
+  const show = (cls, html) => { F.getAnimations().forEach(a => a.cancel()); F.className = 'cgf ' + cls; F.innerHTML = html; };
+  const arrow = dx => dx < 0 ? 'Next<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Previous';
+  const fadeOut = ms => { F.style.opacity = ''; F.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: ms }); };
+  const back = () => { const x = ART.style.translate; ART.style.translate = ''; if (x && !reduced()) ART.animate([{ translate: x }, { translate: '0px' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+  const skip = dx => { show('sw go', arrow(dx)); fadeOut(700); navigator.vibrate?.(12); $(dx < 0 ? 'next' : 'prev').click(); };
+  const like = () => {
+    const s = cur; if (!s?.uri) return;
+    show('ht', '<svg viewBox="0 0 24 24"><path d="' + HEART + '"/></svg>'); navigator.vibrate?.(12);
+    if (reduced()) fadeOut(700); else F.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1.12, offset: .3 }, { opacity: 1, scale: 1, offset: .65 }, { opacity: 0, scale: 1.05 }], { duration: 800, easing: 'ease-out' });
+    if (liked) { qToast('Already in your Liked Songs'); return; } // two taps never unlike
+    setTimeout(() => { if (cur === s && !liked) $('like').click(); }, 400); // after the heart, and after this touch's own click, so it can't land on the playlist page
+  };
+  const tap = (x, y) => {
+    const now = Date.now(); clearTimeout(tapT);
+    if (last && now - last.t < DBL && Math.hypot(x - last.x, y - last.y) < 60) { last = null; like(); return; }
+    last = { t: now, x, y }; tapT = setTimeout(() => { last = null; if (view === 'comments') covSet(!document.body.classList.contains('cov')); }, DBL);
+  };
+  const drop = () => { if (g?.on) { back(); F.style.opacity = ''; } g = null; document.body.classList.remove('cgd'); };
+  document.addEventListener('pointerdown', e => {
+    if (!e.isPrimary) return drop(); // a second finger: not a tap or a swipe
+    if (e.button || !onCover(e.target)) { g = null; return; }
+    g = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), on: false, edge: e.pointerType === 'touch' && (e.clientX < 18 || e.clientX > innerWidth - 18) }; // the screen's edge belongs to the phone's own swipes
+    document.body.classList.add('cgd');
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.on) {
+      if (Math.hypot(dx, dy) < 12) return;
+      if (g.edge || Math.abs(dx) < Math.abs(dy) * 1.4) return drop();
+      g.on = true;
+    }
+    if (g.dir !== dx < 0) { g.dir = dx < 0; show('sw', arrow(dx)); }
+    const far = Math.abs(dx) >= GO; if (g.far !== far) { g.far = far; F.classList.toggle('go', far); }
+    F.style.opacity = Math.min(1, Math.abs(dx) / GO).toFixed(2);
+    if (!reduced()) ART.style.translate = Math.round(dx * .45) + 'px';
+  }, { passive: true });
+  document.addEventListener('pointerup', e => {
+    if (!g || e.pointerId !== g.id) return;
+    const p = g, dx = e.clientX - p.x, ms = Date.now() - p.t; drop();
+    if (p.on) { if (Math.abs(dx) >= GO || (Math.abs(dx) > 35 && Math.abs(dx) / ms > .5)) skip(dx); }
+    else if (ms < 500) tap(e.clientX, e.clientY);
+  }, { passive: true });
+  document.addEventListener('pointercancel', drop, { passive: true });
+}
 function dMenu(on) { $('dock').classList.toggle('menu', on); document.body.classList.toggle('mnu', on); $('dMenu').setAttribute('aria-expanded', String(on)); }
 $('dMenu').onclick = e => { e.stopPropagation(); dMenu(!$('dock').classList.contains('menu')); };
 $('dock').querySelector('.dvrow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.closest('.cord,.cmode,.views') || b.id === 'auto') covSet(false);
   if (b.closest('.cord,.cmode') || b.id === 'auto') { if (view !== 'comments') setView('comments'); } // these are about the comments, so show them
   if (b.id !== 'auto') setTimeout(() => dMenu(false), 120); // Auto-scroll is tapped several times to pick a speed
 });
@@ -3006,7 +3110,7 @@ async function control(what) {
   setTimeout(poll, 700);
 }
 // Repeat this song (Kaj, Dec 19): Spotify keeps repeating the track until it's turned off here or in Spotify.
-function setRep(v) { repOn = !!v; const b = $('dRep'); b.setAttribute('aria-pressed', String(repOn)); b.ariaLabel = b.title = repOn ? 'Repeating this song, tap to stop' : 'Repeat this song'; }
+function setRep(v) { repOn = !!v; const b = $('dRep'); $('dMenu').classList.toggle('rpon', repOn); b.setAttribute('aria-pressed', String(repOn)); b.ariaLabel = b.title = repOn ? 'Repeating this song, tap to stop' : 'Repeat this song'; }
 $('dRep').onclick = async () => {
   if (!canPlay()) { amsg('To repeat from here, tap Settings › Connect again once (it needs one more Spotify permission).'); return; }
   const b = $('dRep'), on = !repOn; b.disabled = true; repBusy = true; setRep(on);
@@ -3059,7 +3163,7 @@ async function caLoad() {
     const j = await sp('me/player/devices'); if (my !== caTok) return;
     caDevs = j?.devices || []; caRender();
     const act = caDevs.find(d => d.is_active); if (act) castSeen(act);
-    $('caMsg').textContent = caDevs.length ? (LS.get('castLast', null) ? 'Tip: press and hold the TV button to go straight to ' + LS.get('castLast').name + '.' : 'Not seeing the TV? Open Spotify on it, and it shows up here in a few seconds.') : 'Spotify doesn’t see any device yet. Open Spotify on the TV, and it shows up here in a few seconds.';
+    $('caMsg').textContent = caDevs.length ? (LS.get('castLast', null) ? 'Tip: press and hold Play on TV in the ⋯ menu to go straight to ' + LS.get('castLast').name + '.' : 'Not seeing the TV? Open Spotify on it, and it shows up here in a few seconds.') : 'Spotify doesn’t see any device yet. Open Spotify on the TV, and it shows up here in a few seconds.';
   } catch (e) { if (my !== caTok) return; $('caMsg').textContent = e.message; if (!e.code || e.code !== 'net') return; }
   caT = setTimeout(caLoad, 8000);
 }
@@ -3692,7 +3796,7 @@ $('plAdd').onclick = async () => {
 $('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; refreshIn(); };
 // The pinned bar repeats the "In <playlists>" chips on a row of their own.
-new MutationObserver(() => { const a = $('inList'), d = $('dIn'); d.innerHTML = a.innerHTML; d.hidden = a.hidden || $('acts').hidden; }).observe($('inList'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(() => { const a = $('inList'), d = $('dIn'); d.innerHTML = a.innerHTML; const n = d.querySelectorAll('b').length; if (n > 1) d.dataset.more = n - 1; else delete d.dataset.more; d.hidden = a.hidden || $('acts').hidden; }).observe($('inList'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 // Tapping the title or artist opens the playing song in the Spotify app (or on the web if the app doesn't open).
 function openSpotify() {
   if (!cur?.uri) return;
@@ -4790,6 +4894,7 @@ function pcAgo(t, long) { // "12d ago" in the bar, "12 days ago" in the full lin
 function pcShow(s) {
   upnCount();
   const el = $('dPc'); if (!el) return;
+  if (pcShow.u !== s.uri) { pcShow.u = s.uri; dLineOpen(false); } // a new song starts with the short line
   el.style.visibility = s.guess ? 'hidden' : ''; if (s.guess) return; // the count shows once Spotify confirms the song
   const e = pcGet(s);
   el.textContent = ''; el.hidden = !e;
@@ -4799,7 +4904,7 @@ function pcShow(s) {
   const pill = (c, txt) => { const t = document.createElement('span'); t.className = 'ptop ' + c; if (c !== 'pnew' && (pcShow.s !== s || pcShow.c !== c)) { pcShow.s = s; pcShow.c = c; t.classList.add('lit'); } t.textContent = txt; el.append(t); }; // flares once per song, not on later refreshes of this line
   const mix = () => { const t = document.createElement('span'); t.className = 'pmix'; t.textContent = 'Mix: ' + e.mx.why; el.append(t); }; // why it's in the Genres Mix (Kaj, Dec 22)
   const neg = () => { if (e.mx?.kind === 'o') return; const t = document.createElement('span'); t.className = 'pneg'; t.textContent = 'Neglected'; el.append(t); }; // the Genres Mix's longest-unheard songs (Kaj, Dec 19); not "New" then
-  const part = txt => { const t = document.createElement('span'); t.className = 'pcp'; t.textContent = txt; el.append(' · ', t); }; // moves to the next line in one piece when the row is full (Kaj, Dec 22)
+  const part = txt => { const t = document.createElement('span'); t.className = 'pcp'; t.textContent = txt; const d = document.createElement('span'); d.className = 'pcs'; d.textContent = ' · '; el.append(d, t); }; // moves to the next line in one piece when the row is full (Kaj, Dec 22)
   if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); if (e.ng) neg(); else pill('pnew', 'New'); if (e.mx) mix(); }
   else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = Math.max(tt, e.rate || 0); if (lv) pill(['', 'phot', 'phit', 'pmega'][lv], ['', 'Hot', 'Hit', 'Massive Hit'][lv]); } if (e.ng) neg(); if (e.mx) mix(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
