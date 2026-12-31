@@ -12,4 +12,4 @@ Spotify's limits are shared by everything that uses the same developer account (
 
 When Spotify won't take a playlist change (it answers "too many requests", or its last refusal hasn't run out yet), the change is kept on the phone and sent by itself once Spotify allows it again. This covers + Playlist, Dislike and taking a disliked song out of other playlists. If no answer came at all, the playlist is read again before the change is resent, so a song is never added twice. Other refusals, like a deleted playlist, show their error.
 
-The look, Aurora, takes up to three real colours from the album cover for each song (`coverCols` and `artGlow`) and never changes the cover itself. The fonts in `fonts/` are Outfit and, for Tamil, Catamaran, both under the [SIL Open Font License](https://openfontlicense.org).
+The look, Aurora, takes up to three real colours from the album cover for each song (`coverCols` and `artGlow`) and never changes the cover itself. Settings › Look switches to Classic, the look before it. The fonts in `fonts/` are Outfit and, for Tamil, Catamaran, both under the [SIL Open Font License](https://openfontlicense.org).
