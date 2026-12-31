@@ -1487,6 +1487,32 @@ function sndCheck(j) {
   sp('me/player/play', 'PUT').then(() => { qToast(why === 'video' ? 'The video stopped Spotify, so it was started again' : 'Spotify stopped when the app opened, so it was started again', 5000); setTimeout(poll, 1200); })
     .catch(() => amsg('The phone stopped Spotify when ' + (why === 'video' ? 'the video' : 'this app') + ' opened. Press play to carry on.'));
 }
+const songOf = it => ({ id: it.id, uri: it.type === 'track' ? it.uri : '', aids: (it.artists || []).map(a => a.id).filter(Boolean), anames: (it.artists || []).map(a => a.name).filter(Boolean), name: it.name, artist: (it.artists || []).map(a => a.name).join(', ') || it.show?.name || '', album: it.album?.name || '', released: it.album?.release_date || '', albumType: it.album?.album_type || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
+/* The next song shows right away (Kaj, Dec 31): when a song ends, or Next is tapped here, the app shows the first song of
+   the Up next list it already has instead of waiting for Spotify's answer. The usual check right after confirms it, so
+   this adds no regular Spotify requests. Until then it's a guess (cur.guess): plays, skips and Played before are only
+   written once Spotify agrees, and a wrong guess is replaced by what Spotify says is playing. */
+const GUESS_WAIT = 4000; // Spotify can name the old song for a moment after a change
+function guessNext(ended) {
+  const q = qItems[0];
+  if (!cur?.id || !q?.id || repOn || shfBusy || qFor !== cur.uri || q.uri === cur.uri) return false;
+  const g = cur.guess;
+  pos = { ms: 0, at: Date.now(), playing: true, dur: q.duration_ms || 0 }; setPP(true);
+  qItems = qItems.slice(1); qFor = q.uri; qTok++; // an Up next answer still on its way is for the old song
+  newSong(songOf(q), { from: g ? g.from : cur, ids: [...(g ? g.ids : []), cur.id], at: Date.now(), ended: !!ended });
+  return true;
+}
+// Spotify still names the song before the guess: true = too early to tell, ask again shortly.
+function guessEarly(j) {
+  const g = cur?.guess; if (!g || cur.id === j.item.id || !g.ids.includes(j.item.id) || Date.now() - g.at > GUESS_WAIT) return false;
+  // paused before its end, or moved back: the old song really is still playing
+  return !(g.ended && (j.item.duration_ms || 0) - (j.progress_ms || 0) > (j.is_playing ? 5000 : 1500));
+}
+function guessOk() {
+  const from = cur.guess.from; delete cur.guess;
+  if (from?.uri && from.uri !== cur.uri) addHist(from);
+  countPlay(cur, stSong(cur)); pcShow(cur); loadQueue();
+}
 async function poll() {
   if (pollBusy) return; pollBusy = true;
   let next = 5000;
@@ -1495,17 +1521,18 @@ async function poll() {
     if (j && j.repeat_state && !repBusy) setRep(j.repeat_state === 'track');
     if (typeof j?.shuffle_state === 'boolean' && !shfBusy) setShf(j.shuffle_state);
     castSeen(j?.device); sndCheck(j);
-    if (!j || !j.item) {
+    if (j?.item && guessEarly(j)) next = 1500;
+    else if (!j || !j.item) {
       pos.playing = false;
       status(j ? 'Nothing playing' : 'Nothing is playing on Spotify right now.');
       next = 10000;
     } else {
       const it = j.item;
-      const artist = (it.artists || []).map(a => a.name).join(', ') || it.show?.name || '';
       pos = { ms: j.progress_ms || 0, at: Date.now(), playing: !!j.is_playing, dur: it.duration_ms || 0 };
       status(j.is_playing ? 'Playing on Spotify' : 'Paused', j.is_playing); setPP(j.is_playing); $('ctl').hidden = false;
       lfSet(j.context);
-      if (!cur || cur.id !== it.id) newSong({ id: it.id, uri: it.type === 'track' ? it.uri : '', aids: (it.artists || []).map(a => a.id).filter(Boolean), anames: (it.artists || []).map(a => a.name).filter(Boolean), name: it.name, artist, album: it.album?.name || '', released: it.album?.release_date || '', albumType: it.album?.album_type || '', art: (it.album?.images || it.images || [])[0]?.url || '' });
+      if (cur?.guess && cur.id === it.id) guessOk();
+      else if (!cur || cur.id !== it.id) newSong(songOf(it));
       next = j.is_playing && pos.dur ? Math.max(2000, Math.min(10000, pos.dur - pos.ms + 800)) : 15000; // checks right as the song ends, otherwise every 10 s
     }
   } catch (e) {
@@ -1528,6 +1555,9 @@ for (const el of [document.querySelector('.prog'), document.querySelector('.dpro
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 function fmtT(ms) { const t = Math.floor((ms || 0) / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+setInterval(() => {
+  if (cur && !cur.guess && !document.hidden && !seekDrag && pos.playing && pos.dur && pos.ms + Date.now() - pos.at >= pos.dur) guessNext(true);
+}, 250);
 setInterval(() => {
   if (!cur || document.hidden || !$('plSheet').hidden || seekDrag) return;
   const ms = pos.ms + (pos.playing ? Date.now() - pos.at : 0);
@@ -1606,11 +1636,11 @@ function setBgArt(u) {
   b.classList.remove('on'); d.classList.remove('on'); clearTimeout(setBgArt.t);
   if (u) setBgArt.t = setTimeout(() => { b.style.backgroundImage = d.style.backgroundImage = 'url("' + u + '")'; { const f = $('bgFill'); if (f) { f.style.backgroundImage = b.style.backgroundImage; f.classList.add('on'); } } b.classList.add('on'); d.classList.add('on'); $('bgGlow')?.classList.add('on'); }, b.style.backgroundImage ? 500 : 0);
 }
-function newSong(s) {
+function newSong(s, guess) {
   $('ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.name + ' ' + s.artist); // until this song's video is found
-  const same = stSong(s);
-  if (cur?.uri && cur.uri !== s.uri) addHist(cur);
-  cur = { ...s }; countPlay(cur, same); pcShow(cur); psFetch().catch(() => {}); factsReset(cur); t3Reset(cur);
+  const same = !guess && stSong(s), prev = cur?.guess ? cur.guess.from : cur; // a guess that was wrong never played
+  if (!guess && prev?.uri && prev.uri !== s.uri) addHist(prev);
+  cur = { ...s }; if (guess) cur.guess = guess; else countPlay(cur, same); pcShow(cur); psFetch().catch(() => {}); factsReset(cur); t3Reset(cur);
   if (s.art) artGlow(s.art); if (!cur.art || cur.art !== bgAt) { bgAt = cur.art; setBgArt(s.art); }
   $('song').textContent = s.name || 'Unknown song';
   $('who').textContent = [s.artist, s.album].filter(Boolean).join(' · ');
@@ -1620,7 +1650,7 @@ function newSong(s) {
   loadSong(); showActs(); showGenres(); lyr = null; lyrIx = null; $('lnow').hidden = true; $('dLyr').hidden = true;
   { const s1 = cur; loadLyrics().catch(() => {}).finally(() => { if (cur === s1) lyricFactsDone(s1); }); setTimeout(() => { if (cur === s1) loadFacts(s1).catch(() => {}); }, 1500); }
   aboutFor = null; if (view === 'about') loadAbout();
-  loadQueue();
+  if (guess) renderQueue(); else loadQueue();
 }
 
 /* ---------- genres: Spotify's artist tags, else MusicBrainz, else Apple's song genre ---------- */
@@ -2915,7 +2945,7 @@ async function control(what) {
       }
       pos.ms += pos.playing ? Date.now() - pos.at : 0; pos.at = Date.now(); pos.playing = on; setPP(on);
     }
-    else await sp('me/player/' + what, 'POST');
+    else { const was = cur; await sp('me/player/' + what, 'POST'); if (what === 'next' && cur === was) guessNext(); }
     if (what !== 'next') amsg('');
   } catch (e) { amsg(/404/.test(e.message) ? 'Spotify has no active device right now. Start playing on a device first.' : e.code === 'forbidden' && !/permission/.test(e.message) ? 'Spotify refused. Skipping needs Premium, and some songs or ads can’t be skipped.' : e.message); }
   b.disabled = false;
@@ -2933,7 +2963,7 @@ $('dRep').onclick = async () => {
 // Shuffle (Kaj, Dec 30): Spotify's own shuffle, so it also shows and follows what's set in Spotify. The order of the next
 // songs changes with it, so Up next is read again.
 function setShf(v) {
-  const was = shfOn; shfOn = !!v; const b = $('dShf'); b.setAttribute('aria-pressed', String(shfOn)); b.ariaLabel = b.title = shfOn ? 'Shuffle is on, tap to turn it off' : 'Shuffle';
+  const was = shfOn; shfOn = !!v; if (was !== shfOn) qFor = null; const b = $('dShf'); b.setAttribute('aria-pressed', String(shfOn)); b.ariaLabel = b.title = shfOn ? 'Shuffle is on, tap to turn it off' : 'Shuffle';
   if (was !== null && was !== shfOn && !shfBusy && cur && !xPaused()) loadQueue();
 }
 $('dShf').onclick = async () => {
@@ -3632,7 +3662,7 @@ function upnShow(open) {
 }
 $('upnTog').onclick = () => { const open = $('upn').classList.contains('shut'); LS.set('upnOpen', open); upnShow(open); if (open && Date.now() - qAt > 15000) loadQueue(); };
 $('upnMore').onclick = () => { qMore = !qMore; renderQueue(); };
-let qItems = [];
+let qItems = [], qFor = null; // qFor = the song this list comes after
 // Played before (Kaj's ask): Spotify drops a queued song once it has played, so Back can't reach it. The app keeps its own
 // list of the songs it saw playing, and tapping one plays it right away (queued, then skipped to, so the rest of the queue stays).
 function addHist(s) {
@@ -3705,9 +3735,9 @@ async function loadQueue() {
   try {
     const j = await sp('me/player/queue');
     if (my !== qTok) return;
-    qItems = (j?.queue || []).filter(Boolean);
+    qItems = (j?.queue || []).filter(Boolean); qFor = j?.currently_playing?.uri || null;
     renderQueue();
-  } catch (e) { if (my === qTok) { qItems = []; $('upnList').textContent = ''; const li = document.createElement('li'); li.textContent = 'Couldn’t read the queue: ' + e.message; li.style.color = 'var(--mute)'; $('upnList').append(li); $('upnMore').hidden = true; } }
+  } catch (e) { if (my === qTok) { qItems = []; qFor = null; $('upnList').textContent = ''; const li = document.createElement('li'); li.textContent = 'Couldn’t read the queue: ' + e.message; li.style.color = 'var(--mute)'; $('upnList').append(li); $('upnMore').hidden = true; } }
 }
 // The queue can change in Spotify itself, so it's re-read every 2.5 minutes while the app is open and the list is showing
 // (and on every song change), but not while Spotify has asked the app to slow down.
@@ -4706,6 +4736,7 @@ function pcAgo(t, long) { // "12d ago" in the bar, "12 days ago" in the full lin
 function pcShow(s) {
   upnCount();
   const el = $('dPc'); if (!el) return;
+  el.style.visibility = s.guess ? 'hidden' : ''; if (s.guess) return; // the count shows once Spotify confirms the song
   const e = pcGet(s);
   el.textContent = ''; el.hidden = !e;
   if (!e) return;
