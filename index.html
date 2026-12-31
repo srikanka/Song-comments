@@ -1139,6 +1139,11 @@ body.docked:not([data-v=lyrics]) :is(#dArt,#dVid){display:none!important}
 .crm{position:fixed;left:0;top:0;z-index:-1;pointer-events:none}
 #bgArt{transition:opacity .45s ease}
 body.crmp #bgArt{opacity:0!important;transition:none}
+/* Kaj (Dec 31): Undo for a dislike, big enough for the treadmill, above the bar while there's time. The line under the words runs out with it. */
+#disUn{position:fixed;z-index:6;left:50%;bottom:min(calc(var(--dockH,320px) + 14px),calc(100vh - env(safe-area-inset-top) - 96px));translate:-50% 0;display:flex;align-items:center;gap:12px;min-height:68px;max-width:calc(100vw - 24px);padding:0 30px 0 22px;border-radius:34px;border:1px solid rgb(255 255 255/.28);background:rgb(16 14 20/.94);color:var(--ink);font:800 24px/1.1 var(--disp);white-space:nowrap;overflow:hidden;box-shadow:0 10px 30px rgb(0 0 0/.55);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#disUn[hidden],body.mnu #disUn{display:none}
+#disUn svg{width:32px;height:32px;flex:none;fill:none;stroke:var(--hi);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#disUn i{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--hi);transform-origin:0 50%}
 /* Kaj (Dec 31, later): the next song's cover and colours are there from the press on Dislike (:root.crmn), so they change fast, and the old
    song's moving cover stays out of the way. */
 :root.crmn{transition-duration:.4s!important}
@@ -1288,6 +1293,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
   <div id="aview" hidden></div>
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
+<button id="disUn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4L3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12H9"/></svg>Undo dislike<i></i></button>
 <button id="covBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l1.8-3.2A8 8 0 1 1 21 12z"/></svg>Show comments</button>
 <button id="t3Edge" class="t3edge" hidden aria-label="Show more songs from this artist" title="More from this artist"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>♪</span></button>
 <div class="dock" id="dock" hidden>
@@ -3493,9 +3499,10 @@ function popRun(s, o) {
 /* ---------- dislike: the cover is crumpled up and flicked away (Kaj, Dec 31) ----------
    One short canvas animation (about a second), then it's gone: nothing keeps running. It only plays over the skip and never
    holds it up. The cover is cut into small triangles that wrap around a ball, each shaded by the way it faces, so it folds like paper. */
+let uncrumple = () => {}; // the last crumpled cover comes back and unfolds (Undo)
 let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop and put the cover back; the next song's cover has arrived
 {
-  let T = null; const artOf = s => s?.art || s?.artUrl || '';
+  let T = null, last = null; const artOf = s => s?.art || s?.artUrl || '';
   const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x, ease = x => x * x * (3 - 2 * x);
   const reveal = t => { if (T !== t || t.shown) return; t.shown = true; document.body.classList.remove('crmp'); };
   /* Right at the press everything behind the paper (cover, blur, bar and the app's colours) becomes the next song's, from the Up next list
@@ -3524,35 +3531,52 @@ let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop
   crumpleEnd = () => { if (T) finish(T); };
   crumpleArt = u => { // from setBgArt: show the next cover once it has loaded, not a gap
     const t = T; if (!t) return false;
+    if (t.back) { t.got = true; return true; } // the cover waits under the paper until it's unfolded
     t.got = true; if (t.nx) return false; // the next cover is already up: the same one changes nothing, another one sweeps in
     const im = new Image(), go = () => reveal(t); im.onload = im.onerror = go; im.src = u; setTimeout(go, 1500); return true;
   };
-  crumple = () => {
+  /* Undo (Kaj, Dec 31): the same animation backwards. The ball flies back in and unfolds into the cover it was. The colours behind it are that
+     song's right away; if the song doesn't come back, unpaint returns to the one that's playing. */
+  uncrumple = uri => { crumpleEnd(); if (last?.uri === uri) crumple(last); };
+  const unfold = t => {
+    const url = 'url("' + t.nx + '")'; document.documentElement.classList.add('crmn'); artGlow(t.nx); clearTimeout(setBgArt.t);
+    for (const el of [$('bgArt'), $('bgFill'), $('dBg')]) {
+      if (!el) continue; const old = el.style.backgroundImage; for (const m of el.querySelectorAll(':scope > .morph')) m.remove();
+      if (old && old !== url && el.id !== 'bgArt') { const m = document.createElement('div'); m.className = 'morph'; m.style.backgroundImage = old; setTimeout(() => m.remove(), 450); el.append(m); }
+      el.style.backgroundImage = url; el.classList.add('on');
+    }
+  };
+  crumple = back => {
     const art = $('bgArt'), src = $('dArt'), vid = $('bgVid'), s = cur;
     if (T || !s || document.hidden || reduced() || !src?.naturalWidth || !document.body.classList.contains('docked')) return;
     // the cover's place on screen; in Lyrics and About, where it's a blurred backdrop, a smaller sheet in the middle
     const W = innerWidth, H = $('dock').getBoundingClientRect().top, full = view === 'comments', bs = getComputedStyle(art).backgroundSize.split(' ').map(parseFloat);
     let w = Math.min(W, H) * .7, h = w; if (full && bs[0] > 0) { w = bs[0]; h = bs[1] > 0 ? bs[1] : w; }
-    const cx = W / 2, cy = full ? H - h / 2 : H / 2, dpr = Math.min(devicePixelRatio || 1, 2);
-    const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.className = 'crm'; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'width:' + W + 'px;height:' + H + 'px';
-    const k = Math.min(1, 640 / Math.max(w, h)) , tx = document.createElement('canvas'), tw = tx.width = Math.round(w * k), th = tx.height = Math.round(h * k);
-    try { tx.getContext('2d').drawImage(vid?.videoWidth && getComputedStyle(vid).opacity > .5 ? vid : src, 0, 0, tw, th); } catch { return; }
+    let cy = full ? H - h / 2 : H / 2; const w0 = w, h0 = h, cy0 = cy, HC = back ? innerHeight : H; // HC = the canvas's height
+    const fit = () => { const z = getComputedStyle(art).backgroundSize.split(' ').map(parseFloat), b = parseFloat(document.body.style.getPropertyValue('--artB')); if (z[0] > 0 && z[1] > 0 && b > 0) { w = z[0]; h = z[1]; cy = innerHeight - b - h / 2; } };
+    const cx = W / 2, dpr = Math.min(devicePixelRatio || 1, 2);
+    const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.className = 'crm'; cv.width = W * dpr; cv.height = HC * dpr; cv.style.cssText = 'width:' + W + 'px;height:' + HC + 'px';
+    const k = Math.min(1, 640 / Math.max(w, h)) , now = document.createElement('canvas'), tw0 = now.width = Math.round(w * k), th0 = now.height = Math.round(h * k);
+    try { now.getContext('2d').drawImage(vid?.videoWidth && getComputedStyle(vid).opacity > .5 ? vid : src, 0, 0, tw0, th0); } catch { return; }
+    const tx = back ? back.tx : now, tw = tx.width, th = tx.height; // the paper's picture: this song's cover, or the one that was crumpled
     // the sheet: a grid of points, nudged so the creases aren't straight, and where each one ends up on the ball
     const NX = 9, NY = 11, P = [], F = [], R = Math.min(W, H) * .15, rnd = (a, b) => a + Math.random() * (b - a);
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
       const ex = i === 0 || i === NX, ey = j === 0 || j === NY, u = (i + (ex ? 0 : rnd(-.3, .3))) / NX, v = (j + (ey ? 0 : rnd(-.3, .3))) / NY;
       const a = Math.atan2(v - .5, u - .5), r = Math.min(1, Math.hypot(u - .5, v - .5) / .66), th2 = r * 2.7, q = R * rnd(.78, 1.16);
-      P.push({ u, v, x: (u - .5) * w, y: (v - .5) * h, bx: q * Math.sin(th2) * Math.cos(a), by: q * Math.sin(th2) * Math.sin(a), bz: q * Math.cos(th2), n: rnd(-1, 1), nx: rnd(-1, 1), ny: rnd(-1, 1), d: (1 - r) * .28 });
+      P.push({ u, v, bx: q * Math.sin(th2) * Math.cos(a), by: q * Math.sin(th2) * Math.sin(a), bz: q * Math.cos(th2), n: rnd(-1, 1), nx: rnd(-1, 1), ny: rnd(-1, 1), d: (1 - r) * .28 });
     }
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, d = a + NX + 1, e = d + 1; F.push(...((i + j) % 2 ? [[a, b, d], [b, e, d]] : [[a, b, e], [a, e, d]])); }
     const X = new Float32Array(P.length), Y = new Float32Array(P.length), Z = new Float32Array(P.length);
     const CR = 620, FLY = 640, HOLD = 70, END = CR + HOLD + FLY;
-    const t = T = { an: [], cv, t0: performance.now(), uri: s.uri, art: artOf(s), old: src.src, full };
-    art.after(cv); document.body.classList.add('crmp'); navigator.vibrate?.([14, 60, 14, 60, 20]); paint(t);
+    const t = T = { an: [], cv, t0: performance.now(), uri: back ? back.uri : s.uri, art: artOf(s), old: src.src, full, back: !!back, nx: back ? back.src : '' };
+    if (!back) last = { uri: s.uri, tx, src: src.src };
+    art.after(cv); document.body.classList.add('crmp'); navigator.vibrate?.(back ? 12 : [14, 60, 14, 60, 20]); if (back) unfold(t); else paint(t);
     const hide = (el, kf) => { if (el && !el.hidden) t.an.push(el.animate(kf, { duration: 380, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' })); };
     for (const id of ['cview', 'lview', 'aview']) hide($(id), [{ opacity: 1 }, { opacity: 0 }]);
-    const sp = $('spot'); if (full && sp && !sp.hidden) { const r = sp.getBoundingClientRect(); sp.style.transformOrigin = cx - r.left + 'px ' + (cy - r.top) + 'px'; hide(sp, [{ transform: 'none' }, { transform: 'scale(.3) rotate(-5deg)' }]); }
+    const sp = $('spot'); if (full && !back && sp && !sp.hidden) { const r = sp.getBoundingClientRect(); sp.style.transformOrigin = cx - r.left + 'px ' + (cy - r.top) + 'px'; hide(sp, [{ transform: 'none' }, { transform: 'scale(.3) rotate(-5deg)' }]); }
     const draw = ms => {
+      if (back && full) fit();
       const p = clamp(ms / CR), f = clamp((ms - CR - HOLD) / FLY);
       // three squeezes, like a hand closing on it
       const g = .34 * ease(clamp(p / .3)) + .36 * ease(clamp((p - .3) / .33)) + .3 * ease(clamp((p - .66) / .34)), amp = Math.sin(Math.PI * Math.min(1, g * 1.15)) * R * .55;
@@ -3560,10 +3584,11 @@ let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop
       const cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(tilt), st = Math.sin(tilt);
       for (let i = 0; i < P.length; i++) {
         const q = P[i], m = ease(clamp((g * 1.28 - q.d))), jx = q.nx * amp * .7, jy = q.ny * amp * .7;
-        const x = q.x + (q.bx - q.x) * m + jx, y0 = q.y + (q.by - q.y) * m + jy, z0 = q.bz * m + q.n * amp, y = y0 * ct - z0 * st;
+        const qx = (q.u - .5) * w, qy = (q.v - .5) * h, x = qx + (q.bx - qx) * m + jx, y0 = qy + (q.by - qy) * m + jy, z0 = q.bz * m + q.n * amp, y = y0 * ct - z0 * st;
         X[i] = ox + (x * cr - y * sr) * sc; Y[i] = oy + (x * sr + y * cr) * sc; Z[i] = y0 * st + z0 * ct;
       }
-      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, HC);
+      if (back && full) { const a = 1 - clamp((END - ms) / 320); if (a > 0) { c.globalAlpha = a; c.drawImage(now, cx - w0 / 2, cy0 - h0 / 2, w0, h0); c.globalAlpha = 1; } } // the cover it replaces fades out behind it
       if (g > .6) { const s2 = (g - .6) / .4 * .4, gr = c.createRadialGradient(ox, oy + R * .35, R * .3, ox, oy + R * .35, R * 1.7); gr.addColorStop(0, 'rgba(0,0,0,' + s2 + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(ox - R * 2, oy - R * 2, R * 4, R * 4); }
       for (const o of F) o.z = Z[o[0]] + Z[o[1]] + Z[o[2]];
       F.sort((a, b) => a.z - b.z);
@@ -3585,13 +3610,17 @@ let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop
     };
     const step = () => {
       if (T !== t || t.done) return; const ms = performance.now() - t.t0;
-      if (ms >= END) { t.done = true; cv.remove(); return; }
-      draw(ms); t.raf = requestAnimationFrame(step);
+      if (ms >= END) {
+        t.done = true; if (!back) { cv.remove(); return; }
+        draw(0); reveal(t); cv.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, delay: 400, fill: 'forwards' }); return; // flat again: the real cover shows through
+      }
+      draw(back ? END - ms : ms); t.raf = requestAnimationFrame(step);
     };
-    draw(0); t.raf = requestAnimationFrame(step);
+    draw(back ? END : 0); t.raf = requestAnimationFrame(step);
     // done: the next song shows. If it never comes (Spotify refused), the cover comes back by itself.
     t.iv = setInterval(() => {
       const ms = performance.now() - t.t0, moved = cur?.uri !== t.uri;
+      if (back) { if (ms >= END + 700 && (!moved || ms > 9000)) { if (moved) { t.got = true; unpaint(t); } finish(t); } return; }
       if (!moved) paint(t);
       else if (!t.got && artOf(cur) === t.art) { unpaint(t); t.got = true; reveal(t); } // same album, same cover
       if (ms > 4500 || (ms >= END && moved && (t.shown || ms > 3500))) finish(t);
@@ -5113,6 +5142,83 @@ async function cleanOut(uri, name, was, dsaved) {
   if (out.length || sv) amsg('Disliked “' + name + '”' + (out.length ? ' and took it out of ' + out.join(', ') : '') + '.' + (sv ? ' ' + SAVED_TXT() : ''));
   if (cur?.uri === uri) refreshIn();
 }
+/* ---------- Undo a dislike (Kaj, Dec 31) ----------
+   The song goes to Disliked and is skipped at once, but it only comes out of the other playlists and Liked Songs when the Undo
+   button is gone. So Undo has nothing to put back there: the song keeps its place in each playlist and its date in Liked Songs.
+   What's still to be taken out is kept in LS disOut, so it also happens if the app is closed in between. */
+const UNDO_MS = 9500; // from the press: the crumple, then about 8 seconds
+let disU = null, disSwp = false; // the dislike that can still be undone: s = the song, ms = where it was, had = it already was in Disliked
+function disStart() { // at the press
+  if (disU) disEnd();
+  const s = { ...cur }; delete s.guess;
+  return { s, uri: s.uri, name: s.name || 'the song', ms: stPosNow(), t0: stNow?.u === s.uri ? stNow.t : Date.now(), had: false, log: [], dur: pos.dur, q: qFor === s.uri ? qItems.slice() : [] };
+}
+function disOffer(u, sv) { // it's in Disliked: show the button
+  disU = u; LS.set('disOut', [...LS.get('disOut', []).filter(x => x.uri !== u.uri), { uri: u.uri, name: u.name, sv }]);
+  const b = $('disUn'); b.hidden = false; b.ariaLabel = 'Undo: take ' + u.name + ' out of Disliked and go back to it'; b.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  if (!reduced()) b.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+  b.querySelector('i').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: UNDO_MS, fill: 'forwards' });
+  u.t = setTimeout(disEnd, UNDO_MS);
+}
+function disEnd() { // too late to undo: now it comes out of everything else
+  clearTimeout(disU?.t); disU = null; $('disUn').hidden = true; return disSweep();
+}
+async function disSweep() {
+  if (disSwp) return; disSwp = true;
+  const drop = u => LS.set('disOut', LS.get('disOut', []).filter(x => x.uri !== u));
+  try {
+    for (let x; (x = LS.get('disOut', []).find(y => y.uri !== disU?.uri)); ) {
+      const p = (await playlists(1800000)).find(l => l.name === 'Disliked');
+      if (p && (await itemsOf(p)).includes(x.uri)) await cleanOut(x.uri, x.name, undefined, x.sv); // taken out of Disliked by hand meanwhile: left alone
+      drop(x.uri);
+    }
+  } catch {} // no playlists right now: next time
+  disSwp = false;
+}
+setTimeout(() => { if (auth?.rt && canEdit() && LS.get('disOut', []).length) disSweep(); }, 15000);
+$('disUn').onclick = async () => {
+  const u = disU; if (!u || u.busy) return;
+  u.busy = true; clearTimeout(u.t); $('disUn').hidden = true; LS.set('disOut', LS.get('disOut', []).filter(x => x.uri !== u.uri)); disDone.delete(u.uri);
+  amsg('Undoing…'); uncrumple(u.uri);
+  const off = (async () => {
+    if (u.had) return '';
+    const p = (await playlists(1800000)).find(x => x.name === 'Disliked');
+    if (p) await removeFrom(p, u.uri); return '';
+  })().catch(e => e.message.replace(/\.$/, ''));
+  const back = await disBack(u).catch(() => false), bad = await off;
+  if (back && cur?.uri === u.uri) { // as if it never happened: not a skip, not an extra play, for this song and the one that came on
+    const P = LS.get('plays', {}); for (const [k, was] of u.log.reverse()) { if (was) P[k] = was; else delete P[k]; } LS.set('plays', P);
+    stStore(stLog().filter(x => x.t < u.t0 - 3000)); if (stNow?.u === u.uri) stNow.t = u.t0;
+    setDis(u.had || !!bad); pcShow(cur);
+  }
+  if (disU === u) disU = null;
+  amsg(bad ? 'Couldn’t take “' + u.name + '” out of Disliked: ' + bad + '. Use + Playlist to take it out.' : back ? '' : (u.had ? 'Couldn’t go' : '“' + u.name + '” is out of Disliked, but Spotify didn’t go') + ' back to it. It’s in Played before, under Up next.');
+  if (!bad && back) qToast(u.had ? "Back again. It was already in Disliked before" : "Dislike undone", 3000);
+  refreshIn();
+};
+// Goes back to the song, at the spot where it was. The songs after it stay in line. A song that came from the queue can't be reached with
+// Previous, so then it's queued and skipped to, like in Played before.
+async function disBack(u) {
+  await u.skip; snd.userAt = Date.now();
+  const on = async n => { for (let i = 0; i < n; i++) { await sleep(i ? 600 : 450); const j = await sp('me/player').catch(e => { if (e.code === 'slow') throw e; }); if (j?.item?.uri === u.uri) return true; } return false; };
+  for (let i = 0; pollBusy && i < 60; i++) await sleep(50);
+  clearTimeout(pollT); pollBusy = true; let ok = false; // no regular check in between: it would show the songs passed on the way
+  try {
+    ok = cur?.uri === u.uri && (await sp('me/player'))?.item?.uri === u.uri; // the skip never happened
+    if (!ok) {
+      await sp('me/player/previous', 'POST');
+      if (cur?.uri !== u.uri) {
+        const g = cur?.guess; pos = { ms: u.ms, at: Date.now(), playing: true, dur: u.dur }; setPP(true);
+        qItems = u.q; qFor = u.uri; qTok++;
+        newSong(u.s, { from: g ? g.from : cur, ids: [...(g ? g.ids : []), cur?.id], at: Date.now(), ended: false });
+      }
+      ok = await on(3);
+      if (!ok) { await sp('me/player/queue?uri=' + encodeURIComponent(u.uri), 'POST'); await sp('me/player/next', 'POST'); ok = await on(4); }
+      if (ok && u.ms > 4000) await seek(u.ms);
+    }
+  } finally { pollBusy = false; if (!ok && cur?.guess) cur.guess.at = 0; await poll(); }
+  return ok;
+}
 // Dislike only ever adds (it used to be a toggle, and a second tap while the old song was still on screen
 // after the skip took the song back out of Disliked). To take a song out of Disliked, use + Playlist.
 const disDone = new Map(); // uri -> when it was disliked; repeat taps within 15 s are ignored while the skip lands
@@ -5123,16 +5229,15 @@ $('dislike').onclick = async () => {
   setDis(true);
   if (Date.now() - (disDone.get(uri) || 0) < 15000) return;
   if (disBusy && Date.now() - disSince < 20000) { amsg('Still adding the last song to Disliked…'); return; }
-  disBusy = true; disSince = Date.now(); amsg('Adding to Disliked…'); crumple();
+  disBusy = true; disSince = Date.now(); amsg('Adding to Disliked…'); const u = disStart(); crumple();
   try {
     const p = (await playlists(1800000)).find(x => x.name === 'Disliked');
     if (!p) throw new Error('No playlist named Disliked found.');
-    const res = (await itemsOf(p)).includes(uri) ? 'sent' : await addTo(p, uri);
+    u.had = (await itemsOf(p)).includes(uri); const res = u.had ? 'sent' : await addTo(p, uri);
     disDone.set(uri, Date.now());
     amsg(res === 'saved' ? 'Kept “' + name + '” for Disliked. ' + SAVED_TXT() : 'Added “' + name + '” to Disliked.');
-    if (cur?.uri === uri) control('next');
-    disBusy = false;
-    await cleanOut(uri, name, undefined, res === 'saved');
+    u.skip = cur?.uri === uri ? control('next') : null;
+    disBusy = false; disOffer(u, res === 'saved');
     return;
   } catch (e) { crumpleEnd(); setDis(false); amsg('Couldn’t add “' + name + '” to Disliked: ' + e.message.replace(/\.$/, '') + '. Tap Dislike again.'); }
   disBusy = false;
@@ -5721,6 +5826,7 @@ function countPlay(s, same) {
   if (!s?.uri) return;
   const P = LS.get('plays', {}), e = P[s.uri] || { n: 0, first: Date.now(), last: 0 };
   if (same || Date.now() - e.last < 90000) return;
+  disU?.log.push([s.uri, P[s.uri] ? { ...e } : null]);
   e.n++; e.prev = e.last || 0; e.last = Date.now(); P[s.uri] = e;
   const ks = Object.keys(P); if (ks.length > 4000) { ks.sort((a, b) => P[a].last - P[b].last); for (const k of ks.slice(0, ks.length - 4000)) delete P[k]; }
   LS.set('plays', P);
