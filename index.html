@@ -1009,12 +1009,15 @@ body:has(#t3Edge[hidden]) #spot .spft{max-width:calc(100% - 54px)}
 /* Kaj (Dec 31): the cover was blown up and cropped behind the comments. While a song plays the whole cover now fits, uncropped, in the
    space between the top row (--artTop) and the bottom bar (--artB), resting on the bar. Its top (and its sides, when it is narrower
    than the window) melt into the still, blurred copy that fills the rest. */
-body.docked:not([data-v=lyrics]) #bgArt{height:100vh;height:100dvh;--cb:calc(100vh - var(--artB,320px));--cs:max(160px,min(100vw,calc(var(--cb) - var(--artTop,60px))));--sf:min(28px,calc((100vw - var(--cs)) / 2));
- background-size:var(--cs) var(--cs);background-position:center calc(100% - var(--artB,320px));transform-origin:50% 100%;
- --mv:linear-gradient(180deg,transparent calc(var(--cb) - var(--cs)),#000 calc(var(--cb) - var(--cs) + 32px));
- --mh:linear-gradient(90deg,transparent calc(50% - var(--cs) / 2),#000 calc(50% - var(--cs) / 2 + var(--sf)),#000 calc(50% + var(--cs) / 2 - var(--sf)),transparent calc(50% + var(--cs) / 2));
+/* Kaj (Dec 31, later): fill the gap above the cover by stretching the cover. It fills everything between the top and the bar: up to 8%
+   taller than wide (too little to notice), and past that it grows in proportion and loses a little at its sides. */
+body.docked{--cb:calc(100vh - var(--artB,320px));--ch:max(160px,calc(var(--cb) - var(--artTop,60px)));--cw:max(min(100vw,var(--ch)),calc(var(--ch) / 1.08))}
+body.docked:not([data-v=lyrics]) #bgArt{height:100vh;height:100dvh;--sf:max(0px,min(28px,calc((100vw - var(--cw)) / 2)));
+ background-size:var(--cw) var(--ch);background-position:center calc(100% - var(--artB,320px));transform-origin:50% 100%;
+ --mv:linear-gradient(180deg,transparent calc(var(--cb) - var(--ch)),#000 calc(var(--cb) - var(--ch) + 32px));
+ --mh:linear-gradient(90deg,transparent calc(50% - var(--cw) / 2),#000 calc(50% - var(--cw) / 2 + var(--sf)),#000 calc(50% + var(--cw) / 2 - var(--sf)),transparent calc(50% + var(--cw) / 2));
  -webkit-mask-image:var(--mv),var(--mh);mask-image:var(--mv),var(--mh);-webkit-mask-composite:source-in;mask-composite:intersect}
-@supports (height:100dvh){body.docked:not([data-v=lyrics]) #bgArt{--cb:calc(100dvh - var(--artB,320px))}}
+@supports (height:100dvh){body.docked{--cb:calc(100dvh - var(--artB,320px))}}
 body.docked:not([data-v=lyrics]) #bgFill{display:block;position:fixed;inset:0;z-index:-3;pointer-events:none;background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(40px);transform:scale(1.3)}
 /* Kaj (Dec 31): the Top / Newest and One by one / All bar above the comments is gone for more space; both switches (and Auto-scroll,
    for All) are in the ⋯ menu. #tabs stays in the page, never shown, because the code still marks it. */
@@ -1025,6 +1028,15 @@ body.docked:not([data-v=lyrics]) #bgFill{display:block;position:fixed;inset:0;z-
 .dock .dvrow .seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 6px;font-size:17px}
 body .dock .dvrow .cmode span{display:inline!important}
 .dock .dvrow #auto{flex:1 1 100%;min-height:42px;font-size:17px}
+/* Kaj (Dec 31): no bar at the top. The strip behind the clock (and any gap) used to show a blurred copy of the whole cover, so it took on some other
+   part's colour (blue lettering, say). It now shows the cover's own top edge, mirrored and blurred, so the cover seems to carry on. */
+body.docked:not([data-v=lyrics]) #bgFill{inset:-60px;transform:none;filter:blur(26px)}
+body.docked:not([data-v=lyrics]) #bgFill::before,body.docked:not([data-v=lyrics]) #bgFill>.morph::before{content:'';position:absolute;left:50%;top:calc(60px + var(--cb) - var(--ch) * 2 + 60px);width:calc(var(--cw) * 1.12);height:var(--ch);transform:translateX(-50%) scaleY(-1);background-image:inherit;background-size:100% 100%}
+body.docked:not([data-v=lyrics]) #bgGlow{display:none}
+:root[data-tod=night] body.docked:not([data-v=lyrics]) #bgFill.on{opacity:.83}
+:root[data-tod=evening] body.docked:not([data-v=lyrics]) #bgFill.on{opacity:.93}
+/* the shade behind the phone's clock fades out instead of ending in a line */
+body.docked::before{height:calc(env(safe-area-inset-top) + 30px);pointer-events:none;background:linear-gradient(180deg,color-mix(in oklab,var(--bg) 80%,transparent) 0,color-mix(in oklab,var(--bg) 62%,transparent) 55%,transparent)}
 </style>
 </head>
 <body>
@@ -2933,7 +2945,7 @@ function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden; $('d
 // the space the album cover fits into: from under the top row down to the bar. An open Up next list slides over the cover instead of moving it.
 function fitArt() {
   const B = document.body.style, d = $('dock').offsetHeight; if (!d) return;
-  B.setProperty('--artB', d - $('upnBody').offsetHeight + 'px');
+  B.setProperty('--artB', d - $('upnBody').offsetHeight - Math.max(0, $('dLyr').offsetHeight - 48) + 'px'); // a second lyric line covers the cover's foot, so the cover doesn't resize with every line
   B.setProperty('--artTop', satH() + 'px');
 }
 addEventListener('resize', fitArt);
