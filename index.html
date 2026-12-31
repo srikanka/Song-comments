@@ -1076,10 +1076,14 @@ body.docked::before{height:calc(env(safe-area-inset-top) + 30px);pointer-events:
 .dline.open .dmore svg{transform:rotate(180deg)}
 .dline:not(.open) .dpc{white-space:nowrap}
 .dline:not(.open) :is(.pmix,.pskip,.pcp,.pcs){display:none}
-.dline:not(.open) #dInW{flex-wrap:nowrap}
-.dline:not(.open) #dIn:has(b)>span,.dline:not(.open) #dIn b~b{display:none}
-.dline:not(.open) #dIn{flex-wrap:nowrap}.dline #dIn b{border-radius:16px}
-.dline:not(.open) #dIn[data-more]::after{content:'+' attr(data-more);flex:none;font-weight:700;color:rgb(255 255 255/.7)}
+/* Kaj (Dec 31): every playlist shows right away, no "+1". The names follow the play count and take another line only when they need it;
+   + and the arrow stay at the right of the first line. */
+.dline:not(.open){display:flex;flex-wrap:wrap;gap:6px 8px;position:relative;padding-right:82px;min-height:34px}
+.dline:not(.open) .dmore{position:absolute;right:0;top:0}
+.dline:not(.open) .chip.add{position:absolute;right:42px;top:0}
+.dline:not(.open) :is(#dInW,#dIn):not([hidden]){display:contents}
+.dline:not(.open) #dIn:has(b)>span{display:none}
+.dline #dIn b{border-radius:16px}
 .dline:not(.open) .chip.add{width:34px;height:34px;min-height:34px;padding:0;font-size:0}
 .dline:not(.open) .chip.add::before{content:'+';font-size:20px;line-height:1}
 .dline.open{row-gap:7px}
@@ -3947,7 +3951,7 @@ $('plAdd').onclick = async () => {
 $('addPl').onclick = () => { if (!need()) return; $('plSheet').hidden = false; renderPls(); };
 $('plClose').onclick = () => { plTok++; $('plSheet').hidden = true; refreshIn(); };
 // The pinned bar repeats the "In <playlists>" chips on a row of their own.
-new MutationObserver(() => { const a = $('inList'), d = $('dIn'); d.innerHTML = a.innerHTML; const n = d.querySelectorAll('b').length; if (n > 1) d.dataset.more = n - 1; else delete d.dataset.more; d.hidden = a.hidden || $('acts').hidden; }).observe($('inList'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(() => { const a = $('inList'), d = $('dIn'); d.innerHTML = a.innerHTML; d.hidden = a.hidden || $('acts').hidden; }).observe($('inList'), { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
 // Tapping the title or artist opens the playing song in the Spotify app (or on the web if the app doesn't open).
 function openSpotify() {
   if (!cur?.uri) return;
