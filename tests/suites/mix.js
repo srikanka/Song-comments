@@ -18,6 +18,9 @@ const { chromium, world, ok, kind: k, open: f } = require('./harness.js');
  await p.evaluate(()=>E("(idx[Object.keys(idx).find(i=>idx[i].uris.includes(cur.uri)&&(plMem.list.find(x=>x.id===i)||{}).name==='Disliked')].uris=[])")); d.played=[]; r=await read(); ok(k+' undone dislike, nothing waiting: quiet',!r.on&&!r.w,r.s);
  d={...good(),at:S()-15000}; r=await read(); ok(k+' job stopped',r.on,r.h+' | '+r.t);
  await p.evaluate(()=>E("LS.set('mxSt',{...LS.get('mxSt'),got:Date.now()-2*36e5})")); await p.evaluate(()=>E('svDraw()')); ok(k+' old copy: no card',await p.evaluate(()=>mxNote.hidden));
+ d={...good(),pc:{at:S()-9000,k:'',h:'',t:'Play counts checked at 3:17 AM: all 84 plays in the day before are counted.'}}; r=await read(); ok(k+' plays fine: quiet, in the details',!r.on&&!r.w&&/all 84 plays/.test(r.s)&&/Built/.test(r.s),r.s); await p.click('#svc');await p.waitForTimeout(400);await p.screenshot({path:k+'-pcok.png'});await p.evaluate(()=>E('svOpen(false)'));
+ d.pc={at:S()-9000,k:'list',h:'Some plays may be missing',t:'Spotify left 6 of 9 songs you played to the end out of its list. The apps heard those, so they count. Songs you played with both apps closed may be missing.'}; r=await read(); ok(k+' plays missing',r.on&&r.w&&/missing/.test(r.h),r.h); await p.waitForTimeout(4200);await p.screenshot({path:k+'-pc.png'});
+ d.pc={...d.pc,k:'',t:'fine'}; r=await read(); ok(k+' plays fixed says so',!r.on&&/Play counts are fine/.test(await p.evaluate(()=>document.getElementById('qToast').textContent)));
  code=401; r=await read(); ok(k+' token',r.on,r.h); code=404; await p.evaluate(()=>E("LS.set('mxSt',null)")); r=await read(); ok(k+' no file yet: quiet',!r.on&&!r.w,r.s);
  ok(k+' no errors',!p.errs.length,p.errs.join());await p.context().close();}
 await b.close()})()
