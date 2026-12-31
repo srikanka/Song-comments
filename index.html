@@ -1339,13 +1339,16 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
   <p id="lfMsg"></p>
   </div>
   <div class="card">
-    <h3>Play counts on every device</h3>
+    <h3>Play counts and memory on every device</h3>
     <p>With this, the play count shows every play of the song on Spotify (Mac, phone or anywhere else), from the Genres Mix play log on GitHub, which logs plays every hour and keeps them forever, plus your Apple Music plays from before you moved. The Mac and phone apps then show the same number.</p>
-    <p>Paste a GitHub token that can only read the spotify-genres-mix repository: on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Fine-grained tokens</a> pick <b>Only select repositories › spotify-genres-mix</b>, Expiration <b>No expiration</b>, and Repository permissions › <b>Contents: Read-only</b>. Use the same token on both apps. It stays on this device.</p>
+    <p>The same token also keeps one memory for both apps: Your week, skips, songs you chose to keep and wrong videos. It is saved in that private repository. Already have a token? Open it on <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">github.com › Fine-grained tokens</a>, choose Edit, and set Contents to <b>Read and write</b>; there's nothing to paste again.</p>
+    <p>For a new token: on <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com › Fine-grained tokens</a> pick <b>Only select repositories › spotify-genres-mix</b>, Expiration <b>No expiration</b>, and Repository permissions › <b>Contents: Read and write</b>. Use the same token on both apps. It stays on this device.</p>
     <label for="ghTok" class="vh">GitHub token</label>
     <input id="ghTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
     <div class="row"><button class="primary" id="saveGh">Save token</button></div>
     <p id="ghMsg"></p>
+    <p id="syMsg"></p>
+    <div class="row"><button id="syNow" hidden>Sync now</button></div>
   </div>
   <div class="card">
   <h3>Lyrics translation</h3>
@@ -1441,7 +1444,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
 {
 const $ = id => document.getElementById(id);
 // Kept in memory after the first read (Kaj, Dec 31): these are big, and one song change used to read and unpack them 14 times.
-const LS_MEM = new Set(['lstat', 'plays', 'facts', 'arRel']), lsMem = {};
+const LS_MEM = new Set(['lstat', 'plays', 'facts', 'arRel', 'lfor', 'syWv']), lsMem = {};
 const LS = {
   get(k, d) { if (lsMem[k]) return lsMem[k]; if (LS_MEM.has(k)) { const v = LS.read(k); return v == null ? d : (lsMem[k] = v); } return LS.read(k, d); },
   read(k, d = null) { try { const v = localStorage.getItem('sc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -3997,7 +4000,7 @@ $('caYt').onclick = () => window.open($('ytLink').href, '_blank', 'noopener');
    Spotify plays every song. The video follows Spotify's position; a song without one shows its cover and lyrics. */
 const MVRE = /official (music )?video|music video|\bm\/?v\b|full video|video song|official film|performance video/i;
 const fitsLen = (x, sec) => !x.d || !sec || (x.d >= sec * 0.6 && x.d <= sec * 2 + 120); // not a short clip, not hours of it
-const isMV = (x, s) => !x.st && !x.no && titleOK(x, s.name) && !/ - topic$/i.test(x.ch) && !/lyric|\baudio\b|visuali[sz]er/i.test(x.t) && !(BAD.test(x.t) && !BAD.test(s.name)) && !(VER.test(x.t) && !VER.test(s.name)) && (MVRE.test(x.t) || byArtist(x, s.artist));
+const isMV = (x, s) => !x.st && !syNo(x, s.name, s.artist) && titleOK(x, s.name) && !/ - topic$/i.test(x.ch) && !/lyric|\baudio\b|visuali[sz]er/i.test(x.t) && !(BAD.test(x.t) && !BAD.test(s.name)) && !(VER.test(x.t) && !VER.test(s.name)) && (MVRE.test(x.t) || byArtist(x, s.artist));
 const tv = { p: null, ready: false, w: null, z: null, nx: null, sid: null, v: null, bad: false, tok: 0, t: null, hideT: null, hist: [], seekAt: 0, gap: 0, lead: 0.6, land: false };
 /* Parts of a music video that aren't the song (talking, intros), as marked by SponsorBlock's users (sponsor.ajay.app, free, CC BY-NC-SA), so
    the picture follows the song through them. Only the first 4 characters of the video id's fingerprint are sent. Kept 60 days, 14 if none. */
@@ -4045,7 +4048,7 @@ function mvEvery(s) {
 }
 function tvPick(c, s, sec) {
   const a = [...(c.cands || []), ...(c.mvs || [])].filter(x => isMV(x, s) && fitsLen(x, sec));
-  const known = c.mv && !a.some(x => x.id === c.mv) && ![...(c.cands || []), ...(c.mvs || [])].some(x => x.id === c.mv) && !(c.noV || []).includes(c.mv) ? c.mv : null;
+  const known = c.mv && !a.some(x => x.id === c.mv) && ![...(c.cands || []), ...(c.mvs || [])].some(x => x.id === c.mv) && !(c.noV || []).includes(c.mv) && !syNo({ id: c.mv }, s.name, s.artist) ? c.mv : null;
   return (a.find(x => x.id === c.pick) || a.find(x => MVRE.test(x.t)) || a[0])?.id || known;
 }
 async function tvFind(s) {
@@ -4185,9 +4188,9 @@ function tvWrEnd() { clearTimeout(tvWr?.t); tvWr = null; $('tvWrong').textConten
 $('tvWrong').onclick = () => {
   const c = cur && cacheOf(cur); if (!c) return;
   const all = id => [...(c.cands || []), ...(c.mvs || [])].filter(x => x.id === id);
-  if (tvWr && tvWr.sid === cur.id) { const id = tvWr.id; for (const x of all(id)) delete x.no; c.noV = (c.noV || []).filter(x => x !== id); saveCache(); tvWrEnd(); tv.nx = { uri: cur.uri, v: id }; tvLoad(id); return; }
+  if (tvWr && tvWr.sid === cur.id) { const id = tvWr.id; syMark(id, cur, 0); for (const x of all(id)) delete x.no; c.noV = (c.noV || []).filter(x => x !== id); saveCache(); tvWrEnd(); tv.nx = { uri: cur.uri, v: id }; tvLoad(id); return; }
   if (!tv.v) return;
-  tvWrEnd(); const id = tv.v; for (const x of all(id)) x.no = 1; c.noV = [...(c.noV || []), id].slice(-20); if (c.manual && c.pick === id) c.manual = false; saveCache();
+  tvWrEnd(); const id = tv.v; syMark(id, cur, 1); for (const x of all(id)) x.no = 1; c.noV = [...(c.noV || []), id].slice(-20); if (c.manual && c.pick === id) c.manual = false; saveCache();
   tvWr = { id, sid: cur.id, t: setTimeout(tvWrEnd, 12000) }; $('tvWrong').textContent = 'Undo wrong video';
   tvSong(true);
 };
@@ -5201,7 +5204,7 @@ $('disUn').onclick = async () => {
   const back = await disBack(u).catch(() => false), bad = await off;
   if (back && cur?.uri === u.uri) { // as if it never happened: not a skip, not an extra play, for this song and the one that came on
     const P = LS.get('plays', {}); for (const [k, was] of u.log.reverse()) { if (was) P[k] = was; else delete P[k]; } LS.set('plays', P);
-    stStore(stLog().filter(x => x.t < u.t0 - 3000)); if (stNow?.u === u.uri) stNow.t = u.t0;
+    stStore(stOwn().filter(x => x.t < u.t0 - 3000)); if (stNow?.u === u.uri) stNow.t = u.t0;
     setDis(u.had || !!bad); pcShow(cur);
   }
   if (disU === u) disU = null;
@@ -5269,8 +5272,9 @@ $('dislike').onclick = async () => {
 const ST_KEEP = 35 * 864e5, ST_DAY = 864e5;
 const canRecent = () => /user-read-recently-played/.test(auth?.sc || '');
 const stLive = () => !document.hidden, stOnline = () => !document.hidden;
-const stLog = () => LS.get('lstat', []).slice(); // a copy: some callers add to it
-function stStore(L) { const cut = Date.now() - ST_KEEP; LS.set('lstat', L.filter(x => x.t >= cut).sort((a, b) => a.t - b.t).slice(-5000)); }
+const stOwn = () => LS.get('lstat', []).slice(); // this device's own log (a copy: some callers add to it)
+const stLog = () => syLog().slice(); // every device's plays together (only for reading; changes go through stOwn)
+function stStore(L) { const cut = Date.now() - ST_KEEP; LS.set('lstat', L.filter(x => x.t >= cut).sort((a, b) => a.t - b.t).slice(-5000)); syLogMem = null; }
 let stNow, stSaveAt = 0; // the play in progress (restored from LS lstNow when the first song shows up)
 const stPosNow = () => Math.max(0, pos.ms + (pos.playing ? Date.now() - pos.at : 0));
 function stDisliked(u) {
@@ -5295,7 +5299,7 @@ function stFinish(e, now) {
   const s = e.s || {}, an = (s.anames?.length ? s.anames : e.an) || [], ids = (s.aids?.length ? s.aids : e.ids) || [];
   const x = stDisliked(e.u) ? 1 : 0;
   const sk = gap || x ? null : (e.d && h < e.d * 0.5 && e.d - h > 30000 ? 1 : 0);
-  const L = stLog(); L.push({ u: e.u, id: e.id, n: s.name || e.n, a: s.artist || e.a, an, ids, d: e.d, t: e.t, h, sk, x }); stStore(L);
+  const L = stOwn(); L.push({ u: e.u, id: e.id, n: s.name || e.n, a: s.artist || e.a, an, ids, d: e.d, t: e.t, h, sk, x }); stStore(L);
 }
 // Called as each new song shows up (before anything else about it loads).
 function stSong(s) {
@@ -5320,7 +5324,7 @@ async function stFill(force) {
   if (Date.now() - (+LS.get('stFillAt', 0) || 0) < (force ? 10 : 30) * 60000) return false;
   LS.set('stFillAt', Date.now());
   let j; try { j = await sp('me/player/recently-played?limit=50'); } catch { return false; }
-  const L = stLog(), add = [];
+  const L = stOwn(), add = [];
   for (const it of j?.items || []) {
     const tr = it.track, at = Date.parse(it.played_at || ''); if (!tr?.uri || !at || at < Date.now() - ST_KEEP) continue;
     const d = tr.duration_ms || 0, near = x => x.u === tr.uri && x.t >= at - d - 180000 && x.t <= at + 180000;
@@ -5335,7 +5339,8 @@ setInterval(() => { stFill().catch(() => {}); }, 5 * 60000);
 setTimeout(() => { stFill().catch(() => {}); }, 20000);
 const stGKey = g => g.toLowerCase().replace(/[-_\s]+/g, ' ').trim();
 const stGName = g => g.replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\bR&b\b/, 'R&B').replace(/\bEdm\b/, 'EDM');
-function stGenres(x) {
+const stGenres = x => x.g?.length ? x.g : stGenOwn(x);
+function stGenOwn(x) { // from this device's own lookups
   let g = [];
   for (const id of x.ids || []) for (const v of gens[id]?.g || []) if (!g.includes(v)) g.push(v);
   if (!g.length) for (const n of x.an?.length ? x.an : [x.a]) { if (n && gens2['mb:' + n.toLowerCase()]?.g?.length) { g = gens2['mb:' + n.toLowerCase()].g; break; } }
@@ -5417,11 +5422,11 @@ function stRender() {
     const bx = el('div', 'skb'), dis = el('button', 'rdis', 'Dislike'), keep = el('button', 'rkeep', 'Keep');
     dis.title = 'Add to Disliked and take it out of your other playlists'; keep.title = 'Stop suggesting this one (it comes back if you skip it twice more)';
     dis.onclick = () => stDislike(p, dis, keep);
-    keep.onclick = () => { const k = LS.get('stKeep', {}); k[p.u] = Date.now(); LS.set('stKeep', k); li.remove(); if (!S.children.length) $('stSkE').hidden = false; };
+    keep.onclick = () => { const k = LS.get('stKeep', {}); k[p.u] = Date.now(); LS.set('stKeep', k); sySoon(3000); li.remove(); if (!S.children.length) $('stSkE').hidden = false; };
     bx.append(dis, keep); li.append(d, bx); S.append(li);
   }
   $('stSkE').hidden = !!r.skipped.length;
-  $('stFoot').textContent = 'Counted on this phone from songs played while the app was open' + (canRecent() ? ', plus Spotify’s list of recently played songs.' : '. To also count songs played while it was closed, press Connect again in Settings once.') + ' Since ' + new Date(r.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + '. None of this uses up Spotify’s limits.';
+  $('stFoot').textContent = 'Counted on ' + (cfg.ghTok && syNames() ? 'this phone and ' + syNames() : 'this phone') + ' from songs played while the app was open' + (canRecent() ? ', plus Spotify’s list of recently played songs.' : '. To also count songs played while it was closed, press Connect again in Settings once.') + ' Since ' + new Date(r.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + '. None of this uses up Spotify’s limits.';
   return r;
 }
 async function stDislike(p, dis, keep) {
@@ -5441,6 +5446,7 @@ async function openStats() {
   const my = ++stTok;
   $('stMsg').textContent = ''; $('stSheet').hidden = false; LS.set('stSeen', Date.now());
   const r = stRender();
+  sySync().catch(() => {}); // newest plays from the other device; the page redraws itself if there are any
   if (await stFill(true).catch(() => false) && my === stTok && !$('stSheet').hidden) stRender();
   // genres for top artists the app has never looked up (MusicBrainz, about 2 s each, free)
   const todo = r.artists.filter(a => ![...a.ids].some(id => gens[id]?.g?.length) && !gens2['mb:' + a.name.toLowerCase()]).slice(0, 8);
@@ -5754,7 +5760,7 @@ $('reload').onclick = () => { if ($('app').hidden) return; LS.set('noVid', {}); 
 $('vidSel').onchange = e => {
   const id = e.target.value, k = cur && norm(cur.name) + '|' + norm(cur.artist);
   if (k && cache[k]) {
-    { const x = cache[k].cands.find(v => v.id === id); if (x) delete x.no; }
+    { const x = cache[k].cands.find(v => v.id === id); if (x) { if (syNo(x, cur.name, cur.artist)) syMark(id, cur, 0); delete x.no; } if (cache[k].noV) cache[k].noV = cache[k].noV.filter(y => y !== id); }
     cache[k].pick = id; cache[k].manual = true; saveCache();
   }
   $('ytLink').href = 'https://www.youtube.com/watch?v=' + id;
@@ -5907,7 +5913,7 @@ async function psFetch(force) {
   let r; try { r = await psGet(cfg.ghTok, psData() && !old ? LS.get('psTag', '') : ''); } catch (e) { LS.set('psErr', 'Couldn’t reach GitHub: ' + e.message); return false; }
   if (r.status === 304) { LS.set('psErr', ''); return false; }
   if (r.status === 401) { LS.set('psErr', 'GitHub didn’t accept the token (it may have expired or been deleted).'); return false; }
-  if (r.status === 403 || r.status === 404) { LS.set('psErr', 'The token can’t read the spotify-genres-mix repository. Give it Contents: Read-only on that repository.'); return false; }
+  if (r.status === 403 || r.status === 404) { LS.set('psErr', 'The token can’t read the spotify-genres-mix repository. Give it Contents: Read and write on that repository.'); return false; }
   if (r.status !== 200) { LS.set('psErr', 'GitHub answered ' + r.status + '.'); return false; }
   let j; try { j = JSON.parse(r.text); } catch {}
   if (!j?.t) { LS.set('psErr', 'The play log summary looks broken.'); return false; }
@@ -6080,14 +6086,16 @@ function psStatus() {
   if (!d?.t) return ['Saved. Reading the log…', ''];
   return ['Working. ' + Object.keys(d.t).length.toLocaleString() + ' songs in the log, newest play ' + pcAgo(d.through * 1000, 1) + '.', 'ok'];
 }
-function psShowStatus() { const [t, c] = psStatus(); $('ghMsg').textContent = t; $('ghMsg').className = c; }
+function psShowStatus() { const [t, c] = psStatus(); $('ghMsg').textContent = t; $('ghMsg').className = c; syShow(); }
 $('saveGh').onclick = async () => {
   const v = $('ghTok').value.trim();
   if (v && !/^(github_pat_|ghp_)[\w]{20,}$/.test(v)) { $('ghMsg').textContent = 'That doesn’t look like a GitHub token (it starts with github_pat_).'; $('ghMsg').className = 'err'; return; }
   cfg.ghTok = v; await saveCfg(); LS.set('psErr', ''); LS.set('psTag', '');
-  if (!v) { psMem = null; LS.set('psLog', null); psShowStatus(); if (cur) pcShow(cur); return; }
+  if (!v) { syLogMem = null; psMem = null; LS.set('psLog', null); psShowStatus(); if (cur) pcShow(cur); return; }
   $('ghMsg').textContent = 'Checking…'; $('ghMsg').className = '';
+  syLogMem = null; LS.set('syTag', '');
   await psFetch(true).catch(() => {}); psShowStatus(); if (cur) pcShow(cur);
+  await sySync({ force: true }).catch(() => {}); syShow();
 };
 async function psGet(tok, tag, url = PS_URL) {
   const h = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' };
@@ -6095,6 +6103,183 @@ async function psGet(tok, tag, url = PS_URL) {
   const r = await fetch(url, { headers: h, cache: 'no-store' });
   return { status: r.status, text: r.status === 200 ? await r.text() : '', etag: r.headers.get('etag') || '' };
 }
+/* ---------- One memory for both apps (Kaj, Dec 31): Your week, skips, Keep and wrong videos match on the phone and the Mac ----------
+   Each device writes only its own files on a branch of the private Genres Mix repo (SY_REF; it holds nothing else, so the mix's own
+   files are never touched): <device>.<day>.json with that day's plays and skips, and <device>.marks.json with wrong videos and Keep.
+   Every device reads the others' files and puts the logs together at reading time, by the same rules, so they show the same thing.
+   Nothing is ever overwritten by another device; for a wrong video or Keep the latest choice wins. Uses the GitHub token from
+   Settings, which needs Contents: Read and write to save (reading works without). Checks every 5 minutes ("unchanged" costs nothing)
+   and only saves when something is new. No Spotify or YouTube requests. */
+const SY_KIND = 'phone', syReady = () => true;
+async function syReq(m, url, body) {
+  const r = await fetch(url, { method: m, cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.ghTok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  return { status: r.status, text: await r.text() };
+}
+const SY_API = 'https://api.github.com/repos/srikanka/spotify-genres-mix/git/', SY_REF = 'app-sync', SY_EVERY = 5 * 60000;
+const syDev = () => { let d = LS.get('syDev', ''); if (!d) { d = SY_KIND + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); LS.set('syDev', d); } return d; };
+const syDay = t => new Date(t).toISOString().slice(0, 10);
+const syHash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length; };
+// a play as a short row [uri, title, artists, artist ids, length ms, start ms, heard ms, skipped 1/0/null, disliked, from Spotify's list, genres, c], and back
+const syEnc = x => [x.u, x.n || '', x.an?.length ? x.an : [x.a || ''], x.ids || [], Math.round(x.d || 0), Math.round(x.t), Math.round(x.h || 0), x.sk ?? null, x.x ? 1 : 0, x.r ? 1 : 0, stGenOwn(x), x.c ?? null]; // c: 30 seconds really heard. The genres go along, since each device looks them up by itself
+const syDec = r => ({ u: r[0], id: r[0].split(':').pop(), n: r[1], a: r[2].join(', '), an: r[2], ids: r[3], d: r[4], t: r[5], h: r[6], sk: r[7], x: r[8], g: Array.isArray(r[10]) ? r[10].filter(v => typeof v === 'string') : [], ...(r[9] ? { r: 1 } : {}), ...(r[11] === 0 || r[11] === 1 ? { c: r[11] } : {}) });
+const syRowOK = r => Array.isArray(r) && typeof r[0] === 'string' && Array.isArray(r[2]) && Array.isArray(r[3]) && Number.isFinite(r[5]) && Number.isFinite(r[6]) && (r[7] === null || r[7] === 0 || r[7] === 1);
+/* The same play seen by two devices counts once. Two that watched it: they started within most of a song's length of each other. One
+   that only got it from Spotify's recently played list (r): that time can be off by a pause or the song's length, as in stFill. */
+function sySame(p, q) {
+  const d = Math.max(p.d, q.d) || 200000;
+  if (p.r && q.r) return Math.abs(p.t - q.t) < 60000;
+  if (p.r || q.r) { const [w, f] = p.r ? [q, p] : [p, q]; return w.t >= f.t - 180000 && w.t <= f.t + d + 180000; }
+  return Math.abs(p.t - q.t) < Math.max(60000, d * 0.8);
+}
+// of two sightings, the one that knows more: whether it was skipped, then watched rather than listed, then the longest listen
+function syBest(p, q) {
+  const v = x => (x.sk != null ? 2 : 0) + (x.r ? 0 : 1), b = v(q) > v(p) || (v(q) === v(p) && q.h > p.h) ? q : p, g = p.g?.length ? p.g : q.g, c = p.c == null && q.c == null ? {} : { c: Math.max(p.c || 0, q.c || 0) };
+  return p.x || q.x ? { ...b, g, ...c, x: 1, sk: null } : { ...b, g, ...c };
+}
+function syMerge(byDev) { // {device: [plays]}, in device order so every device gets the same answer
+  const out = new Map();
+  for (const dev of Object.keys(byDev).sort()) {
+    const mine = new Map();
+    for (const x of byDev[dev]) (mine.get(x.u) || mine.set(x.u, []).get(x.u)).push(x);
+    for (const [u, L] of mine) {
+      const had = out.get(u) || [], pairs = [];
+      had.forEach((p, i) => L.forEach((q, j) => { if (sySame(p, q)) pairs.push([Math.abs(p.t - q.t), i, j]); }));
+      pairs.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+      const ui = new Set(), uj = new Set(); // nearest first, each play used once, so a song on repeat keeps all its plays
+      for (const [, i, j] of pairs) if (!ui.has(i) && !uj.has(j)) { ui.add(i); uj.add(j); had[i] = syBest(had[i], L[j]); }
+      L.forEach((q, j) => { if (!uj.has(j)) had.push(q); });
+      out.set(u, had);
+    }
+  }
+  return [...out.values()].flat().sort((a, b) => a.t - b.t || (a.u < b.u ? -1 : 1));
+}
+let syLogMem = null;
+function syLog() { // every device's plays together; just this device's own while there's no other
+  if (syLogMem) return syLogMem;
+  const F = LS.get('lfor', null), own = stOwn();
+  if (!cfg.ghTok || !F || !Object.keys(F).length) return own;
+  const cut = Date.now() - ST_KEEP, by = { [syDev()]: own.map(x => syDec(syEnc(x))) };
+  for (const [f, o] of Object.entries(F)) { const L = by[f.split('.')[0]] ||= []; for (const r of o.p) if (r[5] >= cut) L.push(syDec(r)); }
+  return syLogMem = syMerge(by);
+}
+/* Wrong videos: LS syWv {video: {song: [1 wrong / 0 taken back, when]}}. Songs match by title and artist, also when one device only knew the first artist. */
+const sySong = (n, a) => norm(n) + '|' + norm(a);
+const sySongIs = (p, q) => p === q || (p.split('|')[0] === q.split('|')[0] && !p.endsWith('|') && !q.endsWith('|') && (p.startsWith(q + ' ') || q.startsWith(p + ' ')));
+function syNo(x, name, artist) { // is this video marked wrong for this song, on any device
+  const m = LS.get('syWv', {})[x.id]; if (!m) return !!x.no;
+  const k = sySong(name, artist); let b = null;
+  for (const [s, v] of Object.entries(m)) if (sySongIs(s, k) && (!b || v[1] > b[1])) b = v;
+  return b ? !!b[0] : !!x.no;
+}
+function syMark(id, s, no) {
+  const W = LS.get('syWv', {}), m = W[id] ||= {}, k = sySong(s.name, s.artist), now = Date.now();
+  for (const q of Object.keys(m)) if (sySongIs(q, k)) m[q] = [no ? 1 : 0, now];
+  m[k] = [no ? 1 : 0, now]; LS.set('syWv', W); sySoon(15000); // after the 12 seconds in which it can be undone
+}
+function syTake(j) { // another device's marks; true if they changed anything here
+  let ch = false; const W = LS.get('syWv', {}), K = { ...LS.get('stKeep', {}) }, max = Date.now() + 3600000;
+  for (const [id, m] of Object.entries(j.w || {})) for (const [s, v] of Object.entries(m || {})) {
+    if (!/^[\w-]{11}$/.test(id) || !Array.isArray(v) || !(v[1] > ((W[id] || {})[s]?.[1] || 0)) || v[1] > max) continue;
+    (W[id] ||= {})[s] = [v[0] ? 1 : 0, v[1]]; ch = true;
+    for (const [k, c] of Object.entries(cache)) if (sySongIs(k, s) && c) {
+      for (const x of [...(c.cands || []), ...(c.mvs || [])]) if (x.id === id) { if (v[0]) x.no = 1; else delete x.no; }
+      if (v[0] && c.manual && c.pick === id) c.manual = false;
+      if (c.noV) c.noV = c.noV.filter(y => y !== id);
+      if (v[0]) c.noV = [...(c.noV || []), id].slice(-20);
+    }
+  }
+  for (const [u, t] of Object.entries(j.k || {})) if (t > (K[u] || 0) && t <= max) { K[u] = t; ch = true; }
+  if (ch) { LS.set('syWv', W); LS.set('stKeep', K); saveCache(); }
+  return ch;
+}
+function sySeed() { // videos marked wrong before the apps shared this
+  if (LS.get('sySeed', 0)) return;
+  const W = LS.get('syWv', {});
+  for (const [k, c] of Object.entries(cache)) for (const id of new Set([...(c?.noV || []), ...[...(c?.cands || []), ...(c?.mvs || [])].filter(x => x.no).map(x => x.id)])) { const m = W[id] ||= {}; m[k] ||= [1, 1]; }
+  LS.set('syWv', W); LS.set('sySeed', 1);
+}
+function syFiles() { // what this device should have saved: {file: text}
+  const dev = syDev(), from = syDay(Date.now() - ST_KEEP + 864e5), days = {}, out = {};
+  for (const x of stOwn()) { if (!Number.isFinite(x.t)) continue; const d = syDay(x.t); if (d >= from) (days[d] ||= []).push(syEnc(x)); }
+  for (const f of Object.keys(LS.get('syUp', {}))) { const d = f.split('.')[1]; if (f.startsWith(dev + '.') && d !== 'marks' && d >= from) days[d] ||= []; } // its plays were taken back (Undo dislike)
+  for (const [d, p] of Object.entries(days)) out[dev + '.' + d + '.json'] = JSON.stringify({ v: 1, p });
+  const w = LS.get('syWv', {}), k = LS.get('stKeep', {});
+  if (Object.keys(w).length || Object.keys(k).length) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k });
+  return out;
+}
+async function syPull() {
+  const F0 = LS.get('lfor', null), r = await psGet(cfg.ghTok, F0 ? LS.get('syTag', '') : '', SY_API + 'trees/' + SY_REF);
+  if (r.status === 304) return LS.get('syTree', {});
+  if (r.status === 404 || r.status === 409) return null; // nothing saved by any device yet
+  if (r.status !== 200) throw Object.assign(new Error('GitHub answered ' + r.status), { status: r.status });
+  const tree = {}; for (const x of JSON.parse(r.text).tree || []) if (x.type === 'blob') tree[x.path] = x.sha;
+  const dev = syDev(), from = syDay(Date.now() - ST_KEEP), F = {}, M = { ...LS.get('syMk', {}) }; let ch = false;
+  for (const [f, sha] of Object.entries(tree)) {
+    const m = /^([a-z]+-[a-z0-9]+)\.(marks|\d{4}-\d\d-\d\d)\.json$/.exec(f);
+    if (!m || m[1] === dev || (m[2] !== 'marks' && m[2] < from)) continue;
+    if (m[2] === 'marks' ? M[f] === sha : F0?.[f]?.s === sha) { if (m[2] !== 'marks') F[f] = F0[f]; continue; }
+    const b = await psGet(cfg.ghTok, '', SY_API + 'blobs/' + sha); if (b.status !== 200) throw Object.assign(new Error('GitHub answered ' + b.status), { status: b.status });
+    let j = null; try { j = JSON.parse(b.text); } catch {}
+    if (m[2] === 'marks') { if (j && syTake(j)) ch = true; M[f] = sha; } else { F[f] = { s: sha, p: (j?.p || []).filter(syRowOK) }; ch = true; }
+  }
+  if (Object.keys(F0 || {}).length !== Object.keys(F).length) ch = true;
+  LS.set('lfor', F); LS.set('syMk', M); LS.set('syTree', tree); LS.set('syTag', r.etag || '');
+  if (ch) { syLogMem = null; if (cur) pcShow(cur); if (!$('stSheet').hidden) stRender(); }
+  return tree;
+}
+async function syPush(tree) {
+  const files = syFiles(), up = LS.get('syUp', {}), send = Object.entries(files).filter(([f, t]) => up[f] !== syHash(t) || (tree !== undefined && !tree?.[f]));
+  if (!send.length) return false;
+  const call = async (m, p, body) => {
+    const r = await syReq(m, SY_API + p, body); if (r.status >= 200 && r.status < 300) return JSON.parse(r.text);
+    throw Object.assign(new Error('GitHub answered ' + r.status), { status: r.status, push: true });
+  };
+  const old = syDay(Date.now() - ST_KEEP - 5 * 864e5);
+  const items = send.map(([path, content]) => ({ path, mode: '100644', type: 'blob', content }));
+  for (const f of Object.keys(tree || {})) { const d = f.split('.')[1]; if (/^\d{4}-/.test(d) && d < old) items.push({ path: f, mode: '100644', type: 'blob', sha: null }); } // over five weeks old
+  for (let i = 0; ; i++) {
+    const h = await syReq('GET', SY_API + 'ref/heads/' + SY_REF), head = h.status === 200 ? JSON.parse(h.text).object.sha : '';
+    if (!head && h.status !== 404) throw Object.assign(new Error('GitHub answered ' + h.status), { status: h.status });
+    const base = head ? (await call('GET', 'commits/' + head)).tree.sha : '';
+    const t = await call('POST', 'trees', { ...(base ? { base_tree: base } : {}), tree: base ? items : items.filter(x => x.content) });
+    const c = await call('POST', 'commits', { message: 'App memory: ' + syDev(), tree: t.sha, parents: head ? [head] : [] });
+    try { if (head) await call('PATCH', 'refs/heads/' + SY_REF, { sha: c.sha }); else await call('POST', 'refs', { ref: 'refs/heads/' + SY_REF, sha: c.sha }); break; }
+    catch (e) { if (i >= 2 || (e.status !== 422 && e.status !== 409)) throw e; await sleep(500 + Math.random() * 1500); } // the other device saved at the same moment: again on top of it
+  }
+  const U = {}; for (const [f, t] of Object.entries(files)) U[f] = syHash(t);
+  LS.set('syUp', U); return true;
+}
+let syBusy = null, syTm = 0, syAt = 0;
+function sySync(o = {}) {
+  if (!cfg.ghTok || !syReady()) return Promise.resolve(false);
+  if (syBusy) return o.force ? syBusy.then(() => sySync({ ...o, force: false })) : syBusy;
+  return syBusy = (async () => {
+    syAt = Date.now(); let err = '';
+    try {
+      sySeed();
+      const tree = await syPull();
+      if (o.force || Date.now() - (LS.get('syDeny', 0) || 0) > 30 * 60000) { await syPush(tree); LS.set('syDeny', 0); LS.set('syOkAt', Date.now()); }
+      else err = LS.get('syErr', '');
+    } catch (e) {
+      if (e.push && (e.status === 403 || e.status === 404)) { LS.set('syDeny', Date.now()); err = 'This device can’t save yet: the token needs Contents: Read and write.'; }
+      else err = e.status === 401 ? 'GitHub didn’t accept the token (it may have expired or been deleted).' : e.status ? e.message + '. It tries again by itself.' : 'Couldn’t reach GitHub. It tries again by itself.';
+    }
+    LS.set('syErr', err); if (!$('settings').hidden) syShow(); return !err;
+  })().finally(() => { syBusy = null; });
+}
+function sySoon(ms) { clearTimeout(syTm); syTm = setTimeout(() => sySync({ force: false }).catch(() => {}), ms); }
+const syOthers = () => [...new Set([...Object.keys(LS.get('lfor', null) || {}), ...Object.keys(LS.get('syMk', {}))].map(f => f.split('.')[0]))];
+function syNames() { const n = {}; for (const d of syOthers()) { const k = d.split('-')[0]; n[k] = (n[k] || 0) + 1; } return Object.entries(n).map(([k, c]) => c > 1 ? c + (k === 'mac' ? ' Macs' : ' phones') : k === 'mac' ? 'your Mac' : 'your phone').join(' and '); }
+function syShow() {
+  const m = $('syMsg'), err = LS.get('syErr', ''), at = LS.get('syOkAt', 0), who = syNames();
+  $('syNow').hidden = !cfg.ghTok; m.className = !cfg.ghTok ? '' : err ? 'err' : at ? 'ok' : '';
+  m.textContent = !cfg.ghTok ? 'Not set up. Your week, skips and wrong videos stay on this device.' : err ? err : at ? 'Shared memory works' + (who ? ', together with ' + who : '. No other device has saved anything yet') + '. Last checked at ' + new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : 'Shared memory hasn’t been checked yet.';
+}
+$('syNow').onclick = async () => { $('syMsg').textContent = 'Checking…'; $('syMsg').className = ''; await sySync({ force: true }).catch(() => {}); syShow(); };
+setInterval(() => { if (Date.now() - syAt >= SY_EVERY - 5000) sySync().catch(() => {}); }, 60000);
+setTimeout(() => { sySync().catch(() => {}); }, 8000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (cfg.ghTok && syUnsaved()) sySync({ leaving: true }).catch(() => {}); } else if (Date.now() - syAt > 60000) sySoon(1500); });
+const syUnsaved = () => { const up = LS.get('syUp', {}); return Object.entries(syFiles()).some(([f, t]) => up[f] !== syHash(t)); };
 function dateFacts(s, a) {
   const rel = a?.cred?.first && (!s.released || a.cred.first < s.released) ? a.cred.first : s.released, m = /^(\d{4})(?:-(\d\d)-(\d\d))?/.exec(rel || '');
   if (!m) return [];
