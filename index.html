@@ -633,6 +633,9 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 .dpc .ptop.phot.lit::before{inset:-11px -11px -8px}
 @keyframes pillIn{from{filter:brightness(1.7)}to{filter:none}}
 @keyframes pillFlare{0%{opacity:0;transform:scale(.8,.4)}14%{opacity:1;transform:scale(1.06,1.25)}28%{opacity:.7;transform:scale(1,.95)}42%{opacity:.95;transform:scale(1.04,1.15)}100%{opacity:0;transform:scale(1,.7)}}
+/* Kaj (Dec 31): Hit and Massive Hit burn longer, about 6 s, then the still glow (it still ends, no loop) */
+.dpc .ptop.phit.lit::before,.dpc .ptop.pmega.lit::before{animation:pillBurn 6s ease-in-out 1}
+@keyframes pillBurn{0%{opacity:0;transform:scale(.8,.4)}5%{opacity:1;transform:scale(1.06,1.25)}12%{opacity:.7;transform:scale(1,.95)}20%{opacity:1;transform:scale(1.05,1.2)}29%{opacity:.65;transform:scale(1,.92)}38%{opacity:.95;transform:scale(1.04,1.16)}48%{opacity:.6;transform:scale(1,.92)}58%{opacity:.85;transform:scale(1.03,1.1)}70%{opacity:.5;transform:scale(1,.9)}80%{opacity:.6;transform:scale(1.02,1)}100%{opacity:0;transform:scale(1,.7)}}
 @media (prefers-reduced-motion:reduce){.dpc .ptop.lit,.dpc .ptop.lit::before{animation:none}}
 .dpc .ptop{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 255 255/.16);color:#fff;font-weight:700;font-size:.9em;line-height:1.5}
 .dctl.dmini{flex:none;gap:4px;padding:0}
@@ -860,17 +863,17 @@ body:has(#stSheet:not([hidden])) .t3edge,body:has(#stSheet:not([hidden])) .top3.
 .hpk::before{content:'';position:absolute;inset:-12px}
 .hpk:hover:not(:disabled){background:var(--hi);border-color:#fff}
 .hpk:active:not(:disabled){transform:scale(.9)}
-/* Kaj (Dec 31): when the song reaches a time a comment names, the running time grows and glows once (about 3 s, never a loop: Kaj's phone ran hot),
+/* Kaj (Dec 31): when the song reaches a time a comment names, the running time grows and glows once (about 7 s, never a loop: Kaj's phone ran hot),
    the total steps aside for it, and the spot on the progress bar lights up too */
 .dtime .tn,.dtime .td{display:inline-block;white-space:pre;transition:opacity .3s}
 .dtime .tn{transform-origin:0 var(--ty,70%);transition:color .3s,text-shadow .3s}
 .dsub .dtime{--ty:22%;--tg:1.4} /* phone: grows down, clear of the artist line */
 .dtime.hit{position:relative;z-index:2}
-.dtime.hit .tn{color:#fff;font-weight:700;text-shadow:0 0 5px var(--hi),0 0 14px var(--hi),0 0 24px var(--ac);animation:tnHit 3s cubic-bezier(.3,.7,.3,1) 1}
+.dtime.hit .tn{color:#fff;font-weight:700;text-shadow:0 0 5px var(--hi),0 0 14px var(--hi),0 0 24px var(--ac);animation:tnHit 7s ease-in-out 1}
 .dtime.hit .td{opacity:0}
-.dprog.hit i::after{opacity:1;box-shadow:0 0 8px 2px var(--hi),0 0 20px 7px var(--ac);animation:tdHit 3s cubic-bezier(.3,.7,.3,1) 1}
-@keyframes tnHit{0%{transform:scale(1)}13%{transform:scale(calc(var(--tg,1.5) + .22))}24%{transform:scale(var(--tg,1.5))}35%{transform:scale(calc(var(--tg,1.5) + .1))}80%{transform:scale(var(--tg,1.5))}100%{transform:scale(1)}}
-@keyframes tdHit{0%{transform:scale(.3)}13%{transform:scale(1.5)}24%{transform:scale(1)}35%{transform:scale(1.25)}80%{transform:scale(1)}100%{transform:scale(.3)}}
+.dprog.hit i::after{opacity:1;box-shadow:0 0 8px 2px var(--hi),0 0 20px 7px var(--ac);animation:tdHit 7s ease-in-out 1}
+@keyframes tnHit{0%,100%{transform:scale(1)}6%{transform:scale(calc(var(--tg,1.5) + .22))}22%,48%,74%,92%{transform:scale(var(--tg,1.5))}35%,61%{transform:scale(calc(var(--tg,1.5) + .16))}}
+@keyframes tdHit{0%,100%{transform:scale(.3)}6%{transform:scale(1.5)}22%,48%,74%,92%{transform:scale(1)}35%,61%{transform:scale(1.35)}}
 .tsc{display:inline-flex;align-items:center;gap:4px;min-height:0;line-height:1.5;font:inherit;font-size:14.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid color-mix(in oklab,var(--ac,#1db954) 45%,transparent);background:color-mix(in oklab,var(--ac,#1db954) 14%,transparent);color:color-mix(in oklab,var(--ac,#1db954) 55%,#fff);cursor:pointer;font-variant-numeric:tabular-nums}
 .tsc.tsn{background:var(--ac,#1db954);color:var(--onac,#000);border-color:transparent}
 .tsx{font-weight:700;color:color-mix(in oklab,var(--ac,#1db954) 50%,#fff)}
@@ -2647,19 +2650,34 @@ function vidDur() {
   const c = cur && cache[norm(cur.name) + '|' + norm(cur.artist)];
   return (c?.cands || []).find(x => x.id === st.vid)?.d || 0;
 }
-// A time in the video, as a time in the Spotify song (ms), or null if it falls outside the song (an intro, a talking part).
-function vidToSong(v) {
-  const sd = (pos.dur || 0) / 1000, vd = vidDur();
-  if (!sd || (vd && v > vd + 1)) return null;
-  const tl = momTL(st.vid);
-  if (tl) {
-    for (let i = 0; i < tl.length; i++) { const t = v - tl[i][1]; if (t >= (i ? tl[i][0] : -1) && (i + 1 >= tl.length || t < tl[i + 1][0])) return t >= 0 && t <= sd ? t * 1000 : null; }
-    return null;
+/* Where the song sits in the video, as [[song time, video time minus song time], ...] in seconds, or null when that isn't known.
+   Kaj (Dec 31): a comment about 1:45 came up as "Now" at 0:12, because all the extra length of a longer video was taken for an intro.
+   Now nothing is guessed: a measured timeline, or the parts SponsorBlock's users marked, or (when the video is about as long as the song)
+   the same clock. Otherwise the comments just take their normal turn, without "Now", the glow or dots on the bar. */
+const mmap = { k: '', m: null };
+function momMap() {
+  const sd = (pos.dur || 0) / 1000, vd = vidDur(); if (!sd) return null;
+  const k = st.vid + '|' + sd + '|' + vd + '|' + Math.floor(Date.now() / 2000); if (k === mmap.k) return mmap.m; // looked up again every 2 s, as an answer can come in later
+  mmap.k = k; const tl = momTL(st.vid); if (tl) return mmap.m = tl;
+  if (!vd || Math.abs(vd - sd) <= 4) return mmap.m = [[0, 0]];
+  const L = LS.get('sbSeg', {})[st.vid]?.s; let o = 0, end = vd, c = 0; const p = [[0, 0]];
+  for (const g of [...(L || [])].sort((x, y) => x[0] - y[0])) {
+    const a = Math.max(g[0], c), b = Math.min(g[1], vd); if (b - a < 1) continue;
+    if (a < 1.5) { o = b; p[0][1] = b; } else if (b < vd - 2) { p.push([a - o, o + b - a]); o += b - a; } else end = a;
+    c = b;
   }
-  // no measured timeline: the same first guess as the video window, the length difference when the video is longer
-  const off = vd && vd - sd > 4 ? vd - sd : 0, t = v - off;
-  return t >= 0 && t <= sd ? t * 1000 : null;
+  if (L?.length && Math.abs(end - o - sd) <= 8) return mmap.m = p; // what's left is about as long as the song, so the marks can be trusted
+  return mmap.m = Math.abs(vd - sd) <= 10 ? [[0, 0]] : null;
 }
+// A time in the video, as a time in the Spotify song (ms), or null if it falls outside the song (an intro, a talking part) or isn't known.
+function vidToSong(v) {
+  const sd = (pos.dur || 0) / 1000, vd = vidDur(), tl = momMap();
+  if (!sd || !tl || (vd && v > vd + 1)) return null;
+  for (let i = 0; i < tl.length; i++) { const t = v - tl[i][1]; if (t >= (i ? tl[i][0] : -1) && (i + 1 >= tl.length || t < tl[i + 1][0])) return t >= 0 && t <= sd ? t * 1000 : null; }
+  return null;
+}
+// asks SponsorBlock (free, kept for weeks) once for a video whose comments name times and whose length differs from the song's
+setInterval(() => { if (!document.hidden && st.vid && mom.vid === st.vid && mom.list.length && pos.dur && vidDur() && Math.abs(vidDur() - pos.dur / 1000) > 4) sbFor(st.vid); }, 3000);
 const mom = { vid: null, list: [], lastAt: -1, ret: null };
 const MOM_LEAD = 1800; // shows up a moment early, so you're reading it as the part plays
 function momAdd(c) {
@@ -2700,8 +2718,8 @@ function momTick() {
 // the time chip on a timed comment: tap it to jump the song there (a couple of seconds early)
 function tsChip(c, at) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'tsc' + (at != null ? ' tsn' : '');
-  b.textContent = '⏱ ' + (at != null ? 'Now · ' : '') + fmtT(c.ts * 1000); b.title = 'Jump the song to this moment';
-  b.onclick = e => { e.stopPropagation(); const ms = vidToSong(c.ts); if (ms != null) { const m = mom.list.find(x => x.c === c); if (m) m.shown = true; seek(Math.max(0, ms - 2500)); } };
+  b.textContent = '⏱ ' + (at == null ? fmtT(c.ts * 1000) : 'Now · ' + fmtT(at) + (Math.abs(at / 1000 - c.ts) >= 2 ? ' (' + fmtT(c.ts * 1000) + ' in the video)' : '')); b.title = 'Jump the song to this moment';
+  b.onclick = e => { e.stopPropagation(); const ms = vidToSong(c.ts); if (ms != null) { const m = mom.list.find(x => x.c === c); if (m) m.shown = true; seek(Math.max(0, ms - 2500)); } else qToast('That’s a time in the music video, which is a different length from the song, so the exact spot isn’t known'); };
   return b;
 }
 // picks the times out in the comment's text
@@ -2724,7 +2742,7 @@ function heatDraw() {
   const bar = $('dprog'); if (!bar) return;
   const pts = [];
   if (pos.dur && mom.vid === st.vid) for (const m of mom.list) for (const v of m.c.tsAll || [m.v]) { const at = vidToSong(v); if (at != null) pts.push([at, 1 + Math.log10(1 + (m.c.l || 0)) / 2]); }
-  const key = st.vid + '|' + pos.dur + '|' + pts.length;
+  const key = st.vid + '|' + pos.dur + '|' + pts.length + '|' + Math.round(pts.reduce((a, x) => a + x[0], 0));
   if (key === heatKey) return; heatKey = key;
   bar.querySelectorAll('.heat,.hpk').forEach(x => x.remove());
   if (pts.length < 2) return;
@@ -2763,11 +2781,11 @@ function timeGlow() {
   const now = songNow() + 350, last = tg.last, same = tg.id === st.vid; // a touch early, so it's at its biggest right on the time
   tg.last = now; tg.id = st.vid;
   if (!same || last < 0 || now <= last || now - last > 2500 || !pos.playing || !pos.dur || document.hidden || seekDrag || mom.vid !== st.vid) return; // a new song, a jump or a pause isn't a moment
-  if (Date.now() - tg.at < 3200) return; // still glowing for a time just before this one
+  if (Date.now() - tg.at < 7200) return; // still glowing for a time just before this one
   if (!mom.list.some(m => (m.c.tsAll || [m.v]).some(v => { const at = vidToSong(v); return at != null && at > last && at <= now; }))) return;
   tg.at = Date.now(); clearTimeout(tg.t);
   const els = [$('dTime'), $('dprog')]; for (const x of els) x.classList.add('hit');
-  tg.t = setTimeout(() => { for (const x of els) x.classList.remove('hit'); }, 3000);
+  tg.t = setTimeout(() => { for (const x of els) x.classList.remove('hit'); }, 7000);
 }
 setInterval(timeGlow, 300);
 function spotPlayBtn() { const b = $('spPlay'); b.innerHTML = '<svg viewBox="0 0 24 24">' + (spot.paused ? PLAY : PAUSE) + '</svg>'; b.title = b.ariaLabel = spot.paused ? 'Play: the next comment comes up on its own' : 'Pause on this comment'; }
