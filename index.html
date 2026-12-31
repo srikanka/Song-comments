@@ -1259,7 +1259,8 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
 :root:root .fact,:root:root .top3,:root:root .vid,:root:root #aview .facts{background:color-mix(in srgb,var(--qb) calc(66% + var(--shadeP,0%) * .5),transparent)}
 :root[data-tod] body[data-cm=list] #list,body[data-cm=list] #list{background:color-mix(in srgb,var(--qb) calc(74% + var(--shadeP,0%) * .5),transparent)}
 :root:root body .top3.edge.edge,.dock.menu .dvrow,.svp,#mxNote,.t3edge,#covBtn,#disUn{background:var(--menu)}
-.dctl .dpp,.dctl .dpp:hover:not(:disabled){background:#fff;color:var(--qb);box-shadow:0 8px 24px rgb(0 0 0/.3)}
+/* Kaj (Dec 31): the play button wears the cover's colours too, not white */
+.dctl .dpp,.dctl .dpp:hover:not(:disabled){background:var(--grad);color:var(--onac);box-shadow:0 8px 24px rgb(0 0 0/.3),inset 0 1px 0 rgb(255 255 255/.45)}
 .dqh,.dctl.dmini .dn,.drow2>.dl,.drow2>#dLike,.drow2>#dDis{background-color:rgb(255 255 255/.16)}
 .dlyr{background:rgb(0 0 0/.24);border:1px solid rgb(255 255 255/.16)}
 #dSong{font-weight:700;letter-spacing:-.01em}#dWho{color:rgb(255 255 255/.92)}.dock .dtime,.dqh small,.dqh i{color:rgb(255 255 255/.8)}.dqh span{color:rgb(255 255 255/.92)}
