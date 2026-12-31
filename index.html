@@ -1076,6 +1076,14 @@ body.docked::before{height:calc(env(safe-area-inset-top) + 30px);pointer-events:
 .dock .svc::before{content:"";position:absolute;inset:-10px -8px}
 .dock .sv{display:block;flex:none;height:15px;width:auto;fill:#8d8d94;stroke:none;opacity:.75;transition:fill .4s,opacity .4s}
 .dock .sv path{fill:none;stroke:#17151b;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* Kaj (Dec 31): the morning mix check. A card at the top while something is waiting (until "Got it"), a dot on the status icons, a line in their card. */
+#mxNote{position:fixed;z-index:4;left:50%;translate:-50% 0;bottom:20px;box-sizing:border-box;width:calc(100vw - 24px);max-width:440px;padding:14px 16px;border-radius:22px;background:rgb(16 14 20/.96);border:1px solid rgb(255 184 77/.5);box-shadow:0 14px 40px rgb(0 0 0/.55);color:rgb(255 255 255/.84);font:500 16px/1.4 var(--ui)}
+body.docked #mxNote{bottom:auto;top:calc(env(safe-area-inset-top) + 10px)}
+#mxNote[hidden],body.mnu #mxNote{display:none}
+#mxNote b{display:block;margin-bottom:3px;color:#ffc46b;font:700 18px/1.25 var(--disp)}
+#mxNote button{display:block;min-height:44px;margin:10px 0 0 auto;padding:0 22px;border:0;border-radius:22px;background:rgb(255 255 255/.14);color:#fff;font:700 16px/1 var(--ui);cursor:pointer}
+.dock .svc.warn::after{content:"";position:absolute;top:-5px;right:-5px;width:11px;height:11px;border-radius:50%;background:#ffb84d;border:2px solid #17151b}
+.dock .svm.ok{fill:#ffc46b;opacity:1}
 .dock .svy path{fill:#17151b;stroke-width:1}
 .dock .svs.ok{fill:#1ed760;opacity:1}.dock .svy.ok{fill:#ff2d2d;opacity:1}.dock .svy.ok path{fill:#fff;stroke:#fff}
 .svp{display:none;position:absolute;left:12px;bottom:calc(100% + 8px);z-index:5;box-sizing:border-box;flex-direction:column;gap:12px;padding:14px;border-radius:20px;background:rgb(16 14 20/.96);border:1px solid var(--line);box-shadow:0 14px 40px rgb(0 0 0/.55)}
@@ -1303,6 +1311,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
   <div id="aview" hidden></div>
   <div id="lview" hidden><div id="lyr"></div><p class="lsrc" id="lsrc"></p></div>
 </main>
+<div id="mxNote" role="status" hidden><b></b><span></span><button type="button">Got it</button></div>
 <button id="disUn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4L3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12H9"/></svg>Undo dislike<i></i></button>
 <button id="covBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l1.8-3.2A8 8 0 1 1 21 12z"/></svg>Show comments</button>
 <button id="t3Edge" class="t3edge" hidden aria-label="Show more songs from this artist" title="More from this artist"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span>♪</span></button>
@@ -1314,7 +1323,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
     <div class="dqb" id="upnBody"><div class="dqs"><p class="dqt dql" id="upnLeft" hidden></p><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button></div><button class="dqx" id="upnX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>Close list</button></div>
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
-  <div class="svp" id="svp" role="status"><p><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><span><b></b><span></span></span></p><p><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg><span><b></b><span></span></span></p></div>
+  <div class="svp" id="svp" role="status"><p><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><span><b></b><span></span></span></p><p><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg><span><b></b><span></span></span></p><p><svg class="sv svm" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="2" width="22" height="20" rx="6"/><path d="M6 8.5h12M6 12.5h8M6 16.5h5"/></svg><span><b></b><span></span></span></p></div>
   <div class="dline" id="dLine"><div class="dpc" id="dPc" hidden role="button" tabindex="0"></div><div class="dinrow" id="dInW" hidden><p class="inlist din" id="dIn" hidden></p><button data-p="addPl" class="chip add">+ Playlist</button></div><button id="dMore" class="dmore" aria-expanded="false" aria-label="Show more about this song" title="Show more about this song"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
   <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="svc" class="svc" aria-expanded="false"><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Repeat, Play on TV, Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><i class="dmr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg></i></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
@@ -5049,7 +5058,7 @@ async function dislikeRow(t, cb, xb) {
     xb.textContent = '✕ Disliked'; xb.setAttribute('aria-pressed', 'true');
     cb.checked = false; cb.disabled = true; arBtn();
     if (res === 'saved') $('arMsg').textContent = 'Kept “' + t.name + '” for Disliked. ' + SAVED_TXT();
-    cleanOut(t.uri, t.name, res === 'saved');
+    cleanOut(t.uri, t.name, res === 'saved'); mxDis(t.uri, t.name);
   } catch (e) { xb.disabled = false; xb.textContent = 'Dislike'; $('arMsg').textContent = 'Couldn\u2019t dislike “' + t.name + '”: ' + e.message; }
 }
 // YouTube views for Tamil, Hindi and Punjabi songs (Deezer isn't in India, so its ranking is thin there).
@@ -5167,6 +5176,7 @@ function disStart() { // at the press
   return { s, uri: s.uri, name: s.name || 'the song', ms: stPosNow(), t0: stNow?.u === s.uri ? stNow.t : Date.now(), had: false, log: [], dur: pos.dur, q: qFor === s.uri ? qItems.slice() : [] };
 }
 function disOffer(u, sv) { // it's in Disliked: show the button
+  mxDis(u.uri, u.name);
   disU = u; LS.set('disOut', [...LS.get('disOut', []).filter(x => x.uri !== u.uri), { uri: u.uri, name: u.name, sv }]);
   const b = $('disUn'); b.hidden = false; b.ariaLabel = 'Undo: take ' + u.name + ' out of Disliked and go back to it'; b.getAnimations({ subtree: true }).forEach(a => a.cancel());
   if (!reduced()) b.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
@@ -5959,23 +5969,83 @@ function svYouTube() {
   if (ytBad) return { t: ytBad };
   return { ok: true, t: 'Working: new songs can be looked up.' };
 }
+/* ---------- the morning mix check (Kaj, Dec 31) ----------
+   The Genres Mix job writes data/mix_status.json every hour and after each build (mix_status.py there): whether the 5 AM build
+   happened, since when Spotify refuses to take songs out of the mix, and what's still in it. If something is waiting, a card says
+   what, until "Got it" (kept in LS mxHide for that one problem) or until it's fixed, which a short message then says.
+   Read from GitHub every 10 minutes at most. No Spotify requests. */
+const MX_URL = PS_URL.replace('play_counts.json', 'mix_status.json'), MX_H = 36e5;
+async function mxFetch() {
+  if (!cfg.ghTok || !stOnline() || Date.now() - (+LS.get('mxAt', 0) || 0) < 10 * 60000) return;
+  LS.set('mxAt', Date.now());
+  const old = LS.get('mxSt', null), r = await psGet(cfg.ghTok, old?.d ? old.tag : '', MX_URL);
+  if (r.status === 304 && old?.d) LS.set('mxSt', { ...old, got: Date.now(), bad: 0 });
+  else if (r.status === 200) { const d = JSON.parse(r.text); if (d?.at) LS.set('mxSt', { d, tag: r.etag || '', got: Date.now(), bad: 0 }); }
+  else if (r.status === 401) LS.set('mxSt', { ...old, got: Date.now(), bad: 401 });
+  svDraw();
+}
+// Songs disliked with this app, by name: while Spotify refuses, the job can't read Disliked and so can't count them itself.
+function mxDis(uri, name) { LS.set('disLog', [...LS.get('disLog', []).filter(x => x.uri !== uri), { uri, name, at: Date.now() }].slice(-50)); }
+function mxLeft(d) { // disliked since the last clean-out, in this mix, and not undone
+  const inMix = psData()?.mx?.s, p = (plMem?.list || LS.get('plList', []) || []).find(x => x.name === 'Disliked');
+  if (!inMix || !p) return [];
+  const has = withQ(p.id, idx[p.id]?.uris || []), from = Math.max(d.trim.ok, d.built) * 1000;
+  return LS.get('disLog', []).filter(x => x.at > from && inMix[x.uri.split(':').pop()] && has.includes(x.uri));
+}
+const mxDay = t => new Date(t).toDateString() === new Date().toDateString() ? '' : new Date(t).toLocaleDateString([], { weekday: 'long' }) + ' ';
+const mxT = t => mxDay(t) + svAt(t);
+const mxNames = l => l.slice(0, 2).map(x => '“' + x.name + '”').join(l.length === 2 ? ' and ' : ', ') + (l.length > 2 ? ' and ' + (l.length - 2) + ' more' : '');
+// k = which problem (only then is there a card), h = its heading, t = the text
+function mxState() {
+  if (!cfg.ghTok) return { t: 'Add the GitHub token in Settings to see if the morning mix is up to date.' };
+  const st = LS.get('mxSt', null), now = Date.now(), d = st?.d;
+  if (st?.bad === 401) return { k: 'tok', h: 'Can’t check your mix', t: 'GitHub no longer accepts the token, so the app can’t see if the morning mix is up to date. Put a new one in Settings.' };
+  if (!d || now - st.got > MX_H) return { wait: true, t: d ? 'Not checked since ' + mxT(st.got) + '.' : 'No report from the mix yet.' };
+  const at = d.at * 1000, built = d.built * 1000, old = 'You still have the mix from ' + mxT(built) + '.';
+  if (st.got - at > 2.5 * MX_H) return { k: 'stop' + d.at, h: 'The hourly update has stopped', t: 'It last ran at ' + mxT(at) + '. Until it runs again, songs you play or dislike stay in the Genres Mix' + (now - built > 25 * MX_H ? ', and there’s no new morning mix' : '') + '.' };
+  const dis = d.trim.fail ? mxLeft(d) : [], ids = dis.map(x => x.uri.split(':').pop()), n = (d.played || []).filter(x => !ids.includes(x)).length;
+  const what = [dis.length ? mxNames(dis) + ', which you disliked' : '', n ? n + (n === 1 ? ' song' : ' songs') + ' you’ve played' : ''].filter(Boolean).join(', and ');
+  const add = d.add && d.trim.fail ? ' ' + d.add + (d.add === 1 ? ' song is' : ' songs are') + ' waiting to be added to your playlists.' : '';
+  if (d.missed && (d.why !== 'starting' || now - at > 15 * 60000)) {
+    const why = { quota: 'Spotify isn’t taking playlist changes.', empty: 'Spotify sent back an empty list of playlists.', starting: 'It was started again but hasn’t finished.' }[d.why] || 'The build stopped with an error.';
+    return { k: 'miss' + d.missed, h: 'The ' + mxDay(d.missed * 1000) + '5 AM mix didn’t build', t: why + ' ' + old + (what ? ' Still in it: ' + what + '.' : '') + ' It tries again every hour by itself.' + add };
+  }
+  if (d.missed) return { wait: true, t: 'The 5 AM mix is being built now. ' + old };
+  if (d.trim.fail) {
+    const who = d.trim.why === 'quota' ? 'Spotify hasn’t taken playlist changes since ' + mxT(d.trim.fail * 1000) + '.' : 'Taking songs out of the mix has failed since ' + mxT(d.trim.fail * 1000) + '.';
+    if (!what && !add) return { wait: true, t: who + ' Nothing the app knows of is waiting. It tries again every hour.' };
+    const c = dis.length + n;
+    return { k: 'trim' + d.trim.fail, h: c ? (c === 1 ? '1 song is' : c + ' songs are') + ' waiting to leave your mix' : 'Songs are waiting to be added', t: who + (what ? ' Still in the Genres Mix: ' + what + '.' : '') + add + ' It tries again every hour by itself.' };
+  }
+  return { ok: true, t: 'Built ' + (mxDay(built) || 'today at ') + svAt(built) + ' with ' + d.songs + ' songs. What you played or disliked was last taken out at ' + mxT(d.trim.ok * 1000) + '.' };
+}
+function mxDraw(m) {
+  const el = $('mxNote'), hide = LS.get('mxHide', ''), on = !!m.k && hide !== m.k;
+  if (m.ok && (hide || mxDraw.on)) { LS.set('mxHide', ''); qToast('Your Genres Mix is up to date again', 4000); }
+  if (!m.wait) mxDraw.on = !!m.k;
+  if (el.hidden === on) el.hidden = !on;
+  if (on) { const [b, t] = el.children; if (b.textContent !== m.h) b.textContent = m.h; if (t.textContent !== m.t) t.textContent = m.t; }
+}
+$('mxNote').querySelector('button').onclick = () => { const m = mxState(); LS.set('mxHide', m.k || ''); $('mxNote').hidden = true; };
 function svDraw() {
   const open = $('svp').classList.contains('on');
-  const s = [svSpotify(), svYouTube()], key = s.map(x => +!!x.ok).join('');
+  const m = mxState(), s = [svSpotify(), svYouTube(), m], key = s.map(x => +!!x.ok).join('') + (m.k || '');
+  mxDraw(m);
   if (key !== svDraw.k) {
     svDraw.k = key;
-    s.forEach((x, i) => { for (const e of document.querySelectorAll(i ? '.svy' : '.svs')) e.classList.toggle('ok', !!x.ok); });
-    $('svc').title = 'Spotify ' + (s[0].ok ? 'is' : 'isn’t') + ' taking changes, YouTube ' + (s[1].ok ? 'is' : 'isn’t') + ' available';
+    s.forEach((x, i) => { for (const e of document.querySelectorAll(['.svs', '.svy', '.svm'][i])) e.classList.toggle('ok', !!x.ok); });
+    $('svc').title = 'Spotify ' + (s[0].ok ? 'is' : 'isn’t') + ' taking changes, YouTube ' + (s[1].ok ? 'is' : 'isn’t') + ' available' + (m.k ? '. ' + m.h : '');
+    $('svc').classList.toggle('warn', !!m.k);
     $('svc').setAttribute('aria-label', $('svc').title + '. Show details');
   }
-  if (open) s.forEach((x, i) => { const r = $('svp').children[i]; r.querySelector('b').textContent = i ? 'YouTube' : 'Spotify'; const t = r.querySelector('span span'); if (t.textContent !== x.t) t.textContent = x.t; });
+  if (open) s.forEach((x, i) => { const r = $('svp').children[i]; r.querySelector('b').textContent = ['Spotify', 'YouTube', 'Genres Mix'][i]; const t = r.querySelector('span span'); if (t.textContent !== x.t) t.textContent = x.t; });
 }
 function svOpen(on) { $('svp').classList.toggle('on', on); $('svc').setAttribute('aria-expanded', String(on)); clearTimeout(svOpen.t); if (on) { svDraw(); svOpen.t = setTimeout(() => svOpen(false), 12000); } }
 $('svc').onclick = e => { e.stopPropagation(); const on = !$('svp').classList.contains('on'); if (on) dMenu(false); svOpen(on); };
 document.addEventListener('click', e => { if ($('svp').classList.contains('on') && !e.target.closest('#svc')) svOpen(false); }, true);
 every(1000, svDraw); svDraw();
-setInterval(() => { qlFetch().catch(() => {}); }, 60000); setTimeout(() => { qlFetch().catch(() => {}); }, 5000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) qlFetch().catch(() => {}); });
+setInterval(() => { qlFetch().catch(() => {}); mxFetch().catch(() => {}); }, 60000); setTimeout(() => { qlFetch().catch(() => {}); mxFetch().catch(() => {}); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { qlFetch().catch(() => {}); mxFetch().catch(() => {}); } });
 // Apple Music plays from before the move to Spotify (Kaj, Dec 19): the log's "a" part, matched by title + a shared
 // artist, the same rule as the Genres Mix build (title without brackets or " - …", letters and digits only).
 const psClean = x => (x || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
