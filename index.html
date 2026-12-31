@@ -1233,6 +1233,36 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
 @media (prefers-reduced-motion:reduce){.sheet,#dTr.in{animation:none}}
 /* Settings › Look */
 #lookSeg{margin-top:12px}#lookSeg button{flex:1;min-height:48px;font-size:18px;font-weight:700}#lookSeg button[aria-pressed=true]{background:var(--grad);color:var(--onac)}
+/* GM playlists (Kaj, Dec 31): browse, sort, play and queue, laid out like Spotify: covers, a round play button, tap a song to play it */
+body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.edge{display:none!important}
+#gmBack{width:46px;height:46px;min-height:46px;padding:0;display:grid;place-items:center}#gmBack[hidden]{display:none}
+#gmBack svg,.gmsort svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#gmSheet .gmfind{margin:6px 0 12px;border-radius:999px;min-height:48px;padding:0 18px}
+.gmcov{flex:none;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;border-radius:8px;background:rgb(255 255 255/.08);aspect-ratio:1}
+.gmcov img{width:100%;height:100%;object-fit:cover;display:block;min-width:0;min-height:0}.gmcov img:not([src]){visibility:hidden}
+.gmhero{display:flex;align-items:flex-end;gap:18px;margin:8px 0 14px}.gmhero[hidden],.gmbar[hidden]{display:none}
+.gmhero .gmcov{width:min(148px,38vw);border-radius:12px;box-shadow:0 14px 40px rgb(0 0 0/.5)}
+.gmhero div:last-child{min-width:0}.gmhero b{display:block;font:800 30px/1.12 var(--disp);letter-spacing:-.02em;color:var(--ink);overflow-wrap:anywhere}
+.gmhero small{display:block;margin-top:6px;font-size:16.5px;color:var(--ink2)}
+.gmbar{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.gmsort{position:relative;flex:1;min-width:0;display:flex!important;align-items:center;gap:9px;min-height:46px;margin:0!important;color:var(--ink)!important;font-weight:600}
+.gmsort svg{flex:none}.gmsort span{min-width:0}
+.gmsort select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:17px}.gmsort select option{color:#111;background:#fff}
+.gmsort:focus-within{outline:2px solid var(--hi);outline-offset:3px;border-radius:12px}
+#gmPlay{flex:none;width:62px;height:62px;min-height:62px;padding:0;display:grid;place-items:center;border-radius:50%;border-color:transparent;background:var(--grad);color:var(--onac);box-shadow:0 8px 22px rgb(0 0 0/.4)}
+#gmPlay svg{width:30px;height:30px;fill:currentColor}
+#gmSheet .gml{list-style:none;margin:0;padding:0 0 10px}
+.gml li{display:flex;align-items:center;gap:4px;border-radius:10px}
+.gml .gmr{flex:1;min-width:0;display:flex;align-items:center;gap:13px;min-height:68px;padding:7px 6px;border:0;border-radius:10px;background:none!important;box-shadow:none;text-align:left;font-weight:500}
+@media (hover:hover){.gml .gmr:hover:not(:disabled){background:rgb(255 255 255/.07)!important}}
+.gml .gmcov{width:54px;border-radius:5px}.gml .gmp .gmcov{width:68px;border-radius:7px}.gmcov.one{grid-template-columns:1fr}
+.gml .gmt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gml .gmt b{font-weight:600;font-size:18.5px;line-height:1.25;color:var(--ink);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gml .gmt small{font-size:15.5px;line-height:1.3;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gml li.on .gmt b{color:var(--hi)}
+.gml .t3q{width:46px;height:46px;min-height:46px;background:none;border-color:transparent}.gml .t3q svg{width:25px;height:25px}.gml .t3q.done{background:none;color:var(--hi)}
+.gmidle{margin-top:14px;min-height:48px}
+#gmUp{min-height:46px}
 </style>
 <style id="auroraCss">
 /* Aurora (Kaj, Dec 31: "visually stunning", colours and font; picked from three looks). artGlow reads up to three real colours from the
@@ -1306,6 +1336,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
       <div class="who tapsp" id="who">Play something on Spotify on any device.</div>
       <div class="gen" id="gen"></div>
       <div class="st"><span class="dot" id="dot"></span><span id="stat">Starting…</span></div>
+      <button id="gmIdle" class="gmidle">Browse GM playlists</button>
     </div>
   </section>
   <div class="prog"><i id="bar"></i></div>
@@ -1372,7 +1403,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
   <div class="dprog" id="dprog"><i id="dBar"></i></div>
   <div class="dq" id="upn" hidden>
     <button class="dqh" id="upnTog" aria-expanded="false"><b>Up next</b><span id="upnNext"></span><small id="upnN"></small><i id="upnArr">▴</i></button>
-    <div class="dqb" id="upnBody"><div class="dqs"><p class="dqt dql" id="upnLeft" hidden></p><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button></div><button class="dqx" id="upnX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>Close list</button></div>
+    <div class="dqb" id="upnBody"><div class="dqs"><p class="dqt dql" id="upnLeft" hidden></p><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button><button class="dqm" id="gmUp">Pick from your GM playlists</button></div><button class="dqx" id="upnX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>Close list</button></div>
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
   <div class="svp" id="svp" role="status"><p><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><span><b></b><span></span></span></p><p><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg><span><b></b><span></span></span></p><p><svg class="sv svm" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="2" width="22" height="20" rx="6"/><path d="M6 8.5h12M6 12.5h8M6 16.5h5"/></svg><span><b></b><span></span></span></p></div>
@@ -1380,7 +1411,7 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
   <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="svc" class="svc" aria-expanded="false"><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Repeat, Play on TV, Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><i class="dmr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg></i></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
-  <div class="dvrow"><button id="dRep" class="dvi dmi drep" data-l="Repeat song" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg class="i" viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dvi dmi dcast" data-l="Play on TV" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><div class="seg cord" role="group" aria-label="Order of comments"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div><div class="seg cmode" id="cmode" role="group" aria-label="How comments are shown"><button data-m="spot" aria-pressed="true" title="One comment at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M8 10h8M8 14h5"/></svg><span>One by one</span></button><button data-m="list" aria-pressed="false" title="All the comments in a list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h11"/></svg><span>All</span></button></div><button id="auto" aria-pressed="false">Auto-scroll</button><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
+  <div class="dvrow"><button id="dRep" class="dvi dmi drep" data-l="Repeat song" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg class="i" viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dvi dmi dcast" data-l="Play on TV" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><div class="seg cord" role="group" aria-label="Order of comments"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div><div class="seg cmode" id="cmode" role="group" aria-label="How comments are shown"><button data-m="spot" aria-pressed="true" title="One comment at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M8 10h8M8 14h5"/></svg><span>One by one</span></button><button data-m="list" aria-pressed="false" title="All the comments in a list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h11"/></svg><span>All</span></button></div><button id="auto" aria-pressed="false">Auto-scroll</button><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="gmBtn" class="dvi" data-l="GM playlists" aria-label="Browse your GM playlists and pick songs to play" title="GM playlists"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h11"/><path d="M4 11h11"/><path d="M4 16h6"/><circle cx="15.5" cy="17.5" r="2.5"/><path d="M18 17.5V8.5l3 1"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
 </div>
 
 <section class="sheet" id="settings" hidden>
@@ -1488,6 +1519,16 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
   <div class="tvb" id="tvb"><p id="tvMsg"></p><button id="tvPrev">Previous</button><button id="tvPP">Pause</button><button id="tvNext">Next</button><button id="tvEarly" aria-label="Video is behind the song: move it forward">Video late</button><button id="tvLate" aria-label="Video is ahead of the song: move it back">Video early</button><button id="tvLyB">Lyrics</button><button id="tvCmB">Comments</button><button id="tvWrong">Wrong video</button><button id="tvX" class="primary">Close</button></div>
 </div>
 
+<section class="sheet" id="gmSheet" hidden>
+  <div class="shead"><button id="gmBack" aria-label="Back to all GM playlists" title="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><h2 id="gmH">GM playlists</h2><button id="gmClose" class="primary">Done</button></div>
+  <input class="gmfind" id="gmFind" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs and artists" placeholder="Search songs and artists">
+  <div class="gmhero" id="gmHero" hidden><div class="gmcov" id="gmCov"></div><div><b id="gmName"></b><small id="gmSub"></small></div></div>
+  <div class="gmbar" id="gmBar" hidden><label class="gmsort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/></svg><span id="gmSortT"></span><select id="gmSort" aria-label="Sort by"></select></label><button id="gmPlay" aria-label="Play these songs in this order" title="Play in this order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg></button></div>
+  <p id="gmMsg" class="plin" role="status"></p>
+  <ul class="gml" id="gmL"></ul>
+  <p class="sub" id="gmFoot"></p>
+</section>
+
 <section class="sheet" id="rrSheet" hidden>
   <div class="shead"><h2>New releases</h2><button id="rrClose" class="primary">Done</button></div>
   <div id="rrHead"><p>New music from the artists you play most, from the last 30 days and coming soon.</p><button id="rrNow">Check now</button></div>
@@ -1520,7 +1561,7 @@ const LS = {
     if (LS_MEM.has(k)) lsMem[k] = v;
     let s; try { s = JSON.stringify(v); localStorage.setItem('sc.' + k, s); return; } catch {}
     if (s == null) return;
-    for (const big of ['arS', 'ctr', 'tr', 'facts', 'about', 'ytRank', 'gens2', 'dzRank', 't3s', 'albT2']) {
+    for (const big of ['gmS', 'arS', 'ctr', 'tr', 'facts', 'about', 'ytRank', 'gens2', 'dzRank', 't3s', 'albT2']) {
       if (big === k || localStorage.getItem('sc.' + big) == null) continue;
       try { localStorage.removeItem('sc.' + big); delete lsMem[big]; localStorage.setItem('sc.' + k, s); return; } catch {}
     }
@@ -1542,7 +1583,7 @@ const beats = []; let beatN = 0;
 const every = (ms, fn) => { beats.push([Math.max(1, Math.round(ms / 100)), fn]); };
 setInterval(() => { if (document.hidden) return; beatN++; for (const [n, fn] of beats) if (beatN % n === 0) try { fn(); } catch (e) { console.error(e); } }, 100);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const sheetOpen = () => !$('tvs').hidden || !$('castSheet').hidden || !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden;
+const sheetOpen = () => !$('gmSheet').hidden || !$('tvs').hidden || !$('castSheet').hidden || !$('plSheet').hidden || !$('settings').hidden || !$('arSheet').hidden;
 const getJSON = (url, sec = 10) => tfetch(url, sec * 1000);
 const norm = s => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ऀ-෿ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const BAD = /lyric|lyrical|\baudio only\b|visuali[sz]er|slowed|reverb|\b8d\b|lo-?fi|sped up|speed ?up|karaoke|\bcover\b|1 hour|nightcore|bass boosted|mashup|fan ?made|\bamv\b|whatsapp|status/i;
@@ -3916,7 +3957,7 @@ function dMenu(on) {
 }
 // Settings, Playlists, the artist list, New releases, Your week and Play on: up from the bottom, and a pull down presses their own Done.
 // They count as closed at once (hidden); what still slides away is only a picture (data-out).
-for (const [id, x] of [['settings', 'closeSet'], ['plSheet', 'plClose'], ['arSheet', 'arClose'], ['stSheet', 'stClose'], ['castSheet', 'caClose'], ['rrSheet', 'rrClose']]) {
+for (const [id, x] of [['settings', 'closeSet'], ['plSheet', 'plClose'], ['arSheet', 'arClose'], ['stSheet', 'stClose'], ['castSheet', 'caClose'], ['rrSheet', 'rrClose'], ['gmSheet', 'gmClose']]) {
   const S = $(id); let y = 0, an = null, was = S.hidden;
   const at = v => { y = Math.max(0, v); S.style.translate = y ? '0 ' + y + 'px' : ''; S.classList.toggle('pull', y > 0); };
   new MutationObserver(() => {
@@ -3947,7 +3988,7 @@ document.addEventListener('click', e => {
   if (b.id === 't3All') flySrc = [...$('t3List').querySelectorAll('li')].filter(li => !li.querySelector('.t3q.done')).map(li => src(li.querySelector('.t3n'), li.querySelector('.t3n img')));
   else if (b.id === 'arAdd') flySrc = [...$('ars').querySelectorAll('input:checked')].map(c => src(c)).filter(p => p.y > 0 && p.y < innerHeight);
   else if (rel) { const im = rel.querySelector(':scope>img'); flySrc = [src(b, im)]; }
-  else flySrc = [src(b, b.closest('li')?.querySelector('.t3n img'))];
+  else flySrc = [src(b, b.closest('li')?.querySelector('.t3n img,.gmcov img'))];
 }, true);
 function flyQ(n) {
   const L = flySrc.slice(0, Math.min(3, n)); flySrc = []; if (!L.length || document.hidden || reduced()) return;
@@ -6192,6 +6233,144 @@ async function psFetch(force) {
 }
 setInterval(() => { psFetch().catch(() => {}); }, 5 * 60000);
 setTimeout(() => { psFetch().catch(() => {}); }, 4000);
+/* ---------- GM playlists: browse them, sort, play and queue (Kaj, Dec 31: "browse the GM playlists and select songs to play", "look like
+   spotify", with small album art and sorting) ----------
+   The songs, covers and dates added come from data/gm_songs.json, which the hourly Genres Mix job writes from its saved playlist copies
+   (gm_songs.py). It's read from GitHub like the play counts, so opening, searching and sorting ask Spotify for nothing. Only playing (1
+   request) and queueing (1 per song) do. Tapping a song plays it and then the ones under it, in the order shown. Disliked songs are left out. */
+const GM_URL = PS_URL.replace('play_counts.json', 'gm_songs.json'), GM_STEP = 60, GM_RUN = 100;
+const GM_SORT = [['old', 'Least recently played'], ['new', 'Recently played'], ['most', 'Most played'], ['least', 'Least played'], ['added', 'Date added, newest first'], ['added0', 'Date added, oldest first'], ['title', 'Title'], ['artist', 'Artist'], ['list', 'Playlist order']];
+let gmMem = null, gmP = null, gmRows = [], gmN = 0, gmTop = 0, gmAt = 0, gmBusy = false, gmErr = ''; // gmP = the open playlist, null = the list of them
+const gmQd = new Set(), gmArt = new Map(); // songs queued since the app opened; covers loaded
+const gmData = () => (gmMem ||= LS.get('gmS', null))?.d;
+const gmNm = p => p.n.replace(/^GM\s*·\s*/, ''), gmFold = t => (t || '').normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '');
+async function gmFetch() {
+  if (!cfg.ghTok || Date.now() - gmAt < 5 * 60000) return false;
+  gmAt = Date.now(); gmErr = ''; let r;
+  try { r = await psGet(cfg.ghTok, gmData() ? gmMem.tag : '', GM_URL); } catch (e) { gmAt = 0; gmErr = 'Couldn’t reach GitHub: ' + e.message; return false; }
+  if (r.status === 304) return false;
+  let j; try { j = JSON.parse(r.text); } catch {}
+  if (r.status !== 200 || !j?.p) { gmAt = 0; gmErr = r.status === 404 ? 'The playlists aren’t there yet. The hourly update makes them, so try again in a while.' : r.status === 401 ? 'GitHub didn’t accept the token in Settings.' : 'GitHub answered ' + r.status + '.'; return false; }
+  gmMem = { d: j, tag: r.etag || '' }; LS.set('gmS', gmMem); return true;
+}
+// Plays and last played per song, the same numbers the playing screen shows. The full count (pcGet) is only needed for songs this
+// device heard around or after the log's newest play; the rest is read straight from the log.
+function gmStats() {
+  const d = psData(), t = d?.t, cut = (d?.through || 0) * 1000 - 6 * 36e5, near = new Set(), seen = new Map();
+  for (const e of stLog()) if (!t || e.t > cut) near.add(e.u.split(':').pop()); if (stNow?.u) near.add(stNow.u.split(':').pop());
+  return r => {
+    let x = seen.get(r[0]); if (x) return x;
+    x = { n: 0, last: 0 };
+    for (const id of r[5] ? [r[0], r[5]] : [r[0]]) {
+      const s = { id, uri: 'spotify:track:' + id, name: r[1], artist: r[2] }; let y;
+      if (near.has(id) || !t || !cfg.ghTok) { const g = pcGet(s); y = { n: g?.n || 0, last: stNow?.u === s.uri ? stNow.t : g?.prev || 0 }; }
+      else { const e = t[id], a = psApple(s); y = { n: (e ? e[0] : 0) + (a ? a.n : 0), last: Math.max(e ? e[2] * 1000 : 0, a ? a.last : 0) }; }
+      if (y.n > x.n) x.n = y.n; if (y.last > x.last) x.last = y.last;
+    }
+    seen.set(r[0], x); return x;
+  };
+}
+const gmOk = () => { const bad = disTest(); return r => !bad({ uri: 'spotify:track:' + r[0], name: r[1], alt: r[5] ? ['spotify:track:' + r[5]] : null }, r[2].split(', ')); };
+function gmOrder(rows, by, stat) {
+  const cmp = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }).compare, a = rows.map((r, i) => ({ r, i, s: stat(r) }));
+  const f = { old: (x, y) => x.s.last - y.s.last, new: (x, y) => y.s.last - x.s.last, most: (x, y) => y.s.n - x.s.n || y.s.last - x.s.last, least: (x, y) => x.s.n - y.s.n || x.s.last - y.s.last,
+    added: (x, y) => y.r[3] - x.r[3], added0: (x, y) => (x.r[3] || 1e12) - (y.r[3] || 1e12), title: (x, y) => cmp(x.r[1], y.r[1]), artist: (x, y) => cmp(x.r[2], y.r[2]) || cmp(x.r[1], y.r[1]) }[by];
+  if (f) a.sort((x, y) => f(x, y) || x.i - y.i); return a.map(x => x.r);
+}
+const gmAgo = t => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? (Date.now() - t < 36e5 ? 'just now' : Math.floor((Date.now() - t) / 36e5) + 'h ago') : d < 60 ? d + 'd ago' : new Date(t).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); };
+const gmDay = t => { const d = new Date(t * 1000); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
+// Covers load as they come on screen, a few at a time
+const gmWait = []; let gmLoads = 0;
+const gmSeen = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { gmSeen.unobserve(e.target); gmWait.push(e.target); } gmNext(); }, { rootMargin: '300px' });
+function gmNext() {
+  while (gmLoads < 6 && gmWait.length) {
+    const im = gmWait.shift(), c = im.dataset.c; if (!im.isConnected) continue;
+    if (!gmArt.has(c)) gmArt.set(c, rrImg(c.startsWith('http') ? c : 'https://i.scdn.co/image/ab67616d00001e02' + c).catch(() => null));
+    gmLoads++; gmArt.get(c).then(u => { if (u) im.src = u; else gmArt.delete(c); }).finally(() => { gmLoads--; gmNext(); });
+  }
+}
+function gmCover(el, rows, big) { // a song's cover, or a playlist's: its first four different ones
+  const c = [...new Set(rows.map(r => r[4]).filter(Boolean))].slice(0, big ? 4 : 1), use = c.length === 4 ? c : c.slice(0, 1);
+  el.className = 'gmcov' + (use.length === 4 ? '' : ' one'); el.replaceChildren(...use.map(k => { const im = new Image(); im.alt = ''; im.dataset.c = k; im.onerror = () => im.removeAttribute('src'); gmSeen.observe(im); return im; })); return el;
+}
+const gmEl = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+function gmRender() {
+  const d = gmData(), L = $('gmL'), q = gmFold($('gmFind').value).split(/\s+/).filter(Boolean), by = LS.get('gmSort', 'old');
+  gmP = gmP && d?.p.find(p => p.id === gmP.id) || null; const songs = !!gmP || q.length > 0;
+  $('gmBack').hidden = !gmP; $('gmH').textContent = gmP ? gmNm(gmP) : 'GM playlists'; $('gmHero').hidden = !gmP; $('gmBar').hidden = !songs || !d;
+  $('gmFind').placeholder = gmP ? 'Search in ' + gmNm(gmP) : 'Search songs and artists';
+  gmSeen.disconnect(); L.textContent = ''; gmRows = []; gmN = 0;
+  $('gmMsg').textContent = d ? '' : !cfg.ghTok ? 'To browse here, add the GitHub token in Settings (the one for play counts).' : gmBusy ? 'Loading your GM playlists…' : gmErr || 'Nothing to show yet.';
+  $('gmFoot').textContent = ''; if (!d) return;
+  const ok = gmOk(), stat = gmStats();
+  if (!songs) {
+    for (const p of d.p) {
+      const rows = p.s.filter(ok), no = rows.filter(r => !stat(r).n).length, li = gmEl('li', 'gmp'), b = gmEl('button', 'gmr'), m = gmEl('span', 'gmt');
+      m.append(gmEl('b', '', gmNm(p)), gmEl('small', '', gmCount(rows.length, no))); b.append(gmCover(gmEl('div'), rows, true), m);
+      b.onclick = () => { gmTop = $('gmSheet').scrollTop; gmP = p; $('gmFind').value = ''; gmRender(); $('gmSheet').scrollTop = 0; }; li.append(b); L.append(li);
+    }
+  } else {
+    let rows = gmP ? gmP.s : [...new Map(d.p.flatMap(p => p.s).map(r => [r[0], r])).values()]; rows = rows.filter(ok);
+    if (gmP) { $('gmName').textContent = gmNm(gmP); $('gmSub').textContent = gmCount(rows.length, rows.filter(r => !stat(r).n).length); gmCover($('gmCov'), rows, true); }
+    if (q.length) rows = rows.filter(r => { const t = gmFold(r[1] + ' ' + r[2]); return q.every(w => t.includes(w)); });
+    gmRows = gmOrder(rows, by, stat); $('gmSort').value = by; $('gmSortT').textContent = GM_SORT.find(x => x[0] === by)?.[1] || ''; $('gmPlay').disabled = !gmRows.length;
+    if (!gmRows.length) $('gmMsg').textContent = q.length ? 'No song or artist matches “' + $('gmFind').value.trim() + '”.' : 'No songs in this one.';
+    gmMore(stat);
+  }
+  const at = gmP ? gmP.at : Math.max(...d.p.map(p => p.at)); // when the job last read it from Spotify
+  $('gmFoot').textContent = (songs && gmRows.length ? 'Tap a song to play it, and the ones under it follow. + adds it to your queue. ' : '') + 'Songs you add or take out show here within about an hour.' + (gmP && at ? ' Last changed ' + new Date(at * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '');
+}
+const gmCount = (n, no) => n.toLocaleString() + (n === 1 ? ' song' : ' songs') + (no ? ' · ' + (no === n ? 'none' : no.toLocaleString() + ' never') + ' played' : '');
+function gmMore(stat = gmStats()) {
+  const by = LS.get('gmSort', 'old'), F = document.createDocumentFragment();
+  for (const r of gmRows.slice(gmN, gmN + GM_STEP)) {
+    const li = gmEl('li'), b = gmEl('button', 'gmr'), m = gmEl('span', 'gmt'), s = stat(r), a = gmEl('button', 't3q');
+    m.append(gmEl('b', '', r[1]), gmEl('small', '', r[2]), gmEl('small', '', /^added/.test(by) ? (r[3] ? 'Added ' + gmDay(r[3]) : 'Date added not known') : s.n ? s.n + (s.n === 1 ? ' play' : ' plays') + (s.last ? ' · ' + gmAgo(s.last) : '') : 'Never played'));
+    b.append(gmCover(gmEl('div'), [r]), m); b.title = 'Play “' + r[1] + '”'; b.onclick = () => gmPlay(gmRows.indexOf(r)); li.dataset.id = r[0]; li._r = r; a.onclick = () => gmQueue(r, a); gmQMark(a, r); li.append(b, a); F.append(li);
+  }
+  gmN = Math.min(gmRows.length, gmN + GM_STEP); $('gmL').append(F); gmMark();
+}
+$('gmSheet').addEventListener('scroll', () => { const S = $('gmSheet'); if (gmN < gmRows.length && S.scrollTop + S.clientHeight > S.scrollHeight - 1200) gmMore(); }, { passive: true });
+const gmQMark = (a, r) => { const on = gmQd.has(r[0]); a.innerHTML = on ? CHECK_S : PLUS_S; a.classList.toggle('done', on); a.disabled = on; a.title = a.ariaLabel = on ? 'In your queue' : 'Add “' + r[1] + '” to your queue'; };
+function gmMark() { for (const li of $('gmL').children) if (li._r) li.classList.toggle('on', !!cur?.id && (cur.id === li._r[0] || cur.id === li._r[5])); }
+every(1000, () => { if (!$('gmSheet').hidden) gmMark(); });
+const gmFail = e => { $('gmMsg').textContent = /404/.test(e.message) ? GM_NODEV : e.message; $('gmMsg').scrollIntoView({ block: 'center' }); };
+async function gmQueue(r, a) {
+  if (!(auth && canPlay())) return gmFail(new Error(GM_CONNECT));
+  a.disabled = true; $('gmMsg').textContent = '';
+  try { await sp('me/player/queue?uri=' + encodeURIComponent('spotify:track:' + r[0]), 'POST'); gmQd.add(r[0]); qToast('Added “' + r[1] + '” to your Spotify queue.'); flyQ(1); loadQueue(); }
+  catch (e) { flySrc = []; gmFail(e); }
+  gmQMark(a, r);
+}
+let gmPlaying = false;
+async function gmPlay(i) {
+  const run = gmRows.slice(i, i + GM_RUN); if (!run.length || gmPlaying) return;
+  gmPlaying = true; $('gmMsg').textContent = '';
+  try { await gmStart(run.map(r => 'spotify:track:' + r[0])); qToast('Playing “' + run[0][1] + '”'); setTimeout(poll, 900); }
+  catch (e) { gmFail(e); }
+  gmPlaying = false;
+}
+const GM_NODEV = 'Spotify has no active device right now. Open Spotify, play anything for a second, then try again here.', GM_CONNECT = 'Tap Settings › Connect again once so this app can play songs.';
+async function gmStart(uris) {
+  if (!canPlay()) throw new Error(GM_CONNECT);
+  try { await sp('me/player/play', 'PUT', { uris }); }
+  catch (e) {
+    if (!/404/.test(e.message)) throw e;
+    const l = ((await sp('me/player/devices'))?.devices || []).filter(d => d.id && !d.is_restricted); if (l.length !== 1) throw e; // Spotify is open somewhere but idle: start it there, unless there's a choice to make
+    await sp('me/player/play?device_id=' + encodeURIComponent(l[0].id), 'PUT', { uris });
+  }
+}
+function gmOpen() {
+  $('gmSheet').hidden = false; gmP = null; $('gmFind').value = ''; gmBusy = !!cfg.ghTok && !gmData(); gmRender(); $('gmSheet').scrollTop = 0;
+  disReady().then(gmFetch).then(got => { const was = gmBusy; gmBusy = false; if ((got || was) && !$('gmSheet').hidden) { const y = $('gmSheet').scrollTop, n = gmN; gmRender(); while (gmN < n && gmN < gmRows.length) gmMore(); $('gmSheet').scrollTop = y; } }).catch(() => {});
+}
+$('gmSort').append(...GM_SORT.map(([v, t]) => new Option(t, v)));
+$('gmSort').onchange = () => { LS.set('gmSort', $('gmSort').value); gmRender(); };
+$('gmPlay').onclick = () => gmPlay(0);
+$('gmBack').onclick = () => { gmP = null; $('gmFind').value = ''; gmRender(); $('gmSheet').scrollTop = gmTop; };
+{ let t; $('gmFind').oninput = () => { clearTimeout(t); t = setTimeout(gmRender, 180); }; }
+$('gmBtn').onclick = $('gmIdle').onclick = $('gmUp').onclick = gmOpen;
+$('gmClose').onclick = () => { $('gmSheet').hidden = true; $('gmFind').blur(); };
 /* ---------- is Spotify taking changes, is YouTube answering (Kaj, Dec 31) ----------
    The two small icons use what the app already knows, never a request of their own: Spotify's last answers (rlState), YouTube's
    used-up mark, and the hourly check the Genres Mix job writes to GitHub (quota_log.csv, needs the token in Settings).
