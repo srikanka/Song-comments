@@ -633,6 +633,9 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 .dpc .ptop.phot.lit::before{inset:-11px -11px -8px}
 @keyframes pillIn{from{filter:brightness(1.7)}to{filter:none}}
 @keyframes pillFlare{0%{opacity:0;transform:scale(.8,.4)}14%{opacity:1;transform:scale(1.06,1.25)}28%{opacity:.7;transform:scale(1,.95)}42%{opacity:.95;transform:scale(1.04,1.15)}100%{opacity:0;transform:scale(1,.7)}}
+/* Kaj (Dec 31): Hit and Massive Hit burn longer, about 6 s, then the still glow (it still ends, no loop) */
+.dpc .ptop.phit.lit::before,.dpc .ptop.pmega.lit::before{animation:pillBurn 6s ease-in-out 1}
+@keyframes pillBurn{0%{opacity:0;transform:scale(.8,.4)}5%{opacity:1;transform:scale(1.06,1.25)}12%{opacity:.7;transform:scale(1,.95)}20%{opacity:1;transform:scale(1.05,1.2)}29%{opacity:.65;transform:scale(1,.92)}38%{opacity:.95;transform:scale(1.04,1.16)}48%{opacity:.6;transform:scale(1,.92)}58%{opacity:.85;transform:scale(1.03,1.1)}70%{opacity:.5;transform:scale(1,.9)}80%{opacity:.6;transform:scale(1.02,1)}100%{opacity:0;transform:scale(1,.7)}}
 @media (prefers-reduced-motion:reduce){.dpc .ptop.lit,.dpc .ptop.lit::before{animation:none}}
 .dpc .ptop{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 255 255/.16);color:#fff;font-weight:700;font-size:.9em;line-height:1.5}
 .dctl.dmini{flex:none;gap:4px;padding:0}
