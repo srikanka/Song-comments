@@ -1071,6 +1071,16 @@ body.docked:not([data-v=lyrics]) #bgGlow{display:none}
 body.docked::before{height:calc(env(safe-area-inset-top) + 30px);pointer-events:none;background:linear-gradient(180deg,color-mix(in oklab,var(--bg) 80%,transparent) 0,color-mix(in oklab,var(--bg) 62%,transparent) 55%,transparent)}
 /* Kaj (Dec 31): slimmer bar. Repeat and Play on TV are in the ⋯ menu; the play count and the playlist share one line, and a tap on it
    shows the rest (why it's in the mix, Top 10%, last played, every playlist). A playlist name wraps rather than being cut off. */
+/* Kaj (Dec 31): is Spotify taking changes, is YouTube answering: lit in their colours when yes, grey when no. A tap says why. */
+.dock .svc{display:inline-flex;align-items:center;gap:6px;flex:none;width:auto;height:22px;min-height:0;padding:0 7px;border:0;border-radius:999px;background:rgb(0 0 0/.42);box-shadow:none;position:relative;cursor:pointer}
+.dock .svc::before{content:"";position:absolute;inset:-10px -8px}
+.dock .sv{display:block;flex:none;height:15px;width:auto;fill:#8d8d94;stroke:none;opacity:.75;transition:fill .4s,opacity .4s}
+.dock .sv path{fill:none;stroke:#17151b;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dock .svy path{fill:#17151b;stroke-width:1}
+.dock .svs.ok{fill:#1ed760;opacity:1}.dock .svy.ok{fill:#ff2d2d;opacity:1}.dock .svy.ok path{fill:#fff;stroke:#fff}
+.svp{display:none;position:absolute;left:12px;bottom:calc(100% + 8px);z-index:5;box-sizing:border-box;flex-direction:column;gap:12px;padding:14px;border-radius:20px;background:rgb(16 14 20/.96);border:1px solid var(--line);box-shadow:0 14px 40px rgb(0 0 0/.55)}
+.dock>#svp{width:calc(100% - 90px);max-width:350px;margin:0}.svp.on{display:flex}.svp p{display:flex;gap:11px;margin:0;font:500 16px/1.4 var(--ui);color:rgb(255 255 255/.8)}.svp b{display:block;color:#fff}.dock .svp .sv{height:20px;width:24px;margin-top:2px}
+.dock .svc{flex:0 0 30px;flex-direction:column;justify-content:center;gap:9px;width:30px;height:52px;padding:0;background:rgb(0 0 0/.34)}.dock .svc::before{inset:-4px -2px}
 .dline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dline .dpc{grid-column:1;margin:0;min-width:0}
 .dline .dinrow{grid-column:2;min-width:0;gap:6px}.dline .dinrow[hidden]{display:none}
@@ -1298,8 +1308,9 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
     <div class="dqb" id="upnBody"><div class="dqs"><p class="dqt dql" id="upnLeft" hidden></p><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button></div><button class="dqx" id="upnX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>Close list</button></div>
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
+  <div class="svp" id="svp" role="status"><p><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><span><b></b><span></span></span></p><p><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg><span><b></b><span></span></span></p></div>
   <div class="dline" id="dLine"><div class="dpc" id="dPc" hidden role="button" tabindex="0"></div><div class="dinrow" id="dInW" hidden><p class="inlist din" id="dIn" hidden></p><button data-p="addPl" class="chip add">+ Playlist</button></div><button id="dMore" class="dmore" aria-expanded="false" aria-label="Show more about this song" title="Show more about this song"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
-  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Repeat, Play on TV, Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><i class="dmr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg></i></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
+  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="svc" class="svc" aria-expanded="false"><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Repeat, Play on TV, Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><i class="dmr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg></i></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
   <div class="dvrow"><button id="dRep" class="dvi dmi drep" data-l="Repeat song" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg class="i" viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dvi dmi dcast" data-l="Play on TV" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><div class="seg cord" role="group" aria-label="Order of comments"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div><div class="seg cmode" id="cmode" role="group" aria-label="How comments are shown"><button data-m="spot" aria-pressed="true" title="One comment at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M8 10h8M8 14h5"/></svg><span>One by one</span></button><button data-m="list" aria-pressed="false" title="All the comments in a list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h11"/></svg><span>All</span></button></div><button id="auto" aria-pressed="false">Auto-scroll</button><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
@@ -1634,6 +1645,7 @@ async function sp(path, method = 'GET', body, retried) {
   let r; try { r = await fetch('https://api.spotify.com/v1/' + path, o); } catch (e) { const x = new Error(e.name === 'AbortError' ? 'Spotify didn’t answer in time. Check your connection and try again.' : 'Couldn’t reach Spotify. Check your connection.'); x.code = 'net'; throw x; } finally { clearTimeout(to); }
   if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
+  if (r.ok && (Date.now() - (bk.ok || 0) > 300000 || bk.ok <= bk.last)) { bk.ok = Date.now(); saveRl(); } // when Spotify last said yes, for the status icons
   if (r.ok && (bk.hits || bk.until)) { bk.hits = 0; bk.until = 0; bk.quota = false; saveRl(); }
   if (r.status === 204) return null;
   if (r.status === 429) {
@@ -2253,13 +2265,14 @@ every(100, () => tickLyrics(false));
 setView(view);
 
 /* ---------- YouTube ---------- */
+let ytBad = ''; // why YouTube says no, other than the daily limit (a wrong key)
 async function yt(path, params) {
   if (path === 'search') countSearch();
   const r = await fetch('https://www.googleapis.com/youtube/v3/' + path + '?' + new URLSearchParams({ ...params, key: cfg.apiKey })).catch(() => null);
   if (!r) throw new Error('Couldn’t reach YouTube. Check your connection.');
   const j = await r.json().catch(() => ({}));
-  if (j.error) { const e = new Error(j.error.message || 'YouTube error'); e.reason = j.error.errors?.[0]?.reason || j.error.status || ''; throw e; }
-  return j;
+  if (j.error) { const e = new Error(j.error.message || 'YouTube error'); e.reason = j.error.errors?.[0]?.reason || j.error.status || ''; if (/keyInvalid|accessNotConfigured|SERVICE_DISABLED/i.test(e.reason) || /API key not valid|referer|referrer/i.test(e.message)) ytBad = errText(e); throw e; }
+  ytBad = ''; return j;
 }
 function errText(e) {
   if (/quota/i.test(e.reason) || /quota exceeded/i.test(e.message)) return "YouTube's 100 searches for today are used up (shared with the Mac app), so new songs can't be looked up until it resets at midnight Pacific time. Songs you've played before still work.";
@@ -5800,6 +5813,63 @@ async function psFetch(force) {
 }
 setInterval(() => { psFetch().catch(() => {}); }, 5 * 60000);
 setTimeout(() => { psFetch().catch(() => {}); }, 4000);
+/* ---------- is Spotify taking changes, is YouTube answering (Kaj, Dec 31) ----------
+   The two small icons use what the app already knows, never a request of their own: Spotify's last answers (rlState), YouTube's
+   used-up mark, and the hourly check the Genres Mix job writes to GitHub (quota_log.csv, needs the token in Settings).
+   When that check says playlists are free again after a refusal, this app's own (guessed) wait ends too. */
+const QL_URL = PS_URL.replace('play_counts.json', 'quota_log.csv');
+const svB = k => rlState[k];
+const svAt = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+async function qlFetch() {
+  if (!cfg.ghTok || !stOnline() || Date.now() - (+LS.get('qlAt', 0) || 0) < 10 * 60000) return;
+  LS.set('qlAt', Date.now());
+  const r = await psGet(cfg.ghTok, '', QL_URL); if (r.status !== 200) return;
+  const m = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d),([^,]*),(.*)$/.exec(r.text.trim().split('\n').pop().trim()); if (!m) return;
+  const q = { at: Date.parse(m[1] + 'T' + m[2] + ':00Z'), pl: m[4].trim() === 'ok' ? 'ok' : m[4].trim() === 'quota used up' ? 'out' : '' };
+  LS.set('qLog', q);
+  if (q.pl === 'ok') {
+    let free = false; for (const k of ['pl', 'plw']) { const b = svB(k); if (b.quota && b.until > Date.now() && q.at > b.last) { b.until = 0; free = true; } }
+    if (free) { saveRl(); qFlush().catch(() => {}); }
+  }
+  svDraw();
+}
+function svSpotify() {
+  if (!navigator.onLine) return { t: 'No internet connection.' };
+  if (!auth) return { t: 'Not connected. Connect it in Settings.' };
+  if (!canEdit()) return { t: 'It needs permission to make changes. Connect it again in Settings.' };
+  const now = Date.now(), g = svB('gen'), p = svB('pl'), w = svB('plw'), L = LS.get('qLog', null);
+  if (g.until > now || (g.quota && g.hits)) return { t: 'Not taking likes or other changes right now. Next try ' + (g.until > now ? waitText(g.until - now) : 'in a few minutes') + '.' };
+  const until = Math.max(p.until, w.until), no = Math.max(p.quota ? p.last : 0, w.quota ? w.last : 0), ok = Math.max(p.ok || 0, w.ok || 0, L?.pl === 'ok' ? L.at : 0);
+  const kept = 'Playlist changes and dislikes are kept and sent by themselves', out = L?.pl === 'out' && L.at > ok && now - L.at < 3 * 36e5;
+  if (until > now) return { t: 'Not taking playlist changes right now. ' + kept + '; next try ' + waitText(until - now) + '. Likes still work.' };
+  if (out || (no > ok && now - no < 12 * 36e5)) return { t: 'It refused playlists when last checked, at ' + svAt(Math.max(out ? L.at : 0, no)) + '. If a change is refused, it’s kept and sent by itself. Likes still work.' };
+  return { ok: true, t: 'Taking changes: likes, dislikes and playlists.' };
+}
+function svYouTube() {
+  if (!navigator.onLine) return { t: 'No internet connection.' };
+  if (!cfg.apiKey) return { t: 'No YouTube key yet. Add it in Settings.' };
+  if (altMode()) { let t = Math.ceil(Date.now() / 9e5) * 9e5; const d = pacificDay(); for (let i = 0; i < 100 && new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) === d; i++) t += 9e5;
+    return { t: 'Today’s limit is used up. New songs use backup comments until it resets at ' + svAt(t) + '.' }; }
+  if (ytBad) return { t: ytBad };
+  return { ok: true, t: 'Working: new songs can be looked up.' };
+}
+function svDraw() {
+  const open = $('svp').classList.contains('on');
+  const s = [svSpotify(), svYouTube()], key = s.map(x => +!!x.ok).join('');
+  if (key !== svDraw.k) {
+    svDraw.k = key;
+    s.forEach((x, i) => { for (const e of document.querySelectorAll(i ? '.svy' : '.svs')) e.classList.toggle('ok', !!x.ok); });
+    $('svc').title = 'Spotify ' + (s[0].ok ? 'is' : 'isn’t') + ' taking changes, YouTube ' + (s[1].ok ? 'is' : 'isn’t') + ' available';
+    $('svc').setAttribute('aria-label', $('svc').title + '. Show details');
+  }
+  if (open) s.forEach((x, i) => { const r = $('svp').children[i]; r.querySelector('b').textContent = i ? 'YouTube' : 'Spotify'; const t = r.querySelector('span span'); if (t.textContent !== x.t) t.textContent = x.t; });
+}
+function svOpen(on) { $('svp').classList.toggle('on', on); $('svc').setAttribute('aria-expanded', String(on)); clearTimeout(svOpen.t); if (on) { svDraw(); svOpen.t = setTimeout(() => svOpen(false), 12000); } }
+$('svc').onclick = e => { e.stopPropagation(); const on = !$('svp').classList.contains('on'); if (on) dMenu(false); svOpen(on); };
+document.addEventListener('click', e => { if ($('svp').classList.contains('on') && !e.target.closest('#svc')) svOpen(false); }, true);
+every(1000, svDraw); svDraw();
+setInterval(() => { qlFetch().catch(() => {}); }, 60000); setTimeout(() => { qlFetch().catch(() => {}); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) qlFetch().catch(() => {}); });
 // Apple Music plays from before the move to Spotify (Kaj, Dec 19): the log's "a" part, matched by title + a shared
 // artist, the same rule as the Genres Mix build (title without brackets or " - …", letters and digits only).
 const psClean = x => (x || '').normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -5913,10 +5983,10 @@ $('saveGh').onclick = async () => {
   $('ghMsg').textContent = 'Checking…'; $('ghMsg').className = '';
   await psFetch(true).catch(() => {}); psShowStatus(); if (cur) pcShow(cur);
 };
-async function psGet(tok, tag) {
+async function psGet(tok, tag, url = PS_URL) {
   const h = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' };
   if (tag) h['If-None-Match'] = tag;
-  const r = await fetch(PS_URL, { headers: h, cache: 'no-store' });
+  const r = await fetch(url, { headers: h, cache: 'no-store' });
   return { status: r.status, text: r.status === 200 ? await r.text() : '', etag: r.headers.get('etag') || '' };
 }
 function dateFacts(s, a) {
