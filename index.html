@@ -1949,32 +1949,67 @@ async function wpSearch(q) { const j = await (await fetch(WP + '/w/api.php?actio
 async function wpSummary(title) { const r = await fetch(WP + '/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_'))); if (!r.ok) return null; const j = await r.json(); return j.type === 'disambiguation' ? null : j; }
 const MUSIC = /(singer|rapper|musician|band|group|duo|composer|songwriter|DJ|producer|vocalist|record|artist|music)/i;
 const bare = x => (x || '').toLowerCase().replace(/\s*[(\[].*?[)\]]/g, '').replace(/\s+-\s+.*$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-async function wpSong(name, artist) {
-  const n = bare(name);
-  for (const t of await wpSearch('"' + name.replace(/\s*[(\[].*$/, '').replace(/\s+-\s+.*$/, '') + '" ' + artist + ' song')) {
-    if (!bare(t).startsWith(n)) continue;
-    const j = await wpSummary(t);
-    if (j && /\bsong\b|\bsingle\b|track/i.test((j.description || '') + ' ' + j.extract) && j.extract.toLowerCase().includes(artist.toLowerCase().split(' ')[0])) return j;
+// The right article, or none (Kaj, Dec 31: accurate facts). An artist is matched by their Spotify ID, which Wikidata
+// keeps for most artists, so a namesake can't be picked. Without that ID on file, the name alone isn't enough: the
+// article must be about a musician, must not carry somebody else's Spotify ID, and must mention this song, its album
+// or another artist on it. A song's article must have exactly its title and name one of its artists.
+const nn = x => normName((x || '').replace(/&/g, ' and ')).replace(/^the /, '');
+const says = (text, name) => { const n = nn(name); return n.length > 1 && (' ' + nnText(text) + ' ').includes(' ' + n + ' '); };
+const nnText = x => (x || '').toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const quoted = (text, title) => { const t = nnText(title); return !!t && [...(text || '').matchAll(/["“]([^"”]{1,90})["”]/g)].some(m => nnText(m[1].replace(/\s*\(.*$/, '')) === t); };
+const claimVals = (C, p) => (C?.[p] || []).filter(c => c.rank !== 'deprecated' && c.mainsnak?.snaktype === 'value').map(c => c.mainsnak.datavalue?.value).filter(Boolean);
+async function wdEntity(qid) { const j = await getJSON(WD + 'props=claims%7Clabels%7Csitelinks&sitefilter=enwiki&ids=' + qid, 14), e = j.entities?.[qid]; return e && e.missing == null ? e : null; }
+async function wdByArtistId(aid) {
+  const j = await getJSON(WD.replace('action=wbgetentities', 'action=query&list=search&srlimit=2') + 'srsearch=haswbstatement:P1902=' + encodeURIComponent(aid), 12);
+  if (!j.query) throw new Error('no answer');
+  const r = j.query.search || []; return r.length === 1 ? r[0].title : '';
+}
+async function wpSong(name, artists) {
+  const core = coreTitle(name) || name, n = nn(core);
+  for (const t of await wpSearch('"' + core + '" ' + artists[0] + ' song')) {
+    if (nn(t) !== n) continue;
+    const j = await wpSummary(t); if (!j) continue;
+    const d = j.description || '', x = j.extract || '';
+    if (/\b(album|EP|film|series|novel|episode|soundtrack)\b/i.test(d) || !/\b(song|single|track|instrumental)\b/i.test(d + ' ' + x.slice(0, 160))) continue;
+    if (!artists.some(a => says(x, a))) continue;
+    j.cover = !artists.some(a => says(d + ' ' + (splitSentences(x)[0] || ''), a)); // somebody else's song first
+    return j;
   }
   return null;
 }
-async function wpArtist(artist) {
-  const tries = [artist, artist + ' (singer)', artist + ' (band)', artist + ' (musician)', artist + ' (rapper)'];
-  for (const t of tries) { const j = await wpSummary(t).catch(() => null); if (j && MUSIC.test((j.description || '') + ' ' + j.extract.slice(0, 200))) return j; }
-  for (const t of await wpSearch(artist + ' musician')) { if (!bare(t).startsWith(bare(artist))) continue; const j = await wpSummary(t); if (j && MUSIC.test((j.description || '') + ' ' + j.extract.slice(0, 200))) return j; }
+async function wpArtist(artist, aid, s) {
+  if (aid) {
+    const qid = await wdByArtistId(aid);
+    if (qid) { const t = (await wdEntity(qid))?.sitelinks?.enwiki?.title, j = t ? await wpSummary(t) : null; return j ? Object.assign(j, { qid }) : { qid }; }
+  }
+  const core = coreTitle(s.name) || s.name, alb = (s.album || '').replace(/\s*[(\[].*$/, '').trim(), seen = new Set();
+  const proof = x => quoted(x, core) || (core.split(' ').length > 2 && says(x, core)) || (alb.length > 4 && nn(alb) !== nn(artist) && nn(alb) !== nn(core) && alb.includes(' ') && says(x, alb)) || (s.anames || []).some(a => nn(a) !== nn(artist) && a.length > 5 && says(x, a));
+  const tries = [artist, artist + ' (singer)', artist + ' (band)', artist + ' (musician)', artist + ' (rapper)', artist + ' (composer)'];
+  for (const t of tries.concat(await wpSearch(artist + ' musician'))) {
+    if (nn(t) !== nn(artist)) continue;
+    const j = await wpSummary(t).catch(() => null);
+    if (!j || seen.has(j.title) || !MUSIC.test(j.description || (j.extract || '').slice(0, 200))) continue;
+    seen.add(j.title);
+    const qid = j.wikibase_item || '', ids = qid ? claimVals((await wdEntity(qid))?.claims, 'P1902') : [];
+    if (aid && ids.length && !ids.includes(aid)) continue; // another artist with the same name
+    if ((aid && ids.includes(aid)) || proof((await wpFull(j.title)).text)) return Object.assign(j, { qid });
+  }
   return null;
 }
-async function mbCredits(name, artist) {
-  const q = await mb('recording/?limit=5&query=' + encodeURIComponent('recording:"' + name.replace(/\s*[(\[].*$/, '').replace(/\s+-\s+.*$/, '') + '" AND artist:"' + artist + '"'));
-  const rec = (q.recordings || []).filter(r => r.score >= 85).sort((a, b) => (a['first-release-date'] || '9').localeCompare(b['first-release-date'] || '9'))[0];
+async function mbCredits(name, artists) {
+  const core = coreTitle(name) || name, again = async p => { try { return await mb(p); } catch { return mb(p); } }; // it's often busy: one more try
+  const q = await again('recording/?limit=10&query=' + encodeURIComponent('recording:"' + core.replace(/"/g, '') + '" AND artist:"' + artists[0].replace(/"/g, '') + '"'));
+  const same = (q.recordings || []).filter(r => r.score >= 85 && nn(r.title) === nn(core) && (r['artist-credit'] || []).some(c => artists.some(a => nn(a) === nn(c.name) || nn(a) === nn(c.artist?.name))) && !/\b(live|remix|karaoke|cover|demo)\b/i.test(r.title.slice(core.length) + ' ' + (r.disambiguation || '')));
+  const rec = same.sort((a, b) => (a['first-release-date'] || '9').localeCompare(b['first-release-date'] || '9'))[0];
   if (!rec) return null;
   const out = { first: rec['first-release-date'] || '' };
-  const d = await mb('recording/' + rec.id + '?inc=artist-rels+work-rels');
+  const d = await again('recording/' + rec.id + '?inc=artist-rels+work-rels+recording-rels+artist-credits');
   const names = type => [...new Set((d.relations || []).filter(r => r.type === type && r.artist).map(r => r.artist.name))];
   out.producers = names('producer');
+  out.samples = [...new Set((d.relations || []).filter(r => r.type === 'samples material' && r.direction === 'forward' && r.recording?.title && r.recording['artist-credit']?.length).map(r => '“' + r.recording.title + '” by ' + r.recording['artist-credit'].map(c => c.name + (c.joinphrase || '')).join('')))].slice(0, 2);
   const work = (d.relations || []).find(r => r.work)?.work;
   if (work) {
-    const w = await mb('work/' + work.id + '?inc=artist-rels');
+    const w = await again('work/' + work.id + '?inc=artist-rels');
     const wn = types => [...new Set((w.relations || []).filter(r => types.includes(r.type) && r.artist).map(r => r.artist.name))];
     out.writers = wn(['writer', 'composer', 'lyricist']);
     out.lang = (w.languages || [])[0] || '';
@@ -1985,17 +2020,19 @@ const LANGS = { eng: 'English', tam: 'Tamil', hin: 'Hindi', kor: 'Korean', jpn: 
 // Wikipedia and MusicBrainz about the playing song, kept 30 days; the About page and Did you know share it.
 const aboutP = {};
 function aboutData(s) {
-  const a = about[s.id];
-  if (a && Date.now() - a.at < 30 * 864e5) return Promise.resolve(a);
-  if (aboutP[s.id]) return aboutP[s.id];
-  const artist = s.anames?.[0] || s.artist;
-  return (aboutP[s.id] = (async () => {
-    const [song, art, cred] = await Promise.all([wpSong(s.name, artist).catch(() => null), wpArtist(artist).catch(() => null), mbCredits(s.name, artist).catch(() => null)]);
-    const pick = j => j && { t: j.title, x: j.extract, d: j.description || '', img: j.thumbnail?.source || '', url: j.content_urls?.mobile?.page || j.content_urls?.desktop?.page || '' };
-    const a = { at: Date.now(), song: pick(song), art: pick(art), cred };
+  const a = about[s.id], ids = !!s.aids?.length;
+  if (a?.v === 2 && (a.ids || !ids) && Date.now() - a.at < 30 * 864e5) return Promise.resolve(a);
+  const pk = s.id + ids; if (aboutP[pk]) return aboutP[pk];
+  const artists = s.anames?.length ? s.anames : [s.artist];
+  return (aboutP[pk] = (async () => {
+    let miss = false; const no = () => { miss = true; return null; };
+    const [song, art, cred] = await Promise.all([wpSong(s.name, artists).catch(no), wpArtist(artists[0], s.aids?.[0], s).catch(no), mbCredits(s.name, artists).catch(no)]);
+    const pick = j => j?.title ? { t: j.title, x: j.extract, d: j.description || '', img: j.thumbnail?.source || '', url: j.content_urls?.mobile?.page || j.content_urls?.desktop?.page || '' } : null;
+    // a lookup that failed is tried again tomorrow, not in 30 days
+    const a = { v: 2, ids, at: Date.now() - (miss ? 29 * 864e5 : 0), song: pick(song), cover: !!song?.cover, art: pick(art), qid: art?.qid || '', cred };
     about[s.id] = a; const ks = Object.keys(about); if (ks.length > 150) for (const k of ks.slice(0, ks.length - 150)) delete about[k]; LS.set('about', about);
     return a;
-  })().finally(() => { delete aboutP[s.id]; }));
+  })().finally(() => { delete aboutP[pk]; }));
 }
 async function loadAbout() {
   const s = cur; if (!s) return; aboutFor = s.id;
@@ -5804,7 +5841,7 @@ function factsAdd(list, s) {
   for (const f of list || []) if (f?.t && !fx.pool.some(x => x.t === f.t)) { fx.pool.push(f); added++; }
   if (!added) return;
   // what's still to come is re-ordered: a song fact, an artist fact, a number, round and round, the best of each first
-  const shown = fx.seq.slice(0, fx.i + 1), left = fx.pool.filter(f => !shown.includes(f));
+  const shown = fx.seq.slice(0, fx.i + 1), good = fx.pool.filter(f => f.p >= 4).length, left = fx.pool.filter(f => !shown.includes(f) && (f.p >= 4 || good < 4)); // tempo, views and the like only when there's little else
   const by = FX_G.map(g => left.filter(f => f.g === g).sort((a, b) => b.p - a.p)), next = [];
   while (by.some(q => q.length)) for (const q of by) if (q.length) next.push(q.shift());
   fx.seq = shown.concat(next);
@@ -6167,7 +6204,7 @@ function pcGet(s) {
 }
 function playFacts(s) {
   const e = pcOld(s, pcGet(s));
-  return e?.n >= 3 ? [{ t: 'You’ve played this ' + e.n + ' times' + (e.apple ? ', ' + e.apple + ' of them on Apple Music' : (e.all ? '' : PC_WHERE) + ' since ' + new Date(e.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })) + '.', src: e.all ? 'Your play log' : PC_SRC, g: 'more', p: e.n >= 10 ? 4 : 2 }] : [];
+  return e?.n >= 3 ? [{ t: 'You’ve played this ' + e.n + ' times' + (e.apple ? ', ' + e.apple + ' of them on Apple Music' : (e.all ? '' : PC_WHERE) + ' since ' + new Date(e.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })) + '.', src: e.all ? 'Your play log' : PC_SRC, g: 'more', p: 2 }] : [];
 }
 function psStatus() {
   const d = psData(), err = LS.get('psErr', '');
@@ -6385,25 +6422,32 @@ async function wpFull(title) {
   if (!pg || pg.missing || !pg.extract) throw new Error('no article');
   return { title: pg.title, text: pg.extract, qid: pg.pageprops?.wikibase_item || '', url: WP + '/wiki/' + encodeURIComponent(pg.title.replace(/ /g, '_')) };
 }
-const FX_SKIP = /^(references|external links|see also|notes|further reading|bibliography|(selected )?discography|filmography|track ?listing|personnel|credits|(weekly |year-end |monthly )?charts?|certifications|release history|awards and nominations|accolades|videography|(concert )?tours|footnotes|sources|citations|cast|plot|synopsis|songs|soundtrack listing)\b/i;
+const FX_SKIP = /^(references|external links|see also|notes|further reading|bibliography|(selected )?discography|filmography|track ?listing|personnel|credits|(weekly |year-end |monthly |decade-end |all-time )?charts?( performance)?|commercial performance|certifications|release history|awards and nominations|accolades|videography|(concert )?tours?|footnotes|sources|citations|cast|plot|synopsis|songs|soundtrack listing|formats.*|critical (reception|response)|reception|box office|marketing|legal.*|controvers.*)\b/i;
+// What makes a line worth reading: how it was made, what it samples or means, real firsts and records. Chart positions
+// and plain release news ("the album debuted at number three") score low (Kaj, Dec 31).
 const FX_HOT = [
-  [/\b(first|only|youngest|oldest|largest|biggest|longest|fastest|highest|record(s|ed|-breaking|-setting)?|milestone|history|historic)\b/i, 3],
-  [/\b(won|wins|winning|award(s|ed)?|honou?r(s|ed)?|grammy|filmfare|national film award|padma|oscar|academy award|nominat\w*|accolade)\b/i, 2.4],
-  [/\b\d[\d,.]*\s*(million|billion|crore|lakh)\b|\b(platinum|gold|diamond)\b|\bnumber[- ]one\b|\bno\. ?1\b|\btopped\b|\bpeak(ed|ing)?\b|\bcharts?\b|\bviral\b|\btrend(ed|ing)\b|\bviews\b|\bstreams?\b/i, 2],
-  [/\b(inspired|inspiration|originally|initially|improvis\w*|nickname\w*|named after|stage name|began (his|her|their) career|grew up|trained|self-taught|discovered|debut\w*|sampl\w+|remix\w*|covered|tribute|dedicated|childhood|accident\w*|secret\w*|surpris\w*|iconic|legend\w*|collaborat\w*|in (a|one) (single )?(day|night|take|session)|minutes)\b/i, 1.6],
-  [/\b(1[89]\d\d|20[0-3]\d)\b/, 0.5],
+  [/\b(the|became|become|becoming|as) (first|only|youngest|oldest|largest|biggest|longest|fastest|highest|most|best[- ]selling)\b(?! (single|album|verse|entry|time|few|couple|season|track|song|studio|release|week|day|being|of (four|three|two)))|\brecord[- ](breaking|setting)\b|\bworld record\b|\bguinness\b/i, 2.6],
+  [/\b(inspired|inspiration|improvis\w*|freestyled|nicknamed|named (after|for)|stage name|grew up|self-taught|childhood|by accident|accidentally|sampl(es|ed|ing)|interpolat\w*|written (in|about|for|after|while|during)|wrote (it|the song|this|the lyrics)|about (his|her|their)|dream(ed|t)|in (a|one|under|just) (single |one |\w+ )?(day|night|take|sitting|session|hours?|minutes)|recorded (in|at|on|with|while|during)|originally (?!released|scheduled|signed)|tribute|dedicated (it|the (song|album|track))|homage|refers? to|metaphor|title (is|was|refers|comes|means)|raga|folk song|demo|rejected|turned down|almost)\b/i, 2.6],
+  [/\b(conceived|idea|came up with|co-?wrote|wrote|written by|composed|filmed|shot in|influence[ds]?|lyrics (are|were|was|is|of|deal|speak|describe)|meaning|theme|describe[sd]?|collaborat\w*|discovered|first (met|heard|recorded|performed)|began (his|her|their)|debut as)\b/i, 1.3],
+  [/\b(won|awarded|received|earned)\b/i, 1],
+  [/\b(grammy|national film award|padma|academy award|oscar|golden globe|first filmfare)/i, 1.6],
+  [/\b\d[\d,.]*\s*(million|billion|crore|lakh)\b|\bnumber[- ]one\b|\bno\. ?1\b|\btopped\b|\bviral\b|\biconic\b|\blegend\w*\b|\bfeatured in\b|\bused in\b/i, 1.4],
+  [/\b(1[89]\d\d|20[0-3]\d)\b/, 0.4],
 ];
 const FX_COLD = [
-  [/\b(is|was|are|were) an? (\w+ ){0,4}(singer|composer|musician|band|group|duo|song|single|rapper|producer|songwriter|actor|actress|film|album)\b/i, -3],
-  [/\b(died|death|dead|killed|suicide|murder\w*|arrest\w*|lawsuit|sued|court|controvers\w*|allegation\w*|accused|divorce\w*|illness|cancer|hospital\w*|criticis\w*|criticiz\w*|plagiari\w*|banned)\b/i, -3],
-  [/\b(according to|reportedly|citation|stated that|said that|told)\b/i, -1],
+  [/\b(is|was|are|were) an? ([\w-]+ ){0,4}(singer|composer|musician|band|group|duo|song|single|rapper|producer|songwriter|actor|actress|film|album)\b/i, -3],
+  [/\b(died|death|dead|killed|suicide|murder\w*|arrest\w*|lawsuit|sued|court|controvers\w*|allegation\w*|accused|divorce\w*|illness|cancer|hospital\w*|criticis\w*|criticiz\w*|plagiari\w*|banned|overdose|assault\w*)\b/i, -4],
+  [/\b(according to|reportedly|rumou?r\w*|citation|stated that|said that|told|claimed)\b/i, -1.5],
+  [/\b(peak(ed|ing)?|debuted at|charted|re-?(entered|charted)|chart positions?|certified|nominat\w*|copies|weeks)\b/i, -1.2],
+  [/\b(airplay|charts?|peak position|of the year)\b|\bis one of the\b/i, -1.2],
+  [/\b(signed (a|an|to|with)|record deal|was released|were released|released (his|her|their|the)|announced|tour)\b/i, -1.2],
 ];
-const ABBR = /^(mr|mrs|ms|dr|st|jr|sr|mt|no|nos|vol|vs|feat|ft|inc|ltd|co|bros|approx|est|op|ch|pp|ca|c|lit|transl|var|fig|ed|eds)\.$/i;
+const ABBR = /^(mr|mrs|ms|dr|st|jr|sr|mt|no|nos|vol|vs|feat|ft|inc|ltd|co|bros|approx|est|op|ch|pp|ca|c|lit|transl|var|fig|ed|eds|jan|feb|mar|apr|aug|sept?|oct|nov|dec|v|pt)\.$/i;
 function splitSentences(p) {
   const out = [], re = /[.!?]["”’)\]]*\s+(?=["“‘(]?[\p{Lu}\d])/gu; let start = 0, m;
   while ((m = re.exec(p))) {
     const last = /(\S+)$/.exec(p.slice(start, m.index + 1))?.[1] || '';
-    if (/^(\p{Lu}\.)+$/u.test(last) || ABBR.test(last)) continue; // initials (A. R. Rahman) and abbreviations
+    if (/^["“(]?(\p{Lu}\p{Ll}?\.)+$/u.test(last) || ABBR.test(last)) continue; // initials (A. R. Rahman, Pa. Ranjith) and abbreviations
     out.push(p.slice(start, m.index + m[0].trimEnd().length).trim()); start = m.index + m[0].length;
   }
   out.push(p.slice(start).trim());
@@ -6411,133 +6455,198 @@ function splitSentences(p) {
 }
 const fxClean = s => s.replace(/\s*\((?=[^()]*(?:[:;]|\bborn\b|\bpronounced\b|\blit\.|\btransl\.|[Ͱ-Ͽ֐-ۿऀ-෿฀-࿿ᄀ-ᇿ぀-ヿ㐀-鿿가-힯]))[^()]*\)/gu, '')
   .replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
-// The sentences most likely to surprise: firsts and records, awards, big numbers, how it was made. Never the article's
-// opening line (it only says what the subject is), and nothing about deaths, illness or court cases.
+// Lines that can't stand alone, or that go out of date, or were cut in half.
+const FX_NO = /@|\.\.\.|…|\b(upcoming|forthcoming|currently|as of|is (set|scheduled|expected|slated) to|will (be|release)|to date|recently)\b|\b(the (former|latter|pair|duo|trio)|the (same|following|previous) (year|month|day|week)|that (year|month|day)|this (song|track|album|film|version|led|was|is|marked|made|time)|these|those|on the other hand|with this|instead|for both|the record['’]s|the project|next single|that same (year|month|day))\b/i;
+// "the album debuted at number three" says nothing without the album's name; "the album Views" and 'the song "Hello"' do
+const FX_WHICH = /\b(the|this|that|an?) ((?!of\b|from\b|for\b)[\w’'-]+ ){0,2}(album|ep|record|mixtape|single|song|track|film|movie|video|soundtrack|score|project|series|show|tour|remix|version|collaboration|award)\b(?!'s [A-Z])(?!,? ["“]| ?,? ?[A-Z0-9])/;
+const FX_OTHER = /\b(cover(s|ed|ing)?|version|rendition|remix\w*|re-?record\w*|live at|performed)\b/i;
+// The sentences most likely to be interesting, each one checked to be about the right thing: "He" or "The song" is only
+// kept when the text around it leaves no doubt. Never the opening line, deaths, illness or court cases.
 function wpFacts(w, o) {
-  const picked = []; let top = '', sub = '', first = true;
+  const picked = [], person = o.kind === 'artist', subj = [o.subj, w.title.replace(/\s*\(.*$/, '')].filter(Boolean), last = o.person || subj[1]?.split(' ').pop().length > 5 ? subj[1]?.split(' ').pop() : '';
+  const onSubj = s => subj.some(x => says(s, x)) || (last?.length > 3 && says(s, last));
+  // an article says he or she; a line with the other one is about somebody else
+  const cnt = re => (w.text.match(re) || []).length, wrong = !o.person ? null : cnt(/\b(she|her)\b/gi) > cnt(/\b(he|his)\b/gi) ? /\b(he|his|him)\b/i : /\b(she|her|hers)\b/i;
+  let top = '', sub = '', first = true;
   for (const raw of w.text.split('\n')) {
     const line = raw.trim(); if (!line) continue;
     const h = /^(=+)\s*(.+?)\s*=+$/.exec(line);
     if (h) { if (h[1].length <= 2) { top = h[2]; sub = ''; } else sub = h[2]; continue; }
     if (FX_SKIP.test(top) || FX_SKIP.test(sub) || line.length < 60) continue;
+    // in a song's article, a part about somebody else's version (Annie Lennox's "Waiting in Vain") isn't about this one
+    const other = o.kind === 'song' && (FX_OTHER.test(top + ' ' + sub) || o.cover);
+    let clear = true, tainted = other;
     for (const s0 of splitSentences(line)) {
-      if (first) { first = false; continue; }
+      if (first) { first = false; clear = onSubj(s0) || !person; continue; }
       let s = fxClean(s0);
-      if (s.length < 55 || s.length > 280 || !/[.!?]["”’)]?$/.test(s)) continue;
-      if (o.kind === 'film' && !/\b(music|songs?|soundtrack|composer|composed|album|sing|sang|sung|lyric\w*|tracks?)\b/i.test(s)) continue; // only the film's music
-      let sc = top ? 0.3 : 0;
+      const he = /^(He|She|His|Her)\b/.test(s), sure = clear; // whether "He" can only be the artist
+      clear = onSubj(s) || (he && sure);
+      const was = tainted; if (o.kind === 'song' && FX_OTHER.test(s)) tainted = true;
+      if (s.length < 50 || s.length > 260 || !/[.!?]["”’)]?$/.test(s) || !/^["“]?[\p{Lu}\d]/u.test(s) || FX_NO.test(s)) continue;
+      if ((s.match(/["“”]/g) || []).length % 2 || (s.match(/\(/g) || []).length !== (s.match(/\)/g) || []).length || /^\S+ \(\d{4}\)/.test(s)) continue;
+      const here = o.song && (quoted(s, o.song) || (o.song.split(' ').length > 2 && says(s, o.song))); // it names the song that's playing
+      if (o.only && !here) continue;
+      if (person && (o.person ? wrong.test(s) : /\b(he|she|his|her)\b/i.test(s))) continue; // a line about one member isn't about the band
+      if (o.kind === 'song' && /\bvideos?\b/i.test(top + ' ' + sub) && !/\bvideo\b/i.test(s)) continue; // what happens in the video isn't what the song is about
+      if (/\bof the year\b/i.test(s) && !/\b\d{4}\b/.test(s)) continue;
+      if (person) {
+        if (he) { if (!sure) continue; s = s.replace(/^(He|She)\b/, o.subj).replace(/^(His|Her)\b/, o.subj + '’s'); }
+        else if (!onSubj(s)) { // "In 1987, he recorded …"
+          const t = sure && o.person ? s.replace(/^((?:In|At|On|By|After|During|Since|For|While|When)\b[^,]{2,60}, )(he|she)\b/, (m, x) => x + o.subj) : s;
+          if (t === s && !here) continue; s = t;
+        }
+        if (/^(they|their|it|its|the|this|both|one)\b/i.test(s) && !here) { if (o.person || !/^The (band|group|duo|trio)\b/.test(s) || !sure) continue; s = s.replace(/^The (band|group|duo|trio)\b/, o.subj); }
+        if (!here && FX_WHICH.test(s)) continue;
+      } else if (o.kind === 'song') {
+        if (other && !here && !(o.cover && o.artists.some(a => says(s, a)))) continue;
+        if (/^(It|Its|The (song|track|single))\b/.test(s)) { if (was) continue; s = s.replace(/^It\b/, 'The song').replace(/^Its\b/, 'The song’s'); }
+        if (/^(he|she|they|his|her|their)\b/i.test(s)) continue;
+      } else { // a film: only its music, and only lines that name the song or somebody on it
+        if (!/\b(music|songs?|soundtrack|composer|composed|sing|sang|sung|lyric\w*|tracks?|score)\b/i.test(s) || !(here || o.artists.some(a => says(s, a)))) continue;
+        if (/^(he|she|they|his|her|their|it|its)\b/i.test(s)) continue;
+        if (!here && /\b(the|this) (song|track|single)\b(?! ["“])/i.test(s)) continue;
+      }
+      let sc = (top ? 0.3 : 0) + (here ? o.kind === 'song' ? 0.6 : 3 : 0) - (other ? 1 : 0);
       for (const [re, v] of FX_HOT) if (re.test(s)) sc += v;
       for (const [re, v] of FX_COLD) if (re.test(s)) sc += v;
-      if ((s.match(/,/g) || []).length > 5) sc -= 1.5;
-      if (o.boost?.some(b => b && b.length > 2 && s.toLowerCase().includes(b.toLowerCase()))) sc += 2;
-      if (/^(however|also|additionally|furthermore|moreover|meanwhile|in addition|later|then)\b/i.test(s)) sc -= 0.8;
-      if (sc < 2.2) continue;
-      // "He …" at the start becomes the name, so each line makes sense on its own
-      if (o.kind === 'artist') s = s.replace(/^(He|She|They)\b/, o.subj).replace(/^(His|Her|Their)\b/, o.subj + '’s');
-      else if (o.kind === 'song') s = s.replace(/^It\b/, 'The song').replace(/^Its\b/, 'The song’s');
-      if (/^(he|she|they|his|her|their|it|its|this|these|those|the latter|the former)\b/i.test(s)) continue;
-      picked.push({ s, sc });
+      if ((s.match(/,/g) || []).length > 4) sc -= 1.5;
+      if (/^(however|also|additionally|furthermore|moreover|meanwhile|in addition|later|then|subsequently|despite|but|and)\b/i.test(s)) sc -= 2;
+      if (sc < (o.kind === 'song' ? 1.6 : person && !o.person ? 2 : 2.5)) continue;
+      picked.push({ s, sc, here });
     }
   }
-  return picked.sort((a, b) => b.sc - a.sc).slice(0, o.max).map(x => ({ t: x.s, src: 'Wikipedia', url: w.url, about: o.about, g: o.kind === 'artist' ? 'artist' : 'song', p: Math.min(8, x.sc + (o.kind === 'song' ? 1 : 0)) }));
+  return picked.sort((a, b) => b.sc - a.sc).filter((x, i, l) => !l.slice(0, i).some(y => fxSame(x.s, y.s))).slice(0, o.max).map(x => ({ t: x.s, src: 'Wikipedia', url: w.url, about: o.about, g: o.kind === 'artist' && !o.only ? 'artist' : 'song', p: Math.min(8, Math.max(4, x.sc) + (o.kind === 'song' ? 1 : 0)) }));
 }
-async function wpFilm(film) {
-  const want = bare(film);
-  for (const t of await wpSearch('"' + film + '" film soundtrack')) {
-    if (!bare(t).startsWith(want)) continue;
-    const j = await wpSummary(t).catch(() => null);
-    if (j && /\b(film|movie|soundtrack|album|series)\b/i.test((j.description || '') + ' ' + (j.extract || '').slice(0, 300))) return j.title;
+const fxSame = (a, b) => { const A = new Set(nnText(a).split(' ')), B = new Set(nnText(b).split(' ')); let n = 0; for (const x of A) if (B.has(x)) n++; return n / Math.min(A.size, B.size) > 0.75; };
+// The film a song is from: named in the title (From "Petta"), or the album's name for a soundtrack. The film's article
+// has to have that exact name and mention one of the song's artists; an album that isn't called a soundtrack also
+// needs the article to name the song. So a playlist-like album or another film with the same name gives nothing.
+function filmName(s) {
+  const f = /\bfrom\s+(?:the\s+(?:film|movie|motion picture)\s+)?["“]([^"”]+)["”]/i.exec(s.name)?.[1] || /[(\[]\s*from\s+([^)\]"“]+?)\s*[)\]]/i.exec(s.name)?.[1];
+  if (f) return { film: f.trim(), sure: true };
+  const al = s.album || '', sure = /\b(soundtrack|motion picture|background score|original score)\b|\bOST\b/i.test(al);
+  const film = (/\bfrom\s+["“]([^"”]+)["”]/i.exec(al)?.[1] || al.replace(/\s*[(\[].*$/, '').replace(/\s*[-–:,]?\s*\b(the )?(original\s+)?((motion picture|film|movie|television|series|game)\s+)?(soundtrack|background score|score|OST)\b.*$/i, '').replace(/\s*[-–:]\s*(EP|Single)$/i, '')).trim();
+  return film.length > 1 && (sure || (nn(film) !== nn(s.name) && s.albumType !== 'single')) ? { film, sure } : null;
+}
+// Tamil names are spelled many ways (Ratchagan, Ratchakan; Konjumpuraavum, Konjum Puravum)
+const tl = x => nn(x).replace(/ /g, '').replace(/zh/g, 'l').replace(/([tdksb])h/g, '$1').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/g/g, 'k').replace(/d/g, 't').replace(/w/g, 'v').replace(/(.)\1+/g, '$1');
+async function filmFacts(s, name, artists) {
+  const F = filmName(s); if (!F) return [];
+  const titles = [...new Set([...await wpSearch('"' + F.film + '" film ' + artists[0]), ...await wpSearch(F.film + ' ' + artists[0] + ' film soundtrack')])].filter(t => nn(t) === nn(F.film) || (F.sure && tl(t) === tl(F.film) && tl(t).length > 4));
+  let film = null, ost = null;
+  for (const t of titles.slice(0, 6)) {
+    const j = await wpSummary(t).catch(() => null), d = (j?.description || '') + ' ' + (j?.extract || '').slice(0, 160); if (!j) continue;
+    const isFilm = /\b(film|movie)\b/i.test(j.description || d) && !/\b(soundtrack|album|score|song)\b/i.test(j.description || ''), isOst = /\b(soundtrack|album)\b/i.test(d);
+    if ((!isFilm || film) && (!isOst || ost)) continue;
+    const w = await wpFull(j.title); if (!artists.some(a => says(w.text, a)) || (!F.sure && !says(w.text, name))) continue;
+    if (isFilm) film = film || w; else if (/\b(film|movie|motion picture)\b/i.test(w.text.slice(0, 600))) ost = ost || w;
   }
-  return null;
+  const out = [], o = { subj: F.film, kind: 'film', about: 'About ' + F.film, max: 2, artists, song: name };
+  if (film?.qid) {
+    const C = (await wdEntity(film.qid))?.claims, ids = p => claimVals(C, p).map(v => v.id).filter(Boolean);
+    const dir = ids('P57').slice(0, 2), cast = ids('P161').slice(0, 2), lang = ids('P364').length === 1 ? ids('P364') : [], L = await wdLabels([...dir, ...cast, ...lang]);
+    const lab = a => a.map(x => L[x]?.label).filter(Boolean), y = Math.min(...claimVals(C, 'P577').map(v => +(/^\+(\d{4})/.exec(v.time)?.[1] || 9999)), 9999), by = lab(dir), who = lab(cast);
+    const kind = [y < 9999 ? y : '', lab(lang).filter(x => !/^english$/i.test(x)).join(''), 'film'].filter(Boolean).join(' ');
+    if (by.length || who.length) out.push({ t: '“' + name + '” is from ' + F.film + ', ' + (/^(8|11|18)/.test(kind) ? 'an ' : 'a ') + kind + (by.length ? ' directed by ' + andList(by) : '') + (who.length ? (by.length ? ' and starring ' : ' starring ') + andList(who) : '') + '.', src: 'Wikidata', url: film.url, about: 'About the song', g: 'song', p: 9 });
+  }
+  if (film) out.push(...wpFacts(film, o));
+  if (ost) out.push(...wpFacts(ost, o));
+  return out;
+}
+// who wrote it and what it samples, from MusicBrainz; the writers only when they aren't simply the artist
+function creditFacts(c, name, artists) {
+  const out = [], f = (t, p) => out.push({ t, src: 'MusicBrainz', about: 'About the song', g: 'song', p });
+  if (!c) return out;
+  if (c.samples?.length) f('“' + name + '” samples ' + andList(c.samples) + '.', 8);
+  const wr = (c.writers || []).slice(0, 4), pr = (c.producers || []).slice(0, 3), mine = x => artists.some(a => nn(a) === nn(x));
+  if (wr.length && (c.writers.length <= 4) && !wr.every(mine)) f('“' + name + '” was written by ' + andList(wr) + (pr.length && !pr.every(x => wr.includes(x)) ? ' and produced by ' + andList(pr) : '') + '.', 5);
+  else if (pr.length && !pr.every(mine)) f('“' + name + '” was produced by ' + andList(pr) + '.', 5);
+  return out;
 }
 async function songFacts(s, a) {
-  const k = 'song:' + s.id, hit = fcGet(k); if (hit) return hit;
-  const out = [], name = coreTitle(s.name) || s.name, artist = s.anames?.[0] || s.artist; let ok = true;
-  if (a?.song?.t) { try { out.push(...wpFacts(await wpFull(a.song.t), { subj: name, kind: 'song', about: 'About the song', max: 4 })); } catch { ok = false; } }
-  // a film song: what Wikipedia says about the film's music
-  const film = /\(\s*from\s+(?:the\s+(?:film|movie)\s+)?["“]?([^"”)]+?)["”]?\s*\)/i.exec(s.name)?.[1];
-  if (film) {
-    try { const ft = await wpFilm(film); if (ft) out.push(...wpFacts(await wpFull(ft), { subj: film, kind: 'film', about: 'About ' + film, max: 3, boost: [name, ...(s.anames || [artist])] })); } catch { ok = false; }
-  }
+  const k = 'song2:' + s.id, hit = fcGet(k); if (hit) return hit;
+  const name = coreTitle(s.name) || s.name, artists = s.anames?.length ? s.anames : [s.artist], out = creditFacts(a?.cred, name, artists); let ok = !!a && Date.now() - a.at < 28 * 864e5;
+  const add = l => { for (const f of l) if (!out.some(x => fxSame(x.t, f.t))) out.push(f); };
+  if (a?.song?.t) { try { add(wpFacts(await wpFull(a.song.t), { subj: name, kind: 'song', about: 'About the song', max: 5, song: name, artists, cover: a.cover })); } catch { ok = false; } }
+  try { add(await filmFacts(s, name, artists)); } catch { ok = false; }
+  // what the artist's own article says about this very song
+  if (a?.art?.t) { try { const w = await wpFull(a.art.t); add(wpFacts(w, { subj: artists[0], kind: 'artist', about: 'About the song', max: 2, only: true, song: name })); } catch { ok = false; } }
   return ok ? fcSet(k, out) : out;
 }
 async function artistFacts(s, a) {
-  const name = s.anames?.[0] || s.artist, k = 'art:' + normName(name), hit = fcGet(k); if (hit) return hit;
-  if (!a?.art?.t) return [];
-  const w = await wpFull(a.art.t);
-  const out = wpFacts(w, { subj: name, kind: 'artist', about: 'About ' + name, max: 4 });
-  let ok = true;
-  if (w.qid) { try { out.push(...await wdFacts(w.qid, name)); } catch { ok = false; } }
-  return ok ? fcSet(k, out) : out;
-}
-// Wikidata: where they were born, who taught and inspired them, awards, instruments, family in music.
-const WD = 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&languages=en&';
-const NATIVE = { ta: 'Tamil', hi: 'Hindi', te: 'Telugu', ml: 'Malayalam', kn: 'Kannada', pa: 'Punjabi', bn: 'Bengali', mr: 'Marathi', ur: 'Urdu', si: 'Sinhala', ko: 'Korean', ja: 'Japanese', zh: 'Chinese', ar: 'Arabic', fa: 'Persian', he: 'Hebrew', el: 'Greek', ru: 'Russian', th: 'Thai', uk: 'Ukrainian' };
-const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-function wdDate(v) {
-  const m = /^([+-]\d+)-(\d\d)-(\d\d)/.exec(v?.time || ''); if (!m) return null;
-  const y = +m[1];
-  return v.precision >= 11 ? { y, s: new Date(Date.UTC(y, +m[2] - 1, +m[3])).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) } : { y, s: String(y) };
-}
-async function wdFacts(qid, name) {
-  const j = await getJSON(WD + 'props=claims&ids=' + qid, 14);
-  const C = j.entities?.[qid]?.claims || {};
-  const ok = c => c.rank !== 'deprecated' && c.mainsnak?.snaktype === 'value';
-  const ids = p => [...new Set((C[p] || []).filter(ok).map(c => c.mainsnak.datavalue?.value?.id).filter(Boolean))];
-  const val = p => (C[p] || []).filter(ok).map(c => c.mainsnak.datavalue?.value).filter(Boolean);
-  const person = ids('P31').includes('Q5');
-  const W = { birth: ids('P19').slice(0, 1), awards: ids('P166'), inst: ids('P1303').slice(0, 6), infl: ids('P737').slice(0, 3), teach: ids('P1066').slice(0, 3), school: ids('P69').slice(0, 2), labels: ids('P264').slice(0, 3), dad: ids('P22').slice(0, 1), mum: ids('P25').slice(0, 1), sib: ids('P3373').slice(0, 2), formed: ids('P740').slice(0, 1), members: ids('P527').slice(0, 6) };
-  const need = [...new Set([...W.birth, ...W.awards.slice(0, 15), ...W.inst, ...W.infl, ...W.teach, ...W.school, ...W.labels, ...W.dad, ...W.mum, ...W.sib, ...W.formed, ...W.members])].slice(0, 50);
-  const L = {};
-  if (need.length) { const lj = await getJSON(WD + 'props=labels&ids=' + need.join('%7C'), 14); for (const [k, e] of Object.entries(lj.entities || {})) if (e.labels?.en?.value) L[k] = e.labels.en.value; }
-  const lab = a => a.map(x => L[x]).filter(Boolean);
-  const out = [], f = (t, p) => out.push({ t, src: 'Wikidata', url: 'https://www.wikidata.org/wiki/' + qid, about: 'About ' + name, g: 'artist', p });
-  const born = wdDate(val('P569')[0]), place = lab(W.birth)[0];
-  if (person && (born || place)) f(name + ' was born' + (place ? ' in ' + place : '') + (born ? (born.s.length > 4 ? ' on ' : ' in ') + born.s : '') + '.', 4);
-  const teach = lab(W.teach); if (teach.length) f(name + ' trained under ' + andList(teach) + '.', 6);
-  const infl = lab(W.infl); if (infl.length) f(name + ' was influenced by ' + andList(infl) + '.', 5);
-  const BIG = /grammy|national|padma|academy|oscar|filmfare|bafta|brit|kalaimamani|mtv|billboard/i;
-  const aw = lab(W.awards).sort((x, y) => BIG.test(y) - BIG.test(x)).map(x => /^the /i.test(x) ? x : 'the ' + x), nAw = (C.P166 || []).filter(ok).length;
-  if (aw.length) f(nAw === 1 ? name + ' has won ' + aw[0] + '.' : name + ' has won ' + nAw + ' awards, including ' + andList(aw.slice(0, 2)) + '.', 6);
-  const nNom = (C.P1411 || []).filter(ok).length; if (nNom >= 2) f(name + ' has been nominated for ' + nNom + ' awards.', 3);
-  const inst = lab(W.inst).filter(x => !/^(voice|vocals?|singing|human voice)$/i.test(x));
-  if (person && inst.length) f(name + ' plays ' + andList(inst.slice(0, 4)) + '.', 3);
-  const school = lab(W.school); if (person && school.length) f(name + ' studied at ' + andList(school) + '.', 4);
-  const dad = lab(W.dad)[0], mum = lab(W.mum)[0], sib = lab(W.sib);
-  if (dad) f(name + '’s father is ' + dad + '.', 5);
-  if (mum) f(name + '’s mother is ' + mum + '.', 5);
-  if (sib.length) f(name + ' is a sibling of ' + andList(sib) + '.', 4);
-  const labels = lab(W.labels); if (labels.length) f(name + ' has released music on ' + andList(labels) + '.', 2);
-  const since = wdDate(val('P2031')[0]); if (since && since.y > 1900) f(name + ' has been making music since ' + since.y + '.', 3);
-  if (!person) {
-    const inc = wdDate(val('P571')[0]), loc = lab(W.formed)[0]; if (inc || loc) f(name + ' formed' + (loc ? ' in ' + loc : '') + (inc ? ' in ' + inc.y : '') + '.', 4);
-    const mem = lab(W.members); if (mem.length >= 2) f('The members of ' + name + ' are ' + andList(mem) + '.', 4);
+  const out = [], n = Math.min(2, s.anames?.length || 1);
+  for (let i = 0; i < n; i++) { // the main artist, and shorter for the second (often the singer of a film song)
+    let name = s.anames?.[i] || s.artist; const aid = s.aids?.[i], k = 'art2:' + (aid || normName(name)), hit = fcGet(k);
+    if (hit) { out.push(...hit.slice(0, i ? 2 : 6)); continue; }
+    try {
+      const art = i ? await wpArtist(name, aid, s) : a?.art?.t || a?.qid ? { title: a.art?.t, qid: a.qid } : null;
+      if (!art) continue;
+      const own = (art.title || '').replace(/\s*\(.*$/, ''); // "Lil Jon & The East Side Boyz" can lead to Lil Jon himself: use his name then
+      if (own && /&|,| and /i.test(name) && nn(own) !== nn(name) && says(name, own)) name = own;
+      const w = art.title ? await wpFull(art.title) : null, f = [], wd = art.qid ? await wdFacts(art.qid, name, w?.text) : { person: true, f: [] };
+      if (w) f.push(...wpFacts(w, { subj: name, kind: 'artist', person: wd.person, about: 'About ' + name, max: 5 }));
+      f.push(...wd.f); f.sort((x, y) => y.p - x.p); fcSet(k, f); out.push(...f.slice(0, i ? 2 : 6));
+    } catch { /* tried again next time */ }
   }
-  const nat = val('P1559').find(v => NATIVE[v.language] && v.text && !/^[\p{Script=Latin}\s\p{P}]+$/u.test(v.text));
-  if (nat) f('In ' + NATIVE[nat.language] + ', ' + name + ' is written ' + nat.text + '.', 4);
-  const bn = val('P1477').find(v => v.text && /^[\p{Script=Latin}\s.'’-]+$/u.test(v.text) && !normName(v.text).includes(normName(name).split(' ')[0]));
-  if (person && bn) f(name + ' was born ' + bn.text + '.', 4);
   return out;
+}
+// Wikidata: birthday, birth name, who taught and inspired them, major awards, music in the family.
+const WD = 'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&languages=en&';
+const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+async function wdLabels(ids) {
+  const L = {}; ids = [...new Set(ids)].slice(0, 50); if (!ids.length) return L;
+  const j = await getJSON(WD + 'props=labels%7Cdescriptions%7Csitelinks&sitefilter=enwiki&ids=' + ids.join('%7C'), 14);
+  for (const [k, e] of Object.entries(j.entities || {})) if (e.labels?.en?.value) L[k] = { label: e.labels.en.value, d: e.descriptions?.en?.value || '', wp: !!e.sitelinks?.enwiki };
+  return L;
+}
+async function wdFacts(qid, name, text = '') {
+  const C = (await wdEntity(qid))?.claims || {}, val = p => claimVals(C, p), ids = p => [...new Set(val(p).map(v => v.id).filter(Boolean))].filter(x => x !== qid);
+  const person = ids('P31').includes('Q5'), out = [], f = (t, p) => out.push({ t, src: 'Wikidata', url: 'https://www.wikidata.org/wiki/' + qid, about: 'About ' + name, g: 'artist', p });
+  if (!person) {
+    const y = val('P571').length === 1 && /^\+(\d{4})/.exec(val('P571')[0].time)?.[1], at = ids('P740')[0], pl = at && (await wdLabels([at]))[at]?.label;
+    if (pl && text.includes(pl)) f(name + ' formed in ' + pl + (y && text.includes(y) ? ' in ' + y : '') + '.', 4);
+    return { person, f: out };
+  }
+  const W = { awards: ids('P166').slice(0, 25), infl: ids('P737').slice(0, 3), teach: ids('P1066').slice(0, 3), dad: ids('P22').slice(0, 1), mum: ids('P25').slice(0, 1), sib: ids('P3373').slice(0, 3), inst: ids('P1303').slice(0, 5) };
+  const L = await wdLabels(Object.values(W).flat()), lab = a => a.map(x => L[x]?.label).filter(Boolean);
+  // Wikidata alone has mistakes (it calls Nate Dogg and Brandy siblings), so people and awards must be in the article too
+  const lines = text.split('\n').flatMap(splitSentences), both = (x, re) => lines.some(l => says(l, x) && (!re || re.test(l.replace(/\bco-\w+|\w+[- ]in[- ]law\b/gi, ''))));
+  // family only when they're known in their own right (an article of their own), with what they're known for
+  const JOB = /\b(composer|singer|musician|actor|actress|director|producer|lyricist|rapper|songwriter|dancer|poet|writer|guitarist|pianist)\b/i;
+  const kin = (a, re) => a.map(x => L[x]).filter(x => x?.wp && JOB.test(x.d) && !(' ' + nn(name) + ' ').includes(' ' + nn(x.label) + ' ') && both(x.label, re)).map(x => x.label + ' (' + JOB.exec(x.d)[0].toLowerCase() + ')');
+  const b = val('P569').find(v => v.precision >= 11), m = /^\+(\d+)-(\d\d)-(\d\d)/.exec(b?.time || ''), now = new Date();
+  if (m && val('P569').length === 1 && +m[2] === now.getMonth() + 1 && +m[3] === now.getDate()) f(name + ' was born on this day in ' + +m[1] + '.', 9);
+  const bn = val('P1477').find(v => v.text && /^[\p{Script=Latin}\s.'’-]+$/u.test(v.text) && !nn(v.text).includes(nn(name)) && !nn(name).includes(nn(v.text)));
+  if (bn) f(name + ' was born ' + bn.text + (/\.$/.test(bn.text) ? '' : '.'), 5);
+  const dad = kin(W.dad, /\b(father|son|daughter|child(ren)?)\b/i)[0], mum = kin(W.mum, /\b(mother|son|daughter|child(ren)?)\b/i)[0], sib = kin(W.sib, /\b(brothers?|sisters?|siblings?)\b/i);
+  if (dad) f(name + '’s father is ' + dad + '.', 6);
+  if (mum) f(name + '’s mother is ' + mum + '.', 6);
+  if (sib.length) f(name + ' is a sibling of ' + andList(sib) + '.', 5);
+  const teach = lab(W.teach).filter(x => both(x)); if (teach.length) f(name + ' trained under ' + andList(teach) + '.', 6);
+  const infl = lab(W.infl).filter(x => both(x)); if (infl.length) f(name + ' was influenced by ' + andList(infl) + '.', 5);
+  const RANK = [/^academy award/i, /^padma|^bharat ratna/i, /^national film award/i, /^grammy award/i, /^golden globe/i, /^(bafta|brit award)/i, /^filmfare award.* for/i, /^kalaimamani/i], rk = x => RANK.findIndex(r => r.test(x));
+  const aw = lab(W.awards).filter(x => rk(x) >= 0 && both(x.split(' ').slice(0, 2).join(' '))).sort((x, y) => rk(x) - rk(y)), pickA = aw.filter((x, i) => aw.findIndex(y => rk(y) === rk(x)) === i).slice(0, 2);
+  if (pickA.length) f(name + ' has won the ' + pickA.join(' and the ') + '.', 5);
+  const inst = lab(W.inst).filter(x => !/voice|vocal|singing/i.test(x)); if (inst.length > 1) f(name + ' plays ' + andList(inst.slice(0, 4)) + '.', 4);
+  // little else known: at least where they're from
+  if (out.length < 2) { const w = ids('P19')[0], pl = w && (await wdLabels([w]))[w]?.label; if (pl && text.includes(pl)) f(name + ' was born in ' + pl + '.', 4); }
+  return { person, f: out };
 }
 // Deezer: the song's tempo and label, the artist's fans, and where the song ranks among theirs.
 const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const bpmLike = b => b < 60 ? 'slower than a resting heartbeat' : b < 85 ? 'about the speed of a resting heartbeat' : b < 105 ? 'an easy walking pace' : b < 122 ? 'a brisk walking pace' : b < 136 ? 'the classic dance-floor tempo' : b < 160 ? 'about a jogger’s stride' : 'as quick as a runner’s stride';
 async function deezerFacts(s) {
-  const artist = s.anames?.[0] || s.artist, k = 'dz:' + s.id;
+  const artist = s.anames?.[0] || s.artist, k = 'dz2:' + s.id;
   let hit = fcGet(k);
   if (!hit) {
     hit = [];
     const core = coreTitle(s.name) || s.name, want = [normName(s.name), normName(core)], d = (pos.dur || 0) / 1000;
     const sr = await dz('search?limit=10&q=' + encodeURIComponent('artist:"' + artist + '" track:"' + core + '"'));
-    const t = (sr?.data || []).filter(x => want.includes(normName(x.title || '')) || want.includes(normName(x.title_short || ''))).sort((x, y) => Math.abs((x.duration || 0) - d) - Math.abs((y.duration || 0) - d))[0];
+    const t = (sr?.data || []).filter(x => (s.anames?.length ? s.anames : [artist]).some(a => nn(a) === nn(x.artist?.name)) && (want.includes(normName(x.title || '')) || want.includes(normName(x.title_short || '')))).sort((x, y) => Math.abs((x.duration || 0) - d) - Math.abs((y.duration || 0) - d))[0];
     if (t) {
       const tr = await dz('track/' + t.id);
       tempoSave(s.id, tr?.bpm || 0);
-      if (tr?.bpm > 40 && tr.bpm < 220) hit.push({ t: 'It moves at about ' + Math.round(tr.bpm) + ' beats per minute, ' + bpmLike(tr.bpm) + '.', src: 'Deezer', g: 'song', p: 4 });
-      const al = tr?.album?.id ? await dz('album/' + tr.album.id).catch(() => null) : null;
-      if (al?.label && !/^\[?(no label|independent|self[- ]released)\]?$/i.test(al.label.trim()) && normName(al.label) !== normName(artist)) hit.push({ t: 'It came out on the ' + al.label.trim() + ' label.', src: 'Deezer', g: 'more', p: 2 });
-      const ar = t.artist?.id ? await dz('artist/' + t.artist.id).catch(() => null) : null;
-      if (ar?.nb_fan >= 1000) hit.push({ t: artist + ' has ' + fmtViews(ar.nb_fan) + ' fans on Deezer.', src: 'Deezer', g: 'more', p: 2 });
+      if (tr?.bpm > 40 && tr.bpm < 220) hit.push({ t: 'It moves at about ' + Math.round(tr.bpm) + ' beats per minute, ' + bpmLike(tr.bpm) + '.', src: 'Deezer', g: 'song', p: 2 });
     }
     fcSet(k, hit);
   }
@@ -6557,7 +6666,7 @@ function lyricFacts(s) {
     const cnt = new Map();
     for (const l of sung) { const k = l.text.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim(); if ([...k].length >= 8) { const e = cnt.get(k) || { n: 0, l }; e.n++; cnt.set(k, e); } }
     const top = [...cnt.values()].sort((a, b) => b.n - a.n)[0];
-    if (top?.n >= 3) out.push({ t: 'The line “' + top.l.text.trim() + '” comes back ' + top.n + ' times' + (top.l.tr ? ' (in English: “' + top.l.tr + '”)' : '') + '.', src, g: 'song', p: 4 });
+    if (top?.n >= 3) out.push({ t: 'The line “' + top.l.text.trim() + '” comes back ' + top.n + ' times' + (top.l.tr ? ' (in English: “' + top.l.tr + '”)' : '') + '.', src, g: 'song', p: 3 });
   }
   const timed = sung.filter(l => l.t != null);
   if (timed.length >= 4) {
