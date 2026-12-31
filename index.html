@@ -1132,6 +1132,17 @@ body.docked:not([data-v=lyrics]) :is(#dArt,#dVid){display:none!important}
 #bgArt{transition:opacity .45s ease}
 body.crmp #bgArt{opacity:0!important;transition:none}
 @media (prefers-reduced-motion:reduce){#spot.btns .spft{animation:none}}
+/* Kaj (Dec 31): a short animation over the cover when a song starts, by what kind of song it is, see songPop(). Gone after 1 to 4 s. */
+.fpop{position:fixed;left:0;top:0;right:0;z-index:3;overflow:hidden;pointer-events:none}
+.fpop i{position:absolute;inset:0;background:radial-gradient(75% 60% at 50% 52%,rgb(12 6 4/.8),rgb(12 6 4/.5) 60%,rgb(12 6 4/.25))}
+.fpop.hot i,.fpop.skip i{display:none}
+.fpop canvas{position:absolute;inset:0;width:100%;height:100%}
+.fpop b{position:absolute;left:0;right:0;top:50%;translate:0 -50%;padding:0 12px .16em;text-align:center;font:900 min(21vw,104px)/.95 var(--disp);letter-spacing:-.02em;color:#ff9a3c;background:linear-gradient(0deg,#ff4a12,#ffb347 55%,#fff0c8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 10px rgb(40 8 0/.9))}
+.fpop.mega b{font-size:min(20vw,126px);background-image:linear-gradient(0deg,#ff6a12,#ffd23c 45%,#fffbe6);filter:drop-shadow(0 0 16px rgb(255 90 0/.85)) drop-shadow(0 4px 10px rgb(60 8 0/.9))}
+.fpop.gold b{font-size:min(30vw,170px);background-image:linear-gradient(170deg,#fff6cf 12%,#ffd75a 38%,#c98a12 62%,#ffe9a0 88%);filter:drop-shadow(0 0 18px rgb(255 190 50/.6)) drop-shadow(0 4px 10px rgb(30 16 0/.9))}
+.fpop.gold small{display:block;font-size:.36em;line-height:1.2;letter-spacing:0}
+.fpop.first b,.fpop.new b{font-size:min(16vw,92px);background-image:linear-gradient(0deg,#9fe8ff,#fff 60%);filter:drop-shadow(0 0 14px rgb(130 210 255/.6)) drop-shadow(0 3px 8px rgb(0 10 20/.9))}
+.fpop.dust b{font-size:min(10.5vw,62px);line-height:1.05;background-image:linear-gradient(0deg,#c9b897,#f6eedd);filter:drop-shadow(0 3px 8px rgb(20 14 6/.95))}
 /* Kaj (Dec 31): queue buttons big enough to hit on the treadmill: the plus on each song, the arrow that hides the panel, Queue all, and
    the same in New releases and the artist list. The panel's title and song names wrap instead of being cut off. */
 .top3 .thd{flex-wrap:wrap;padding:12px 12px 4px 18px;gap:10px 12px}
@@ -3190,6 +3201,116 @@ function covSet(on) {
   }, { passive: true });
   document.addEventListener('pointercancel', drop, { passive: true });
 }
+/* ---------- a short animation over the cover when a song starts (Kaj, Dec 31) ----------
+   Massive Hit and Hit: fire. Milestone plays (10th, when it stops being New, 25th, 50th, every 100th): the number in gold. First play and New: sparkles. Neglected, or not
+   heard for a month: dust blows off, more the longer it's been. Often skipped: the cover wobbles. Hot: embers. Only the biggest one plays,
+   once per play, in a song's first seconds and only on the comments screen. One short canvas, then everything is removed: nothing keeps
+   running (Kaj's phone ran hot). A crumpled cover or a heart goes first; a skip or Dislike ends it. */
+function popKind(e) { // the biggest one that fits; the tiers are the same as the pills
+  if (!e) return null;
+  const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = e.n < 10 ? 0 : Math.max(tt, e.rate || 0), days = e.prev ? (Date.now() - e.prev) / 864e5 : 0;
+  if (lv === 3) return { k: 'mega', name: 'Massive<br>Hit' };
+  if (e.n === 10 || e.n === 25 || e.n === 50 || (e.n && e.n % 100 === 0)) return { k: 'gold', name: pcOrd(e.n) + '<small>play</small>' };
+  if (lv === 2) return { k: 'hit', name: 'Hit' };
+  if (e.n <= 1 && !e.prev) return { k: 'first', name: 'First play' };
+  if (days >= 30 || (e.ng && e.mx?.kind !== 'o' && days >= 3)) return { k: 'dust', name: 'It’s been<br>' + pcAgo(e.prev, 1).replace(' ago', ''), amt: Math.max(.2, Math.min(1, Math.log(days / 5) / Math.log(73))) }; // a year or more = the most dust
+  if (e.skip) return { k: 'skip' };
+  if (e.n < 10) return { k: 'new', name: 'New' };
+  return lv === 1 ? { k: 'hot' } : null;
+}
+function songPop(s) {
+  const at = () => pos.ms + (pos.playing ? Date.now() - pos.at : 0), t0 = Date.now();
+  const go = () => {
+    if (cur !== s || Date.now() - t0 > 7000) return;
+    if (document.querySelector('.crm') || document.body.classList.contains('crmp') || Date.now() - popAt < 1000) { songPop.t = setTimeout(go, 200); return; }
+    const start = Date.now() - at(), l = songPop.last;
+    if (at() > 25000 || !pos.playing || (l && l.u === s.uri && Math.abs(start - l.start) < 15000)) return; // opened mid-song, or already shown for this play
+    if (document.hidden || view !== 'comments' || sheetOpen() || !document.body.classList.contains('docked') || document.body.classList.contains('mnu')) return;
+    const o = popKind(pcGet(s)); if (!o) return;
+    songPop.last = { u: s.uri, start }; popRun(s, o);
+  };
+  clearTimeout(songPop.t); songPop.t = setTimeout(go, 600); // after the new cover has swept in
+}
+function popRun(s, o) {
+  popRun.stop?.();
+  const K = o.k, mega = K === 'mega', still = reduced(); if (still && !o.name) return;
+  const an = [];
+  if (K === 'skip') { // the cover wobbles, and Like and Dislike with it: keep it or drop it
+    const R = [0, -2.6, 2.2, -1.6, 1.1, -.5, 0];
+    for (const id of ['bgArt', 'bgVid']) { const el = $(id); if (el) an.push(el.animate(R.map(r => ({ rotate: r + 'deg' })), { duration: 950, easing: 'ease-in-out' })); }
+    for (const id of ['dLike', 'dDis']) an.push($(id).animate([{ scale: 1 }, { scale: 1.07 }, { scale: 1 }, { scale: 1.07 }, { scale: 1 }], { duration: 950, easing: 'ease-in-out' }));
+    popRun.stop = () => { for (const a of an) a.cancel(); popRun.stop = null; }; an[0].onfinish = () => { popRun.stop = null; }; return;
+  }
+  const W = innerWidth, H = $('dock').getBoundingClientRect().top, box = document.createElement('div'), END = still ? 1800 : { mega: 4200, gold: 3200, hit: 2600, first: 2800, new: 2000, dust: 2500 + 900 * o.amt, hot: 2400 }[K];
+  box.className = 'fpop ' + K; box.setAttribute('aria-hidden', 'true'); box.style.height = H + 'px';
+  box.innerHTML = '<i></i><canvas></canvas>' + (o.name ? '<b>' + o.name + '</b>' : ''); document.body.append(box);
+  const [dim, cv, name] = box.children; let raf = 0, over = false;
+  const stop = popRun.stop = () => { if (over) return; over = true; cancelAnimationFrame(raf); clearTimeout(end); box.remove(); if (popRun.stop === stop) popRun.stop = null; };
+  const end = setTimeout(stop, END + 100), k = 1 / END, full = K === 'mega' || K === 'hit' ? 1 : .8;
+  dim.animate([{ opacity: 0 }, { opacity: full, offset: .1 }, { opacity: full, offset: .72 }, { opacity: 0 }], { duration: END, fill: 'both' });
+  if (still) { name.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: END, fill: 'both' }); return; }
+  if (K === 'dust') name.animate([{ opacity: 0 }, { opacity: 0, offset: 650 * k }, { opacity: 1, offset: 1150 * k }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: END, fill: 'both' }); // it appears from under the dust
+  else if (name) {
+    const shake = mega ? [[-5, 3], [5, -3], [-4, -2], [3, 2], [0, 0]].map(([x, y], i) => ({ transform: `translate(${x}px,${y}px)`, opacity: 1, offset: (520 + i * 60) * k })) : [];
+    name.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(.2)', opacity: 0, offset: 180 * k, easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: `scale(${mega ? 1.18 : 1.12})`, opacity: 1, offset: 380 * k }, { transform: 'none', opacity: 1, offset: 500 * k }, ...shake, { transform: 'scale(1.03)', opacity: 1, offset: .76, easing: 'ease-in' }, { transform: 'translateY(-30px) scale(1.08)', opacity: 0 }], { duration: END, fill: 'both' });
+  }
+  if (K !== 'hot') navigator.vibrate?.(mega ? [20, 50, 40] : 15);
+  // Where each spark or puff is follows from the time alone. Fire and dust are soft, so they are drawn at half size.
+  const fire = mega || K === 'hit', q = fire || K === 'dust' ? .5 : 1, w = cv.width = Math.ceil(W * q), h = cv.height = Math.ceil(H * q), c = cv.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a);
+  const wide = Math.min(1.6, Math.max(1, W / 440)), dot = (rgb, a) => { const x = document.createElement('canvas'); x.width = x.height = 64; const y = x.getContext('2d'), g = y.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(.45, `rgba(${rgb},${a * .47})`); g.addColorStop(1, `rgba(${rgb},0)`); y.fillStyle = g; y.fillRect(0, 0, 64, 64); return x; };
+  const list = (n, f) => Array.from({ length: Math.round(n * wide) }, f), life = (o, ms) => (ms - o.b) / o.l;
+  let draw;
+  if (fire || K === 'hot') { // soft blobs of light that rise, shrink and cool from yellow to dark red, and sparks above them
+    const HEAT = mega ? [[255, 226, 130], [255, 180, 50], [255, 115, 18], [235, 62, 8], [160, 22, 5]] : [[255, 205, 110], [255, 150, 40], [245, 90, 15], [205, 45, 8], [120, 15, 4]], NS = 20;
+    const blob = Array.from({ length: NS }, (_, i) => { const f = i / (NS - 1) * 4, a = Math.min(3, f | 0); return dot([0, 1, 2].map(j => Math.round(HEAT[a][j] + (HEAT[a + 1][j] - HEAT[a][j]) * (f - a))).join(','), mega ? .5 : .85); });
+    const tall = h * (mega ? .85 : .36), size = (mega ? 34 : 23) * wide, burn = END - (mega ? 1300 : 950);
+    const P = fire ? list(mega ? 520 : 210, () => { const x = Math.random(); return { b: rnd(0, burn), l: rnd(550, 1000), x: x * w, up: tall * (.55 + .45 * Math.abs(Math.sin(x * 9.4 + 1))) * rnd(.55, 1.1), r: size * rnd(.6, 1.15), s: rnd(-1, 1) * 9, f: rnd(0, 6.3) }; }) : [];
+    const S = list(mega ? 60 : fire ? 12 : 34, () => ({ b: rnd(fire ? 150 : 0, burn - (fire ? 0 : 250)), l: rnd(800, 1300), x: rnd(0, w), up: h * rnd(fire ? .5 : .2, mega ? 1.1 : fire ? .7 : .6), s: rnd(-30, 30), f: rnd(0, 6.3), r: rnd(.8, 1.9) * q * 2 })), glow = dot('255,120,30', .8);
+    draw = ms => {
+      c.globalCompositeOperation = 'lighter'; const power = Math.min(1, ms / 450);
+      for (const o of P) {
+        const a = life(o, ms); if (a < 0 || a >= 1) continue;
+        const r = o.r * (1 - a * .72), y = h + size * .3 - o.up * power * Math.pow(a, .85), x = o.x + Math.sin(o.f + a * 5) * o.s * a * 1.6;
+        c.globalAlpha = Math.min(1, a * 7) * (1 - a) * .95; c.drawImage(blob[a * NS | 0], x - r, y - r * 1.35, r * 2, r * 2.7);
+      }
+      c.fillStyle = mega ? '#ffd98a' : '#ffa050';
+      for (const o of S) {
+        const a = life(o, ms); if (a < 0 || a >= 1) continue; const x = o.x + (Math.sin(o.f + a * 7) * 14 + o.s * a * 2) * q, y = h - o.up * a;
+        if (!fire) { const g = o.r * 6; c.globalAlpha = (1 - a) * .75; c.drawImage(glow, x - g, y - g, g * 2, g * 2); }
+        c.globalAlpha = 1 - a; c.beginPath(); c.arc(x, y, o.r, 0, 6.3); c.fill();
+      }
+    };
+  } else if (K === 'dust') { // a film of dust lies on the cover, then one breath from the left blows it off
+    const A = o.amt, puff = [dot('196,182,156', .5), dot('168,154,130', .5), dot('216,205,184', .45)], G = list(110 + 170 * A, () => ({ x: rnd(-.05, 1.05) * w, y: rnd(-.03, 1.03) * h, r: rnd(22, 52) * (.75 + .35 * A), v: rnd(.6, 1.3), u: rnd(-.32, .1), f: rnd(0, 6.3), j: rnd(0, 260), p: puff[Math.random() * 3 | 0] }));
+    const S = list(90 + 260 * A, () => ({ x: Math.random() * w, y: Math.random() * h, r: rnd(.4, 1.2), v: rnd(.8, 2), u: rnd(-.5, .25), f: rnd(0, 6.3), j: rnd(0, 420) })), T = END - 1300, BLOW = 420;
+    const move = (o, ms) => { const a = Math.max(0, Math.min(1, (ms - BLOW - o.x / w * 420 - o.j) / T)); return [a, o.x + w * 1.1 * o.v * Math.pow(a, 1.4) + Math.sin(o.f + a * 6) * 16 * a, o.y + h * .5 * o.u * a + Math.cos(o.f + a * 5) * 12 * a]; };
+    draw = ms => {
+      const on = Math.min(1, ms / 260);
+      for (const o of G) { const [a, x, y] = move(o, ms); if (a >= 1) continue; const r = o.r * (1 + a * 1.3); c.globalAlpha = on * (1 - a) * (.3 + .3 * A); c.drawImage(o.p, x - r, y - r, r * 2, r * 2); }
+      c.fillStyle = '#efe6d2';
+      for (const o of S) { const [a, x, y] = move(o, ms); if (a >= 1) continue; c.globalAlpha = on * (1 - a) * .8; c.fillRect(x, y, o.r, o.r); }
+    };
+  } else { // four-pointed stars that twinkle: over the whole cover, or bursting out from behind the gold number
+    const gold = K === 'gold', col = gold ? ['#ffe9a0', '#ffc93c', '#fff8dc'] : ['#fff', '#bfeaff', '#ffeeb0'];
+    const star = col.map(x => { const y = document.createElement('canvas'); y.width = y.height = 64; const g = y.getContext('2d'); g.drawImage(dot(gold ? '255,200,70' : '190,230,255', .55), 12, 12, 40, 40); g.fillStyle = x; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 4.5 : 31; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.fill(); return y; });
+    const S = list(gold ? 70 : K === 'first' ? 85 : 38, (_, i) => { const a = rnd(0, 6.3), d = rnd(.25, 1); return { b: gold && i % 3 ? rnd(330, 480) : rnd(100, END - 1000), l: rnd(600, 1000), x: gold ? w / 2 : rnd(0, w), y: gold ? h / 2 : rnd(0, h), dx: gold ? Math.cos(a) * d * w * .62 : 0, dy: gold ? Math.sin(a) * d * Math.min(w, h) * .55 : -rnd(8, 34), r: rnd(6, 18) * (gold ? 1.1 : 1), t: rnd(-.5, .5), p: star[i % 3] }; });
+    const ray = gold && dot('255,190,60', .75);
+    draw = ms => {
+      c.globalCompositeOperation = 'lighter';
+      if (ray) { const a = Math.min(1, Math.max(0, (ms - 200) / 250)) * Math.min(1, Math.max(0, (END - 300 - ms) / 900)), r = w * .55; c.globalAlpha = a * .55; c.drawImage(ray, w / 2 - r, h / 2 - r * .75, r * 2, r * 1.5); }
+      for (const o of S) {
+        const a = life(o, ms); if (a < 0 || a >= 1) continue; const m = 1 - (1 - a) * (1 - a), r = o.r * Math.sin(Math.PI * Math.min(1, a * 1.05)) + .5;
+        c.globalAlpha = Math.min(1, (1 - a) * 2); c.translate(o.x + o.dx * m, o.y + o.dy * m); c.rotate(o.t * a); c.drawImage(o.p, -r, -r, r * 2, r * 2); c.setTransform(1, 0, 0, 1, 0, 0);
+      }
+    };
+  }
+  const T0 = performance.now(), step = () => {
+    if (over) return; const ms = performance.now() - T0;
+    if (ms >= END || cur !== s || view !== 'comments' || document.querySelector('.crm')) return stop();
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, w, h); draw(ms); raf = requestAnimationFrame(step);
+  };
+  step();
+}
 /* ---------- dislike: the cover is crumpled up and flicked away (Kaj, Dec 31) ----------
    One short canvas animation (about a second), then it's gone: nothing keeps running. It only plays over the skip and never
    holds it up. The cover is cut into small triangles that wrap around a ball, each shaded by the way it faces, so it folds like paper. */
@@ -5244,6 +5365,7 @@ function pcShow(s) {
   const e = pcGet(s);
   el.textContent = ''; el.hidden = !e;
   if (!e) return;
+  songPop(s); // the animation over the cover, once per play
   const b = document.createElement('b');
   // Pills (Kaj, Dec 19): New under 10 plays; Hot = top 20%, Hit = top 10% (5% too), Massive Hit = top 1%.
   const pill = (c, txt) => { const t = document.createElement('span'); t.className = 'ptop ' + c; if (c !== 'pnew' && (pcShow.s !== s || pcShow.c !== c)) { pcShow.s = s; pcShow.c = c; t.classList.add('lit'); } t.textContent = txt; el.append(t); }; // flares once per song, not on later refreshes of this line
