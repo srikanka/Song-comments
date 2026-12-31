@@ -47,7 +47,6 @@ button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:17.5px;font-weight:600;
  transition:background-color .25s,border-color .25s,color .25s,box-shadow .5s,transform .12s,filter .25s}
 button:hover:not(:disabled){background:var(--card2);border-color:var(--line2)}
-button:active:not(:disabled){transform:scale(.96)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--hi);outline-offset:2px}
 .primary,button.primary:hover:not(:disabled){background:var(--grad);border-color:transparent;color:var(--onac);box-shadow:0 6px 20px color-mix(in oklab,var(--ac) 34%,transparent)}
@@ -1167,6 +1166,35 @@ body .top3.edge.edge{background:rgb(16 14 20/.95)} /* what's behind it doesn't s
 .rrl .rrq{flex:1 1 auto;font-size:18px}.rrq svg{width:22px;height:22px}
 #ars input{width:40px;height:40px;border-radius:10px}#ars input:checked::after{width:18px;height:10px}
 .top3.edge{width:min(400px,calc(100vw - 16px))}
+/* Kaj (Dec 31): things move with the finger. The next cover (.peek, same place and size as #bgArt) slides in beside this one; queued songs
+   fly to Up next (.qfly); the list, the ⋯ menu and the full pages slide up and can be pulled down (.grab = the little handle); buttons press
+   in; the play count rolls (.od); a sung lyric line leaves upwards (.lout). Each runs once per touch, song or line, then stops: nothing loops. */
+.peek{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:-1;pointer-events:none;will-change:translate;background-repeat:no-repeat;background-size:var(--cw) var(--ch);background-position:center calc(100% - var(--artB,320px));
+ -webkit-mask-image:linear-gradient(180deg,transparent calc(var(--cb) - var(--ch)),#000 calc(var(--cb) - var(--ch) + 32px));mask-image:linear-gradient(180deg,transparent calc(var(--cb) - var(--ch)),#000 calc(var(--cb) - var(--ch) + 32px))}
+.peek::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,transparent 45%,color-mix(in oklab,var(--bg) 32%,transparent) 100%)}
+body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
+.qfly{position:fixed;z-index:9998;pointer-events:none;border-radius:12px;overflow:hidden;background:var(--grad);color:var(--onac);display:grid;place-items:center;font-weight:800;box-shadow:0 12px 30px rgb(0 0 0/.5)}
+.qfly img{width:100%;height:100%;object-fit:cover;display:block}
+.qland{position:fixed;z-index:9997;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);translate:-50% 0;padding:12px 22px;border-radius:999px;background:var(--grad);color:var(--onac);font:700 18px/1.1 var(--disp);white-space:nowrap;pointer-events:none;box-shadow:0 10px 30px rgb(0 0 0/.5)}
+.sheet{animation:shUp .36s cubic-bezier(.2,.85,.25,1)}
+@keyframes shUp{from{translate:0 100%}}
+.sheet[hidden][data-out]{display:block!important;pointer-events:none;animation:none}
+.sheet.pull,.sheet[data-out]{border-radius:26px 26px 0 0;box-shadow:0 -14px 44px rgb(0 0 0/.55)}
+.shead::before,.dq:not(.shut) .dqh::before{content:'';position:absolute;left:50%;top:5px;width:42px;height:5px;margin-left:-21px;border-radius:5px;background:rgb(255 255 255/.34)}
+.dqh{position:relative;touch-action:none}
+.dq:not(.shut) .dqh{padding-top:8px}
+.dock.menu .dvrow{animation:none}
+.grab{flex:1 1 100%;height:16px;margin:-6px 0 -4px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.grab::before{content:'';width:42px;height:5px;border-radius:5px;background:rgb(255 255 255/.34)}
+.od{display:inline-block;clip-path:inset(0 -1px);white-space:pre}
+.od>i{display:inline-block;position:relative;font-style:normal}
+.od>i::before{content:attr(data-o);position:absolute;right:0;bottom:100%}
+.lout{position:absolute;left:0;right:0;top:0;padding:inherit;pointer-events:none}
+.lout b{display:block;font:inherit;color:#fff}
+@keyframes lyrIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+#dCur.in{animation:lyrIn .42s .12s cubic-bezier(.2,.8,.2,1) backwards}
+#dTr.in{animation:lyrIn .42s .17s cubic-bezier(.2,.8,.2,1) backwards}
+@media (prefers-reduced-motion:reduce){.sheet,#dTr.in{animation:none}}
 </style>
 </head>
 <body>
@@ -2136,7 +2164,7 @@ function tickLyrics(force) {
   // karaoke fill of the sung line (bottom bar card, and the Lyrics tab); a new line starts from empty without sliding back
   if (i >= 0) {
     const t0 = L[i].t, t1x = L[i + 1] ? L[i + 1].t : t0 + 4000, f = Math.min(1, Math.max(0, (ms - 250 - t0) / Math.max(400, Math.min(t1x - t0, 7000)))), dc = $('dCur');
-    if (dc._key !== i + '|' + L[i].text) { dc._key = i + '|' + L[i].text; kWords(dc, L[i].text); dc.classList.remove('in'); void dc.offsetWidth; dc.classList.add('in'); }
+    if (dc._key !== i + '|' + L[i].text) lyrSwap(dc, i + '|' + L[i].text, L[i].text);
     // stepped here 10 times a second: easing it between steps redrew the lyric card on every screen refresh, all song long (Kaj, Dec 31)
     kFill(dc, f); const gx = Math.round(f * 100) + '%'; if (dc._gx !== gx) { dc._gx = gx; $('dLyr').style.setProperty('--gx', gx); } if (view === 'lyrics') kFill(L[i].kl, f);
   }
@@ -2148,9 +2176,9 @@ function tickLyrics(force) {
   $('lnext').classList.toggle('trl', !!(i >= 0 && L[i].tr));
   $('dLyr').hidden = false;
   const dc = $('dCur'), txt = i >= 0 ? L[i].text : '♪';
-  if (dc.textContent !== txt) { dc._key = i + '|' + txt; kWords(dc, txt); dc.classList.remove('in'); void dc.offsetWidth; dc.classList.add('in'); }
+  if (dc.textContent !== txt) lyrSwap(dc, i + '|' + txt, txt);
   $('dLyr').classList.toggle('gap', txt === '♪');
-  $('dTr').textContent = i >= 0 && L[i].tr ? L[i].tr : '';
+  { const T = $('dTr'), t = i >= 0 && L[i].tr ? L[i].tr : ''; if (T.textContent !== t) { T.textContent = t; T.classList.remove('in'); void T.offsetWidth; T.classList.add('in'); } }
   $('dNext').textContent = L[i + 1] && L[i + 1].text !== '♪' ? L[i + 1].text : '';
   if (view !== 'lyrics') return;
   L.forEach((l, k) => { l.p.classList.toggle('on', k === i); l.p.classList.toggle('past', k < i); l.p.classList.toggle('soon', k === i + 1); if (k !== i) kFill(l.kl, null); });
@@ -3041,7 +3069,9 @@ function showIn(names, doubt) {
 }
 const refreshIn = () => { if (cur?.uri && canEdit()) checkDis(cur.uri).catch(() => {}); };
 const PLAY = '<path d="M7 4v16l13-8z"/>', PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
-function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; $('dppI').innerHTML = on ? PAUSE : PLAY; }
+const MELT = {bars: [[[7, 5], [11, 5], [11, 19], [7, 19]], [[13, 5], [17, 5], [17, 19], [13, 19]]], tri: [[[7, 4], [13.5, 8], [13.5, 16], [7, 20]], [[13.5, 8], [20, 12], [20, 12], [13.5, 16]]]}; // the same two shapes with four corners each, for melt()
+let ppOn = null;
+function setPP(on) { on = !!on; if (ppOn === on) return; const first = ppOn == null; ppOn = on; $('ppI').innerHTML = on ? PAUSE : PLAY; if (first) $('dppI').innerHTML = on ? PAUSE : PLAY; else melt($('dppI'), on); }
 // The pinned bar at the bottom appears once the main buttons scroll off screen, and just presses them.
 for (const b of $('dock').querySelectorAll('button[data-p]')) b.onclick = () => $(b.dataset.p).click();
 // Keep the screen on while the app is open (Kaj, Dec 15): Screen Wake Lock (iOS 16.4+ in Safari, 18.4+ from the home
@@ -3085,10 +3115,10 @@ function tempoSave(id, b) {
   setBgArt = function (u) {
     const b = $('bgArt'), url = u ? 'url("' + u + '")' : '';
     if (!u || !b || !b.style.backgroundImage || !b.classList.contains('on') || reduced()) return fade(u);
-    const crm = crumpleArt(u); // the old cover was just crumpled up, so it doesn't sweep away too
+    const swp = swipeArt(u), crm = crumpleArt(u); // the old cover was just crumpled up, so it doesn't sweep away too
     clearTimeout(setBgArt.t);
     for (const el of [b, $('bgFill'), $('dBg')]) {
-      if (!el) continue;
+      if (!el || (el === b && swp)) continue;
       const old = el.style.backgroundImage;
       if (old && old !== url && !(el === b && crm)) {
         for (const m of el.querySelectorAll(':scope > .morph')) m.remove();
@@ -3136,6 +3166,7 @@ $('dLine').addEventListener('click', e => {
    One tap hides the comments, another shows them. Two taps like the song. A swipe left plays the next song, right the previous one.
    Swiping a comment still turns to the next comment. They press the bar's own buttons, so they do exactly the same thing. The app
    always opens with the comments showing. */
+let swipeArt = () => false, peekLoad = () => {}; // the new song's cover has arrived; have the next song's cover ready
 let heartPop = () => {}, popAt = 0; // the heart burst over the cover, for two taps and for the Like button
 function covSet(on) {
   if (document.body.classList.contains('cov') === on) return;
@@ -3150,8 +3181,51 @@ function covSet(on) {
   const show = (cls, html) => { F.getAnimations().forEach(a => a.cancel()); F.className = 'cgf ' + cls; F.innerHTML = html; };
   const arrow = dx => dx < 0 ? 'Next<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Previous';
   const fadeOut = ms => { F.style.opacity = ''; F.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: ms }); };
-  const back = () => { const x = ART.style.translate; ART.style.translate = ''; if (x && !reduced()) ART.animate([{ translate: x }, { translate: '0px' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
-  const skip = dx => { show('sw go', arrow(dx)); fadeOut(700); navigator.vibrate?.(12); $(dx < 0 ? 'next' : 'prev').click(); };
+  /* The cover goes with the finger and the next one comes in beside it (Kaj, Dec 31). Let go early and it springs back. Past the point, it
+     slides away and the next cover stays in its place until the new song is here (swipeArt, called from setBgArt); if the song doesn't
+     change, the old cover slides back. With no known next cover, the cover only gives a little. */
+  const GAP = 14, SPR = 'cubic-bezier(.3,1.35,.5,1)', step = () => innerWidth + GAP, urls = new Map(); let pk = null;
+  const known = u => { // the picture's address once it's loaded; asks for it the first time
+    if (!u) return ''; const c = urls.get(u); if (c != null) return c.u;
+    const o = { u: '', im: null }; urls.set(u, o); if (urls.size > 12) urls.delete(urls.keys().next().value);
+    imgOnce(u).then(x => { if (!x) return urls.delete(u); o.im = new Image(); o.im.onload = () => { o.u = x; }; o.im.onerror = () => urls.delete(u); o.im.src = x; }).catch(() => urls.delete(u)); return '';
+  };
+  const sideArt = next => { const t = next ? qItems[0] : LS.get('hist', []).find(x => x.uri !== cur?.uri); return !t || (next && (t.uri === cur?.uri || shfBusy || qFor !== cur?.uri)) ? '' : next ? (t.album?.images || t.images || [])[0]?.url || '' : t.img || ''; };
+  peekLoad = () => { if (!document.hidden && !reduced()) known(sideArt(true)); };
+  const unpeek = () => { pk?.el.remove(); clearInterval(pk?.iv); pk = null; };
+  const slide = (el, from, to, ms, ease) => { el.style.translate = to ? to + 'px' : ''; return el.animate([{ translate: from + 'px' }, { translate: to + 'px' }], { duration: ms, easing: ease }); };
+  const follow = dx => {
+    if (reduced() || pk?.go) return; const next = dx < 0;
+    if (pk && pk.next !== next) unpeek();
+    if (!pk) { const u = known(sideArt(next)); if (u) { const el = document.createElement('div'); el.className = 'peek'; el.setAttribute('aria-hidden', 'true'); el.style.backgroundImage = 'url("' + u + '")'; ART.after(el); pk = { el, next, u }; } }
+    const x = Math.round(pk ? dx : dx * .45); ART.style.translate = x + 'px'; if (pk) pk.el.style.translate = x + (next ? step() : -step()) + 'px'; follow.x = x;
+  };
+  const back = () => {
+    const x = follow.x || 0, p = pk; follow.x = 0; if (p?.go) return; pk = null; ART.style.translate = '';
+    if (!x || reduced()) return p?.el.remove();
+    slide(ART, x, 0, 380, SPR); if (p) { const o = p.next ? step() : -step(); slide(p.el, x + o, o, 380, SPR).onfinish = () => p.el.remove(); }
+  };
+  const artOf = s => s?.art || s?.artUrl || '';
+  const leave = (dx, v) => { // the swipe counts: off it goes
+    const p = pk, x = follow.x || 0; if (!p || false) return back();
+    const o = p.next ? step() : -step(), ms = Math.max(150, Math.min(320, (innerWidth - Math.abs(x)) / Math.max(1.1, v)));
+    follow.x = 0; Object.assign(p, { go: true, uri: cur?.uri, art: artOf(cur), t0: Date.now(), free: 0 }); const b = $(p.next ? 'next' : 'prev');
+    slide(ART, x, -o, ms, 'cubic-bezier(.2,.7,.3,1)'); slide(p.el, x + o, 0, ms, 'cubic-bezier(.2,.7,.3,1)').onfinish = () => { p.there = true; settle(); };
+    p.iv = setInterval(() => {
+      if (pk !== p) return clearInterval(p.iv);
+      if (!p.got && cur?.uri !== p.uri && artOf(cur) === p.art) { p.got = ART.style.backgroundImage.slice(5, -2); settle(); } // same album, same cover: setBgArt isn't called
+      if (!b.disabled) p.free += 150; // the button is done; Spotify's answer comes a moment later
+      const t = Date.now() - p.t0; if (!p.got && cur?.uri === p.uri && (p.free > 3000 || t > 9000)) { p.there = false; const o2 = p.next ? step() : -step(); pk = null; clearInterval(p.iv); slide(ART, -o2, 0, 380, SPR); slide(p.el, 0, o2, 380, SPR).onfinish = () => p.el.remove(); }
+      else if (t > 15000) settle(true);
+    }, 150);
+  };
+  const settle = force => {
+    const p = pk; if (!p?.go || (!force && (!p.there || !p.got))) return;
+    const u = p.got || p.u, same = u === p.u; ART.style.backgroundImage = 'url("' + p.u + '")'; ART.classList.add('on'); ART.style.translate = ''; pk = null; clearInterval(p.iv);
+    const vid = ART.querySelector('video'); setTimeout(() => { p.el.remove(); if (!same) setBgArt(u); }, vid && getComputedStyle(vid).opacity > 0 ? 900 : same ? 220 : 60); // the old moving cover fades out behind it
+  };
+  swipeArt = u => { if (!pk?.go) return false; pk.got = u; settle(); return true; };
+  const skip = (dx, v = 0) => { const b = $(dx < 0 ? 'next' : 'prev'); show('sw go', arrow(dx)); fadeOut(700); navigator.vibrate?.(12); if (b.disabled) back(); else leave(dx, v); b.click(); };
   const heart = '<svg viewBox="0 0 24 24"><path d="' + HEART + '"/></svg>';
   heartPop = burst => {
     popAt = Date.now(); show('ht', heart); navigator.vibrate?.(12);
@@ -3181,9 +3255,9 @@ function covSet(on) {
   const drop = () => { if (g?.on) { back(); F.style.opacity = ''; } g = null; document.body.classList.remove('cgd'); };
   document.addEventListener('pointerdown', e => {
     if (!e.isPrimary) return drop(); // a second finger: not a tap or a swipe
-    if (e.button || !onCover(e.target)) { g = null; return; }
+    if (e.button || pk?.go || !onCover(e.target)) { g = null; return; }
     g = { id: e.pointerId, x: e.clientX, y: e.clientY, t: Date.now(), on: false, edge: e.pointerType === 'touch' && (e.clientX < 18 || e.clientX > innerWidth - 18) }; // the screen's edge belongs to the phone's own swipes
-    document.body.classList.add('cgd');
+    document.body.classList.add('cgd'); if (!reduced()) { known(sideArt(true)); known(sideArt(false)); }
   }, { passive: true });
   document.addEventListener('pointermove', e => {
     if (!g || e.pointerId !== g.id) return;
@@ -3196,13 +3270,14 @@ function covSet(on) {
     if (g.dir !== dx < 0) { g.dir = dx < 0; show('sw', arrow(dx)); }
     const far = Math.abs(dx) >= GO; if (g.far !== far) { g.far = far; F.classList.toggle('go', far); }
     F.style.opacity = Math.min(1, Math.abs(dx) / GO).toFixed(2);
-    if (!reduced()) ART.style.translate = Math.round(dx * .45) + 'px';
+    follow(dx);
   }, { passive: true });
   document.addEventListener('pointerup', e => {
     if (!g || e.pointerId !== g.id) return;
-    const p = g, dx = e.clientX - p.x, ms = Date.now() - p.t; drop();
-    if (p.on) { if (Math.abs(dx) >= GO || (Math.abs(dx) > 35 && Math.abs(dx) / ms > .5)) skip(dx); }
-    else if (ms < 500) tap(e.clientX, e.clientY);
+    const p = g, dx = e.clientX - p.x, ms = Date.now() - p.t, v = Math.abs(dx) / Math.max(1, ms), go = p.on && (Math.abs(dx) >= GO || (Math.abs(dx) > 35 && v > .5));
+    if (go) { g = null; document.body.classList.remove('cgd'); skip(dx, v); } else drop();
+    if (p.on) return;
+    if (ms < 500) tap(e.clientX, e.clientY);
   }, { passive: true });
   document.addEventListener('pointercancel', drop, { passive: true });
 }
@@ -3404,8 +3479,170 @@ let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop
     }, 100);
   };
 }
-function dMenu(on) { $('dock').classList.toggle('menu', on); document.body.classList.toggle('mnu', on); $('dMenu').setAttribute('aria-expanded', String(on)); }
-$('dMenu').onclick = e => { e.stopPropagation(); dMenu(!$('dock').classList.contains('menu')); };
+/* ---------- things that move with the finger (Kaj, Dec 31) ----------
+   Shared by the list, the ⋯ menu, the full pages, the buttons, the play count and the lyric line. The cover's own swipe is with the
+   cover's taps, above. Everything runs once and stops; nothing here loops or keeps a timer while idle (Kaj's phone ran hot). */
+function tween(from, to, ms, draw, done) { // returns a stop function; always finishes, also when the app is hidden meanwhile
+  let raf = 0, over = false; const t0 = performance.now();
+  const stop = () => { over = true; cancelAnimationFrame(raf); clearTimeout(tm); }, end = () => { if (over) return; stop(); draw(to); done?.(); };
+  const tm = setTimeout(end, document.hidden || reduced() ? 0 : ms + 150);
+  const step = () => { if (over) return; const p = Math.min(1, (performance.now() - t0) / ms); if (p >= 1) return end(); draw(from + (to - from) * (1 - (1 - p) ** 3)); raf = requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step); return stop;
+}
+// Pulling something up or down: a finger anywhere on el (inside a list only once it's scrolled to its top), a mouse only on o.mouse.
+function dragY(el, o) {
+  let d = null;
+  const start = (t, x, y) => { d = o.ok(t) ? { t, x, y, on: false, ly: y, lt: performance.now(), v: 0 } : null; };
+  const inner = t => { for (let n = t; n && n.nodeType === 1; n = n.parentElement) { if (n.scrollTop > 0) return false; if (n === el) break; } return true; };
+  const move = (e, x, y) => {
+    if (!d) return; const dx = x - d.x, dy = y - d.y;
+    if (!d.on) {
+      if (!dx && !dy) return;
+      if (Math.abs(dx) >= Math.abs(dy) || !o.can(dy) || (dy > 0 && !inner(d.t)) || !e.cancelable) { if (Math.hypot(dx, dy) > 4 || !e.cancelable) d = null; return; }
+      e.preventDefault(); if (Math.abs(dy) < 7) return;
+      d.on = true; d.y = y; o.start(dy);
+    }
+    if (e.cancelable) e.preventDefault();
+    const now = performance.now(), dt = now - d.lt; if (dt > 0) { d.v = d.v * .4 + (y - d.ly) / dt * .6; d.ly = y; d.lt = now; }
+    o.move(y - d.y);
+  };
+  const end = (y, cancel) => {
+    const p = d; d = null; if (!p?.on) return;
+    o.end(cancel ? 0 : y - p.y, cancel || performance.now() - p.lt > 90 ? 0 : p.v);
+    const eat = e => { e.stopImmediatePropagation(); e.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, true), 60); // the pull isn't also a tap
+  };
+  el.addEventListener('touchstart', e => { if (e.touches.length > 1) return end(0, true); const t = e.touches[0]; start(e.target, t.clientX, t.clientY); }, { passive: true });
+  el.addEventListener('touchmove', e => { const t = e.touches[0]; move(e, t.clientX, t.clientY); }, { passive: false });
+  el.addEventListener('touchend', e => end(e.changedTouches[0].clientY)); el.addEventListener('touchcancel', () => end(0, true));
+  el.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button || !o.mouse || !e.target.closest(o.mouse) || (e.target.closest('button') && !e.target.closest('button').matches(o.mouse))) return;
+    start(e.target, e.clientX, e.clientY); document.body.classList.add('cgd'); // no text gets marked while pulling
+    const mv = m => move(m, m.clientX, m.clientY), up = m => { document.body.classList.remove('cgd'); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); end(m.clientY, m.type === 'pointercancel'); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+}
+// Up next. y = how much of the open list is still tucked behind the player: the bar's top edge and the list's own row ride on it.
+let upStop = null, upTo = null;
+function upnAt(y) {
+  const B = $('upnBody'), on = y > .5, t = on ? '0 ' + y + 'px' : '';
+  for (const id of ['upnTog', 'dprog', 'upnBody']) $(id).style.translate = t;
+  B.style.clipPath = on ? 'inset(0 0 ' + y + 'px)' : ''; $('dock').style.clipPath = on ? 'inset(' + (y - 14) + 'px -60px -60px)' : ''; upnAt.y = on ? y : 0;
+}
+const upnH = () => $('upnBody').offsetHeight + 6;
+function upnGo(open, from) {
+  const U = $('upn'); LS.set('upnOpen', open); upStop?.(); upStop = null; upTo = open;
+  if (open && U.classList.contains('shut')) { renderHist(); upnShow(true); fitQueue(); if (from == null) from = upnH(); }
+  if (open && Date.now() - qAt > 15000) loadQueue();
+  if (reduced()) { upnAt(0); if (!open) upnShow(false); upTo = null; return; }
+  const h = upnH(), y = from ?? upnAt.y ?? 0; if (open) upnAt(y);
+  upStop = tween(y, open ? 0 : h, 160 + 160 * Math.min(1, Math.abs((open ? 0 : h) - y) / h), v => { if (!open && U.classList.contains('shut')) return upnAt(0); upnAt(v); }, () => { upStop = upTo = null; if (!open) upnShow(false); upnAt(0); });
+}
+{
+  let h = 0, y0 = 0;
+  dragY($('upn'), { mouse: '#upnTog', ok: () => !reduced(), can: dy => dy > 0 ? !$('upn').classList.contains('shut') : $('upn').classList.contains('shut'),
+    start: dy => { upStop?.(); upStop = null; if (dy < 0) { renderHist(); upnShow(true); fitQueue(); h = upnH(); y0 = h; } else { h = upnH(); y0 = upnAt.y || 0; } },
+    move: dy => upnAt(Math.max(0, Math.min(h, y0 + dy))),
+    end: (dy, v) => { const y = Math.max(0, Math.min(h, y0 + dy)), up = y0 > h / 2; upnGo(Math.abs(v) > .35 ? v < 0 : up ? y < h - 60 : y < 70, y); } });
+}
+// The ⋯ menu comes up from behind the bar and goes back there
+let mnStop = null;
+function menuAt(y) { const m = $('dock').querySelector('.dvrow'), on = y > .5; m.style.translate = on ? '0 ' + y + 'px' : ''; m.style.clipPath = on ? 'inset(-60px -60px ' + Math.max(0, y - 8) + 'px)' : ''; menuAt.y = on ? y : 0; }
+function dMenu(on) {
+  const D = $('dock'), was = D.classList.contains('menu'), shown = document.body.classList.contains('mnu'), m = D.querySelector('.dvrow');
+  if (on ? shown : !shown && (!was || mnStop)) return;
+  document.body.classList.toggle('mnu', on); $('dMenu').setAttribute('aria-expanded', String(on)); mnStop?.(); mnStop = null; m.style.pointerEvents = on ? '' : 'none';
+  if (on) D.classList.add('menu');
+  if (on && !was) m.scrollTop = 0;
+  const h = m.offsetHeight + 8, done = () => { mnStop = null; if (!on) D.classList.remove('menu'); menuAt(0); };
+  if (reduced()) return done();
+  const y = on && !was ? h : menuAt.y || 0; menuAt(y); mnStop = tween(y, on ? 0 : h, on ? 300 : 200, menuAt, done);
+}
+{
+  const m = $('dock').querySelector('.dvrow'), g = document.createElement('i'); g.className = 'grab'; g.setAttribute('aria-hidden', 'true'); m.prepend(g);
+  dragY(m, { mouse: '.grab', ok: () => document.body.classList.contains('mnu') && !reduced(), can: dy => dy > 0, start: () => { mnStop?.(); mnStop = null; }, move: dy => menuAt(Math.max(0, dy)),
+    end: (dy, v) => { if (v > .35 || dy > 80) dMenu(false); else mnStop = tween(menuAt.y, 0, 220, menuAt, () => { mnStop = null; }); } });
+}
+// Settings, Playlists, the artist list, New releases, Your week and Play on: up from the bottom, and a pull down presses their own Done.
+// They count as closed at once (hidden); what still slides away is only a picture (data-out).
+for (const [id, x] of [['settings', 'closeSet'], ['plSheet', 'plClose'], ['arSheet', 'arClose'], ['stSheet', 'stClose'], ['castSheet', 'caClose'], ['rrSheet', 'rrClose']]) {
+  const S = $(id); let y = 0, an = null, was = S.hidden;
+  const at = v => { y = Math.max(0, v); S.style.translate = y ? '0 ' + y + 'px' : ''; S.classList.toggle('pull', y > 0); };
+  new MutationObserver(() => {
+    if (S.hidden === was) return; was = S.hidden; an?.cancel(); an = null; delete S.dataset.out;
+    if (!was || reduced() || document.hidden) return at(0);
+    S.dataset.out = ''; const a = an = S.animate([{ translate: '0 ' + y + 'px' }, { translate: '0 100%' }], { duration: 240, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' });
+    a.onfinish = () => { if (an !== a) return; an = null; delete S.dataset.out; a.cancel(); at(0); };
+  }).observe(S, { attributes: true, attributeFilter: ['hidden'] });
+  dragY(S, { mouse: '.shead', ok: t => !S.hidden && !reduced() && !t.closest('input:not([type=checkbox]),textarea,select'), can: dy => dy > 0 && S.scrollTop <= 0, start: () => { an?.cancel(); an = null; }, move: at,
+    end: (dy, v) => { if (v > .5 || dy > 130) return $(x).click(); const f = y; at(0); an = S.animate([{ translate: '0 ' + f + 'px' }, { translate: '0 0' }], { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1)' }); } });
+}
+// Buttons press in under the thumb and spring back; big ones a little less, so it looks the same
+{
+  let P = null;
+  const up = () => { const p = P; P = null; if (!p) return; const now = getComputedStyle(p.b).scale; p.a.cancel(); p.b.animate([{ scale: now === 'none' ? '1' : now }, { scale: String(1 + (1 - p.s) * .45), offset: .45 }, { scale: '1' }], { duration: 300, easing: 'ease-out' }); };
+  document.addEventListener('pointerdown', e => {
+    up(); const b = e.target.closest?.('button,.dlyr'); if (!b || b.disabled || e.button || reduced() || b.matches('.hpk')) return;
+    const s = 1 - Math.min(.12, 9 / Math.max(1, b.offsetWidth)); P = { b, s, a: b.animate([{ scale: '1' }, { scale: String(s) }], { duration: 80, easing: 'ease-out', fill: 'forwards' }) };
+  }, { passive: true });
+  for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, up, { passive: true });
+}
+// + : the song's little cover drops into Up next once Spotify has taken it. Where it starts from is noted at the tap, because the row redraws.
+let flySrc = [];
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('.t3q,#t3All,.rrq,.rrs button,#arAdd'); if (!b) return;
+  const src = (el, img) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, u: img?.currentSrc || img?.src || '' }; };
+  const rel = b.closest('.rrl>li');
+  if (b.id === 't3All') flySrc = [...$('t3List').querySelectorAll('li')].filter(li => !li.querySelector('.t3q.done')).map(li => src(li.querySelector('.t3n'), li.querySelector('.t3n img')));
+  else if (b.id === 'arAdd') flySrc = [...$('ars').querySelectorAll('input:checked')].map(c => src(c)).filter(p => p.y > 0 && p.y < innerHeight);
+  else if (rel) { const im = rel.querySelector(':scope>img'); flySrc = [src(b, im)]; }
+  else flySrc = [src(b, b.closest('li')?.querySelector('.t3n img'))];
+}, true);
+function flyQ(n) {
+  const L = flySrc.slice(0, Math.min(3, n)); flySrc = []; if (!L.length || document.hidden || reduced()) return;
+  const T = $('upnTog'); let r = T.getBoundingClientRect(), land = null;
+  if (sheetOpen() || !r.width || $('dock').hidden) { // a full page covers the bar: a small Up next label waits at its foot
+    land = document.createElement('div'); land.className = 'qland'; land.setAttribute('aria-hidden', 'true'); land.textContent = 'Up next'; document.body.append(land); r = land.getBoundingClientRect();
+    land.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none', offset: .15 }, { opacity: 1, transform: 'none', offset: .8 }, { opacity: 0, transform: 'translateY(30px)' }], { duration: 1500 + L.length * 90, fill: 'both' }).onfinish = () => land.remove();
+  }
+  const tx = land ? r.left + r.width / 2 : r.left + Math.min(52, r.width / 2), ty = r.top + r.height / 2, Z = 64;
+  L.forEach((p, i) => {
+    const f = document.createElement('div'); f.className = 'qfly'; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'width:' + Z + 'px;height:' + Z + 'px;left:' + (p.x - Z / 2) + 'px;top:' + (p.y - Z / 2) + 'px';
+    if (p.u) { const im = new Image(); im.alt = ''; im.src = p.u; f.append(im); } else f.textContent = '♪';
+    const dx = tx - p.x, dy = ty - p.y, up = Math.min(70, 30 + Math.abs(dx) * .12), at = [];
+    for (let k = 0; k <= 10; k++) { const q = k / 10, e = q * q * (3 - 2 * q); at.push({ transform: `translate(${(dx * e).toFixed(1)}px,${(dy * q * q - up * 4 * q * (1 - q)).toFixed(1)}px) scale(${(1.1 - .8 * q * q).toFixed(3)}) rotate(${(-14 * Math.sin(q * Math.PI)).toFixed(1)}deg)`, opacity: q > .95 ? 0 : 1 }); }
+    document.body.append(f);
+    f.animate(at, { duration: 620, delay: i * 90, fill: 'both' }).onfinish = () => { f.remove(); (land || T).animate([{ scale: '1' }, { scale: land ? '1.12' : '1.035' }, { scale: '1' }], { duration: 260, easing: 'ease-out' }); if (!land) T.animate([{ boxShadow: '0 0 0 2px var(--hi)' }, { boxShadow: '0 0 0 2px transparent' }], { duration: 600 }); };
+  });
+}
+// Play and pause: the two bars lean into the triangle's halves and back
+function melt(svg, on) {
+  const bars = MELT.bars, tri = MELT.tri, path = f => bars.map((q, i) => 'M' + q.map((p, k) => p.map((c, j) => (c + (tri[i][k][j] - c) * f).toFixed(2)).join(' ')).join('L') + 'z').join('');
+  svg._melt?.(); const done = () => { svg._melt = null; svg.innerHTML = on ? PAUSE : PLAY; };
+  if (document.hidden || reduced()) return done();
+  svg.innerHTML = '<path/>'; const p = svg.firstChild; p.setAttribute('d', path(on ? 1 : 0)); svg._melt = tween(on ? 1 : 0, on ? 0 : 1, 240, f => p.setAttribute('d', path(f)), done);
+}
+// The play count rolls from the last number to this one, once, as the song starts
+function pcTick(b, e, s) {
+  const at = pos.ms + (pos.playing ? Date.now() - pos.at : 0), start = Date.now() - at, D = 700, WAIT = 450; let k = pcTick.k;
+  if (!k || k.u !== s.uri || Math.abs(k.start - start) > 15000) { if (at > 20000 || !pos.playing || e.n < 2 || document.hidden || reduced()) return; k = pcTick.k = { u: s.uri, start, t0: performance.now() }; }
+  const gone = performance.now() - k.t0 - WAIT; if (gone >= D) return; // this line is redrawn often: the roll carries on where it was
+  const now = pcOrd(e.n), old = pcOrd(e.n - 1), cut = t => [...t.slice(0, -2)].concat(t.slice(-2)), A = cut(now), O = cut(old), full = b.textContent; while (O.length < A.length) O.unshift('');
+  b.textContent = ''; const L = [];
+  A.forEach((c, i) => { if (c === O[i]) return b.append(c); const o = document.createElement('span'), n = document.createElement('i'); o.className = 'od'; n.dataset.o = O[i]; n.textContent = c; o.append(n); b.append(o); L.push(n); });
+  b.append(' play');
+  L.reverse().forEach((n, i) => { const a = n.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(-9%)', offset: .75 }, { transform: 'none' }], { duration: D - 60 * Math.min(3, L.length), delay: i * 60 - gone, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }); if (i === L.length - 1) a.onfinish = () => { b.textContent = full; }; });
+}
+// A new lyric line slides up into place while the one just sung leaves upwards
+function lyrSwap(dc, key, text) {
+  const box = $('dLyr'), old = dc.textContent; for (const o of box.querySelectorAll('.lout')) o.remove();
+  if (old && old !== '♪' && !box.hidden && box.offsetHeight && !reduced()) {
+    const g = document.createElement('div'), l = document.createElement('b'); g.className = 'lout'; g.setAttribute('aria-hidden', 'true'); l.textContent = old; const cs = getComputedStyle(dc); l.style.cssText = 'font:' + cs.font + ';letter-spacing:' + cs.letterSpacing + ';text-wrap:balance'; g.append(l); box.append(g);
+    g.style.top = dc.offsetTop - parseFloat(getComputedStyle(box).paddingTop) + 'px';
+    g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-26px)' }], { duration: 200, easing: 'cubic-bezier(.4,0,.8,.5)', fill: 'forwards' }).onfinish = () => g.remove();
+  }
+  dc._key = key; kWords(dc, text); dc.classList.remove('in'); void dc.offsetWidth; dc.classList.add('in');
+}
+$('dMenu').onclick = e => { e.stopPropagation(); dMenu(!document.body.classList.contains('mnu')); };
 $('dock').querySelector('.dvrow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   if (b.closest('.cord,.cmode,.views') || b.id === 'auto') covSet(false);
   if (b.closest('.cord,.cmode') || b.id === 'auto') { if (view !== 'comments') setView('comments'); } // these are about the comments, so show them
@@ -4194,7 +4431,7 @@ function upnShow(open) {
   requestAnimationFrame(fitQueue);
   $('upn').classList.toggle('shut', !open); $('upnArr').textContent = open ? '▾' : '▴'; $('upnTog').setAttribute('aria-expanded', String(open));
 }
-$('upnTog').onclick = () => { const open = $('upn').classList.contains('shut'); LS.set('upnOpen', open); upnShow(open); if (open && Date.now() - qAt > 15000) loadQueue(); };
+$('upnTog').onclick = () => upnGo(upTo == null ? $('upn').classList.contains('shut') : !upTo);
 $('upnX').onclick = () => $('upnTog').click();
 $('upnMore').onclick = () => { qMore = !qMore; renderQueue(); };
 let qItems = [], qFor = null; // qFor = the song this list comes after
@@ -4202,7 +4439,7 @@ let qItems = [], qFor = null; // qFor = the song this list comes after
 // list of the songs it saw playing, and tapping one plays it right away (queued, then skipped to, so the rest of the queue stays).
 function addHist(s) {
   const h = LS.get('hist', []).filter(x => x.uri !== s.uri);
-  h.unshift({ uri: s.uri, name: s.name, artist: s.artist, at: Date.now() });
+  h.unshift({ uri: s.uri, name: s.name, artist: s.artist, img: s.art || '', at: Date.now() });
   LS.set('hist', h.slice(0, 30));
   if (!$('upn').classList.contains('shut')) renderHist();
 }
@@ -4261,7 +4498,7 @@ function renderQueue() {
   if (!qItems.length) { const li = document.createElement('li'); li.textContent = 'Nothing queued after this song.'; li.style.color = 'var(--mute)'; ol.append(li); }
   $('upnMore').hidden = qItems.length <= 5; $('upnMore').textContent = qMore ? 'Show fewer' : 'Show all ' + Math.min(20, qItems.length);
   const nx = qItems[0]; $('upnNext').textContent = nx ? (nx.name || '') + ' · ' + ((nx.artists || []).map(x => x.name).join(', ') || nx.show?.name || '') : 'Nothing queued';
-  upnCount(); requestAnimationFrame(fitQueue);
+  upnCount(); requestAnimationFrame(fitQueue); peekLoad();
 }
 async function loadQueue() {
   if (!auth?.rt || !cur?.uri) { $('upn').hidden = true; return; }
@@ -4703,6 +4940,7 @@ $('arAdd').onclick = async () => {
   // All queued: go straight back to the song page (Kaj's ask). On an error the sheet stays open with the message.
   if (ok) loadQueue();
   if (ok && ok === cbs.length) { $('arClose').click(); qToast(said); }
+  if (ok) flyQ(ok);
 };
 function qToast(t, ms) {
   let el = $('qToast');
@@ -5154,7 +5392,7 @@ async function rrAdd(r, songs) {
     catch (e) { q.err = /404/.test(e.message) ? 'Spotify has no active device right now. Start playing first.' : e.message; break; }
   }
   q.busy = false; rrPaint(r);
-  if (ok) { qToast(ok === 1 ? 'Added “' + todo[0].name + '” to your Spotify queue.' : 'Added ' + ok + ' songs to your Spotify queue.'); loadQueue(); }
+  if (ok) { qToast(ok === 1 ? 'Added “' + todo[0].name + '” to your Spotify queue.' : 'Added ' + ok + ' songs to your Spotify queue.'); flyQ(ok); loadQueue(); }
 }
 // Redraws only this release's buttons and song list, so the page doesn't jump
 function rrPaint(r) {
@@ -5379,7 +5617,7 @@ function pcShow(s) {
   const neg = () => { if (e.mx?.kind === 'o') return; const t = document.createElement('span'); t.className = 'pneg'; t.textContent = 'Neglected'; el.append(t); }; // the Genres Mix's longest-unheard songs (Kaj, Dec 19); not "New" then
   const part = txt => { const t = document.createElement('span'); t.className = 'pcp'; t.textContent = txt; const d = document.createElement('span'); d.className = 'pcs'; d.textContent = ' · '; el.append(d, t); }; // moves to the next line in one piece when the row is full (Kaj, Dec 22)
   if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); if (e.ng) neg(); else pill('pnew', 'New'); if (e.mx) mix(); }
-  else { b.textContent = pcOrd(e.n) + ' play'; el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = Math.max(tt, e.rate || 0); if (lv) pill(['', 'phot', 'phit', 'pmega'][lv], ['', 'Hot', 'Hit', 'Massive Hit'][lv]); } if (e.ng) neg(); if (e.mx) mix(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
+  else { b.textContent = pcOrd(e.n) + ' play'; pcTick(b, e, s); el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = Math.max(tt, e.rate || 0); if (lv) pill(['', 'phot', 'phit', 'pmega'][lv], ['', 'Hot', 'Hit', 'Massive Hit'][lv]); } if (e.ng) neg(); if (e.mx) mix(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
   el.title = (e.mx ? e.mx.txt + ' ' : '') + 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top?.genre ? ' It\'s #' + e.top.rank.toLocaleString() + ' most played of the ' + e.top.of.toLocaleString() + ' songs in GM · ' + e.top.genre + (e.top.pct ? ' (top ' + e.top.pct + '% tier)' : '') + '.' + (e.ovr ? ' Across all your songs: #' + e.ovr.rank.toLocaleString() + ' of ' + e.ovr.of.toLocaleString() + '.' : '') : e.top?.pct ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.rate && e.n >= 10 ? ' ' + (e.rate === 2 ? 'Hit' : 'Hot') + ' by how often you pick it yourself: ' + e.wk + ' plays a week (not counting Genres Mix or Review Mix).' : '') + (e.ng && e.mx?.kind !== 'o' ? ' Neglected: ' + (e.ng.last ? 'not played since ' + new Date(e.ng.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'never played') + ', #' + e.ng.rank + ' most neglected in GM · ' + e.ng.genre + ' (the Genres Mix picks its neglected songs from the top ' + e.ng.of + ').' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
 }
@@ -5965,7 +6203,7 @@ async function t3Queue(ts) {
   }
   $('t3All').disabled = false; t3Render(false);
   if (err) t3Msg(err);
-  if (ok) { qToast(ok === 1 ? 'Added “' + todo[0].name + '” to your Spotify queue.' : 'Added ' + ok + ' songs to your Spotify queue.'); loadQueue(); }
+  if (ok) { qToast(ok === 1 ? 'Added “' + todo[0].name + '” to your Spotify queue.' : 'Added ' + ok + ' songs to your Spotify queue.'); flyQ(ok); loadQueue(); }
   if (ok) { for (const t of todo.slice(0, ok)) t3Added.add(t.uri); t3Arm(1800, 'queued'); } // long enough to see the tick
 }
 /* Folding (Kaj, Dec 15): a few seconds after the songs show, the card folds to its "More from …" line; queuing a song
