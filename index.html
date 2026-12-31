@@ -6046,7 +6046,7 @@ const mxDay = t => new Date(t).toDateString() === new Date().toDateString() ? ''
 const mxT = t => mxDay(t) + svAt(t);
 const mxNames = l => l.slice(0, 2).map(x => '“' + x.name + '”').join(l.length === 2 ? ' and ' : ', ') + (l.length > 2 ? ' and ' + (l.length - 2) + ' more' : '');
 // k = which problem (only then is there a card), h = its heading, t = the text
-function mxState() {
+function mxMix() {
   if (!cfg.ghTok) return { t: 'Add the GitHub token in Settings to see if the morning mix is up to date.' };
   const st = LS.get('mxSt', null), now = Date.now(), d = st?.d;
   if (st?.bad === 401) return { k: 'tok', h: 'Can’t check your mix', t: 'GitHub no longer accepts the token, so the app can’t see if the morning mix is up to date. Put a new one in Settings.' };
@@ -6069,10 +6069,17 @@ function mxState() {
   }
   return { ok: true, t: 'Built ' + (mxDay(built) || 'today at ') + svAt(built) + ' with ' + d.songs + ' songs. What you played or disliked was last taken out at ' + mxT(d.trim.ok * 1000) + '.' };
 }
+// The nightly check that no play goes missing (play_check.py, Kaj, Dec 31) comes with the mix report. A mix problem goes first.
+function mxState() {
+  const m = mxMix(), c = LS.get('mxSt', null)?.d?.pc;
+  if (!c?.at || !cfg.ghTok || m.k) return m;
+  if (c.k) return { k: 'pc ' + c.k, h: c.h, t: c.t };
+  return { ...m, t: m.t + ' ' + (Date.now() / 1000 - c.at > 36 * 3600 ? 'Play counts were last checked ' + (mxDay(c.at * 1000) || 'at ') + svAt(c.at * 1000) + '.' : c.t) };
+}
 function mxDraw(m) {
   const el = $('mxNote'), hide = LS.get('mxHide', ''), on = !!m.k && hide !== m.k;
-  if (m.ok && (hide || mxDraw.on)) { LS.set('mxHide', ''); qToast('Your Genres Mix is up to date again', 4000); }
-  if (!m.wait) mxDraw.on = !!m.k;
+  if (m.ok && (hide || mxDraw.on)) { LS.set('mxHide', ''); qToast(/^pc /.test(mxDraw.k || hide) ? 'Play counts are fine again' : 'Your Genres Mix is up to date again', 4000); }
+  if (!m.wait) { mxDraw.on = !!m.k; mxDraw.k = m.k; }
   if (el.hidden === on) el.hidden = !on;
   if (on) { const [b, t] = el.children; if (b.textContent !== m.h) b.textContent = m.h; if (t.textContent !== m.t) t.textContent = m.t; }
 }
@@ -6170,13 +6177,16 @@ function psMix(s) {
 // {n, first, prev, all, apple, top}: all = from the shared log (every device), else this device's own count.
 // The plays this app heard that the shared log doesn't have. Spotify's recently played list, which the log copies, leaves out
 // most songs that weren't played to near the end, so the count used to drop back (Kaj, Dec 31: "plays from phone or mac should count").
-// logged = the song's plays in the log, epoch seconds when each one ended. Returns start times, the play now included.
-const pcCounts = x => x.c != null ? !!x.c : x.h >= PC_MIN; // 30 seconds heard, like Spotify; c is set by stFinish
-function pcMine(s, logged, through) {
+// logged = the song's plays in the log, epoch seconds when each one ended; done = starts of the plays the apps saw that the log's
+// count already covers. Returns start times, the play now included.
+const pcCounts = (x, nxt = Infinity) => x.c != null ? !!x.c : Math.min(x.h, nxt - x.t) >= PC_MIN; // 30 seconds heard, like Spotify; c is set by stFinish. Without it: jumping ahead can't have been longer than until the next song (nxt)
+function pcMine(s, logged, through, done = []) {
   const L = stLog(), now = stNow && stNow.u === s.uri ? stNow.t : 0, left = logged.map(t => t * 1000).sort((a, b) => a - b), out = [];
   let end = 0; // the same play written down twice counts once
   for (let i = 0; i < L.length; i++) {
-    const x = L[i]; if (x.u !== s.uri || !pcCounts(x) || (x.r && x.t + x.h < through) || x.t < end) continue;
+    const x = L[i]; if (x.u !== s.uri || (x.r && x.t + x.h < through) || x.t < end || done.some(t => Math.abs(t * 1000 - x.t) < 3000)) continue;
+    let nx = i + 1; while (nx < L.length && (L[nx].r || L[nx].u === x.u)) nx++;
+    if (!pcCounts(x, L[nx]?.t)) continue;
     end = x.t + x.h * .9; if (Math.abs(x.t - now) < 25000) continue; // this very play, seen by the other device
     // the log's time is when the song ended: a pause makes it later, but not past the next song seen here
     let nxt = Infinity; for (let j = i + 1; j < L.length; j++) if (!L[j].r && L[j].t > x.t && pcCounts(L[j])) { nxt = L[j].t; break; }
@@ -6193,7 +6203,7 @@ function pcGet(s) {
   const e = d.t[s.id || s.uri.split(':').pop()], cut = (d.through || 0) * 1000 - 20000;
   const nowT = stNow && stNow.u === s.uri ? stNow.t : 0;
   const seen = e ? e[8] : d.r ? [] : null; // the log's recent plays of this song; a summary from before Dec 31 doesn't have them
-  let ts = seen ? pcMine(s, seen, (d.through || 0) * 1000) : stLog().filter(x => x.u === s.uri && x.t > cut && pcCounts(x)).map(x => x.t);
+  let ts = seen ? pcMine(s, seen, (d.through || 0) * 1000, e?.[9]) : stLog().filter(x => x.u === s.uri && x.t > cut && pcCounts(x)).map(x => x.t);
   if (!seen && nowT > cut) ts.push(nowT);
   ts.sort((a, b) => a - b);
   const mine = ts.filter((t, i) => !i || t - ts[i - 1] > (seen ? 20000 : 60000)); // the same play logged twice counts once
