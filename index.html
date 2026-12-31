@@ -1194,6 +1194,8 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
 .od{display:inline-block;clip-path:inset(0 -1px);white-space:pre}
 .od>i{display:inline-block;position:relative;font-style:normal}
 .od>i::before{content:attr(data-o);position:absolute;right:0;bottom:100%}
+.pcup{display:inline-block;position:relative;z-index:2;transform-origin:0 60%;white-space:nowrap;text-shadow:0 0 12px rgb(var(--lc,255 255 255)/.7)}
+.pc1{position:absolute;left:100%;bottom:45%;margin-left:3px;font-size:.8em;color:#fff;pointer-events:none}
 .lout{position:absolute;left:0;right:0;top:0;padding:inherit;pointer-events:none}
 .lout b{display:block;font:inherit;color:#fff}
 @keyframes lyrIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
@@ -3663,17 +3665,38 @@ function melt(svg, on) {
   if (document.hidden || reduced()) return done();
   svg.innerHTML = '<path/>'; const p = svg.firstChild; p.setAttribute('d', path(on ? 1 : 0)); svg._melt = tween(on ? 1 : 0, on ? 0 : 1, 240, f => p.setAttribute('d', path(f)), done);
 }
-// The play count rolls from the last number to this one, once, as the song starts
+// The play count goes up as the song starts, once per play (Kaj, Dec 31: "dont see it doing that"). The last number stays until the
+// animation over the cover is done, then the count grows, rolls to the new number with a +1 above it, and settles. It waits while
+// the window is hidden. pcTick.k = this play, and when its roll began (0 = still waiting).
+const PC_ROLL = 2300;
 function pcTick(b, e, s) {
-  const at = pos.ms + (pos.playing ? Date.now() - pos.at : 0), start = Date.now() - at, D = 700, WAIT = 450; let k = pcTick.k;
-  if (!k || k.u !== s.uri || Math.abs(k.start - start) > 15000) { if (at > 20000 || !pos.playing || e.n < 2 || document.hidden || reduced()) return; k = pcTick.k = { u: s.uri, start, t0: performance.now() }; }
-  const gone = performance.now() - k.t0 - WAIT; if (gone >= D) return; // this line is redrawn often: the roll carries on where it was
-  const now = pcOrd(e.n), old = pcOrd(e.n - 1), cut = t => [...t.slice(0, -2)].concat(t.slice(-2)), A = cut(now), O = cut(old), full = b.textContent; while (O.length < A.length) O.unshift('');
-  b.textContent = ''; const L = [];
+  const id = s.uri + '@' + (stNow && stNow.u === s.uri ? stNow.t : 0); let k = pcTick.k;
+  if (!k || k.id !== id) { clearTimeout(k?.tm); if (e.n < 2 || reduced()) { pcTick.k = { id, t: -1e9 }; return; } k = pcTick.k = { id, t: 0, at: performance.now() }; pcTickGo(k, s, 900); }
+  const now = pcOrd(e.n), old = pcOrd(e.n - 1), A = [...now], O = [...old]; while (O.length < A.length) O.unshift('');
+  if (!k.t) { b.textContent = old + ' play'; return; }
+  const gone = performance.now() - k.t, full = b.textContent; if (gone >= PC_ROLL) return; // this line is redrawn often: the roll carries on where it was
+  b.textContent = ''; b.className = 'pcup'; b.setAttribute('aria-label', full); const L = [];
   A.forEach((c, i) => { if (c === O[i]) return b.append(c); const o = document.createElement('span'), n = document.createElement('i'); o.className = 'od'; n.dataset.o = O[i]; n.textContent = c; o.append(n); b.append(o); L.push(n); });
-  b.append(' play');
-  L.reverse().forEach((n, i) => { const a = n.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(-9%)', offset: .75 }, { transform: 'none' }], { duration: D - 60 * Math.min(3, L.length), delay: i * 60 - gone, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' }); if (i === L.length - 1) a.onfinish = () => { b.textContent = full; }; });
+  const up = document.createElement('span'); up.className = 'pc1'; up.textContent = '+1'; b.append(' play', up);
+  const run = (el, f, duration, delay, easing) => el.animate(f, { duration, delay: delay - gone, easing, fill: 'both' });
+  L.reverse().forEach((n, i) => run(n, [{ transform: 'translateY(100%)' }, { transform: 'translateY(-9%)', offset: .8 }, { transform: 'none' }], 750, 350 + i * 90, 'cubic-bezier(.3,.7,.3,1)'));
+  run(up, [{ opacity: 0, transform: 'translateY(60%) scale(.6)' }, { opacity: 1, transform: 'none', offset: .25 }, { opacity: 1, transform: 'none', offset: .7 }, { opacity: 0, transform: 'translateY(-40%)' }], 1500, 450, 'ease-out');
+  run(b, [{ transform: 'none' }, { transform: 'scale(1.4)', offset: .14 }, { transform: 'scale(1.4)', offset: .82 }, { transform: 'none' }], PC_ROLL, 0, 'ease-in-out').onfinish = () => { b.className = ''; b.removeAttribute('aria-label'); b.textContent = full; };
+  // whatever stands where the bigger number goes (a pill, a playlist) steps back meanwhile
+  setTimeout(() => {
+    if (!b.isConnected) return; const r = b.parentNode.getBoundingClientRect(), end = r.left + b.offsetWidth * 1.4 + 26, low = r.top + b.offsetHeight;
+    for (const p of [...b.parentNode.children, ...document.querySelectorAll('#dIn b')]) { const q = p.getBoundingClientRect(); if (p !== b && q.width && q.left < end && q.top < low - 4) p.animate([{ opacity: 1 }, { opacity: .1, offset: .12 }, { opacity: .1, offset: .84 }, { opacity: 1 }], { duration: PC_ROLL, delay: k.t - performance.now() }); }
+  }, 0);
 }
+function pcTickGo(k, s, ms) { // starts the roll once it can be seen
+  clearTimeout(k.tm); if (document.hidden) return;
+  k.tm = setTimeout(() => {
+    if (pcTick.k !== k || k.t || cur !== s && cur?.uri !== s.uri || document.hidden) return;
+    if (popRun.stop && performance.now() - k.at < 6000) return pcTickGo(k, s, 200);
+    k.t = performance.now(); pcShow(cur);
+  }, ms);
+}
+document.addEventListener('visibilitychange', () => { const k = pcTick.k; if (!document.hidden && k && !k.t && cur) { k.at = performance.now(); pcTickGo(k, cur, 900); } });
 // A new lyric line slides up into place while the one just sung leaves upwards
 function lyrSwap(dc, key, text) {
   const box = $('dLyr'), old = dc.textContent; for (const o of box.querySelectorAll('.lout')) o.remove();
