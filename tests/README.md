@@ -10,7 +10,7 @@ It ends with `ALL PASSED` (exit code 0) or lists what failed (exit code 1). Need
 
 | Suite | What it protects |
 | --- | --- |
-| `controls` | like and unlike, a refused like, skip, previous, a song played to its end, reopening the app, Spotify's recently played list |
+| `controls` | like and unlike, a refused like, skip, previous, a song played to its end, reopening the app, Spotify's recently played list, the Aurora / Classic switch |
 | `undo` | Dislike, Undo, and taking the song out of other playlists afterwards |
 | `count` | a play counts after 30 seconds of listening, once |
 | `lost` | plays Spotify's list leaves out still count, and none counts twice |
