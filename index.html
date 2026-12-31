@@ -1173,7 +1173,7 @@ body .top3.edge.edge{background:rgb(16 14 20/.95)} /* what's behind it doesn't s
 .top3.edge{width:min(400px,calc(100vw - 16px))}
 /* Kaj (Dec 31): things move with the finger. The next cover (.peek, same place and size as #bgArt) slides in beside this one; queued songs
    fly to Up next (.qfly); the list, the ⋯ menu and the full pages slide up and can be pulled down (.grab = the little handle); buttons press
-   in; the play count rolls (.od); a sung lyric line leaves upwards (.lout). Each runs once per touch, song or line, then stops: nothing loops. */
+   in; the play count flips (.pcup); a sung lyric line leaves upwards (.lout). Each runs once per touch, song or line, then stops: nothing loops. */
 .peek{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:-1;pointer-events:none;will-change:translate;background-repeat:no-repeat;background-size:var(--cw) var(--ch);background-position:center calc(100% - var(--artB,320px));
  -webkit-mask-image:linear-gradient(180deg,transparent calc(var(--cb) - var(--ch)),#000 calc(var(--cb) - var(--ch) + 32px));mask-image:linear-gradient(180deg,transparent calc(var(--cb) - var(--ch)),#000 calc(var(--cb) - var(--ch) + 32px))}
 .peek::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,transparent 45%,color-mix(in oklab,var(--bg) 32%,transparent) 100%)}
@@ -1191,9 +1191,6 @@ body[data-v=lyrics] .peek,body:not(.docked) .peek{display:none}
 .dock.menu .dvrow{animation:none}
 .grab{flex:1 1 100%;height:16px;margin:-6px 0 -4px;display:grid;place-items:center;touch-action:none;cursor:grab}
 .grab::before{content:'';width:42px;height:5px;border-radius:5px;background:rgb(255 255 255/.34)}
-.od{display:inline-block;clip-path:inset(0 -1px);white-space:pre}
-.od>i{display:inline-block;position:relative;font-style:normal}
-.od>i::before{content:attr(data-o);position:absolute;right:0;bottom:100%}
 .pcup{display:inline-block;position:relative;z-index:2;transform-origin:0 60%;white-space:nowrap;text-shadow:0 0 12px rgb(var(--lc,255 255 255)/.7)}
 .pc1{position:absolute;left:100%;bottom:45%;margin-left:3px;font-size:.8em;color:#fff;pointer-events:none}
 .lout{position:absolute;left:0;right:0;top:0;padding:inherit;pointer-events:none}
@@ -3292,11 +3289,11 @@ $('covBtn').onclick = () => covSet(false);
    heard for a month: dust lies on the cover and is blown off upward from near the bottom, more of it the longer it's been. Often skipped: the cover wobbles. Hot: embers. Only the biggest one plays,
    once per play, in a song's first seconds and only on the comments screen. One short canvas, then everything is removed: nothing keeps
    running (Kaj's phone ran hot). A crumpled cover or a heart goes first; a skip or Dislike ends it. */
-function popKind(e) { // the biggest one that fits; the tiers are the same as the pills
+function popKind(e, gold) { // the biggest one that fits; the tiers are the same as the pills
   if (!e) return null;
   const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = e.n < 10 ? 0 : Math.max(tt, e.rate || 0), days = e.prev ? (Date.now() - e.prev) / 864e5 : 0;
   if (lv === 3) return { k: 'mega', name: 'Massive<br>Hit' };
-  if (e.n === 10 || e.n === 25 || e.n === 50 || (e.n && e.n % 100 === 0)) return { k: 'gold', name: pcOrd(e.n) + '<small>play</small>' };
+  if (gold && (e.n === 10 || e.n === 25 || e.n === 50 || (e.n && e.n % 100 === 0))) return { k: 'gold', name: pcOrd(e.n) + '<small>play</small>' };
   if (lv === 2) return { k: 'hit', name: 'Hit' };
   if (e.n <= 1 && !e.prev) return { k: 'first', name: 'First play' };
   if (days >= 30 || (e.ng && e.mx?.kind !== 'o' && days >= 3)) return { k: 'dust', name: 'It’s been<br>' + pcAgo(e.prev, 1).replace(' ago', ''), amt: Math.max(.2, Math.min(1, Math.log(days / 5) / Math.log(73))) }; // a year or more = the most dust
@@ -3304,13 +3301,10 @@ function popKind(e) { // the biggest one that fits; the tiers are the same as th
   if (e.n < 10) return { k: 'new', name: 'New' };
   return lv === 1 ? { k: 'hot' } : null;
 }
-// What the animation goes by. A song shown before Spotify has confirmed it (s.guess) isn't counted yet, so this play is added here;
-// if the guess was wrong, the real song's own animation takes over.
+// What the animation goes by: the count without this play, which isn't counted yet (the gold milestones wait for the flip).
 function popFacts(s) {
-  const e = pcGet(s); if (!s.guess) return e;
-  if (!e) return { n: 1, prev: 0, ng: psNeg(s, 0) };
-  const n = e.n + 1, d = psData();
-  return { ...e, n, prev: e.all ? e.prev : LS.get('plays', {})[s.uri]?.last || e.prev, top: e.all ? psGenreTop(s, n) || psTop(n, d.dist) : e.top };
+  const e = pcGet(s); if (!s.guess) return pcOld(s, e);
+  return e ? { ...e, prev: e.all ? e.prev : LS.get('plays', {})[s.uri]?.last || e.prev } : { n: 0, prev: 0, ng: psNeg(s, 0) }; // shown before Spotify has confirmed the song
 }
 function songPop(s) {
   const at = () => pos.ms + (pos.playing ? Date.now() - pos.at : 0), t0 = Date.now();
@@ -3665,38 +3659,43 @@ function melt(svg, on) {
   if (document.hidden || reduced()) return done();
   svg.innerHTML = '<path/>'; const p = svg.firstChild; p.setAttribute('d', path(on ? 1 : 0)); svg._melt = tween(on ? 1 : 0, on ? 0 : 1, 240, f => p.setAttribute('d', path(f)), done);
 }
-// The play count goes up as the song starts, once per play (Kaj, Dec 31: "dont see it doing that"). The last number stays until the
-// animation over the cover is done, then the count grows, rolls to the new number with a +1 above it, and settles. It waits while
-// the window is hidden. pcTick.k = this play, and when its roll began (0 = still waiting).
-const PC_ROLL = 2300;
-function pcTick(b, e, s) {
-  const id = s.uri + '@' + (stNow && stNow.u === s.uri ? stNow.t : 0); let k = pcTick.k;
-  if (!k || k.id !== id) { clearTimeout(k?.tm); if (e.n < 2 || reduced()) { pcTick.k = { id, t: -1e9 }; return; } k = pcTick.k = { id, t: 0, at: performance.now() }; pcTickGo(k, s, 900); }
-  const now = pcOrd(e.n), old = pcOrd(e.n - 1), A = [...now], O = [...old]; while (O.length < A.length) O.unshift('');
-  if (!k.t) { b.textContent = old + ' play'; return; }
-  const gone = performance.now() - k.t, full = b.textContent; if (gone >= PC_ROLL) return; // this line is redrawn often: the roll carries on where it was
-  b.textContent = ''; b.className = 'pcup'; b.setAttribute('aria-label', full); const L = [];
-  A.forEach((c, i) => { if (c === O[i]) return b.append(c); const o = document.createElement('span'), n = document.createElement('i'); o.className = 'od'; n.dataset.o = O[i]; n.textContent = c; o.append(n); b.append(o); L.push(n); });
-  const up = document.createElement('span'); up.className = 'pc1'; up.textContent = '+1'; b.append(' play', up);
-  const run = (el, f, duration, delay, easing) => el.animate(f, { duration, delay: delay - gone, easing, fill: 'both' });
-  L.reverse().forEach((n, i) => run(n, [{ transform: 'translateY(100%)' }, { transform: 'translateY(-9%)', offset: .8 }, { transform: 'none' }], 750, 350 + i * 90, 'cubic-bezier(.3,.7,.3,1)'));
-  run(up, [{ opacity: 0, transform: 'translateY(60%) scale(.6)' }, { opacity: 1, transform: 'none', offset: .25 }, { opacity: 1, transform: 'none', offset: .7 }, { opacity: 0, transform: 'translateY(-40%)' }], 1500, 450, 'ease-out');
-  run(b, [{ transform: 'none' }, { transform: 'scale(1.4)', offset: .14 }, { transform: 'scale(1.4)', offset: .82 }, { transform: 'none' }], PC_ROLL, 0, 'ease-in-out').onfinish = () => { b.className = ''; b.removeAttribute('aria-label'); b.textContent = full; };
+// The play count flips to the new number at the point Spotify counts a play: 30 seconds listened, not the 0:30 mark after a jump
+// (Kaj, Dec 31). Until then the line shows the count without this play; a song skipped before that never flips. Once per play;
+// with the window hidden it waits for it to show again. pcAt.k = this play: h ms heard, t when its flip began (0 = not yet).
+const PC_FLIP = 3000, PC_MIN = 30000;
+function pcAt(s) {
+  const id = s.uri + '@' + (stNow && stNow.u === s.uri ? stNow.t : 0), p = stPosNow(); let k = pcAt.k;
+  if (!k || k.id !== id) k = pcAt.k = { id, u: s.uri, p, at: Date.now(), h: p, t: p >= PC_MIN ? -1e9 : 0 }; // opened in the middle of a song: it counts as heard up to here
+  return k;
+}
+function pcOld(s, e) { // the count without the play that hasn't reached 30 seconds yet
+  if (!e || s.guess || pcAt(s).t) return e;
+  const n = Math.max(0, e.n - 1), d = psData();
+  return { ...e, n, wait: true, top: e.all ? psGenreTop(s, n) || psTop(n, d.dist) : e.top, ovr: e.all ? psTop(n, d.dist) : e.ovr };
+}
+const pcTxt = e => e.n ? (e.n === 1 && !e.prev ? 'First play' : pcOrd(e.n) + ' play') : '0 plays';
+every(500, () => {
+  if (!cur?.uri || cur.guess || !pcAt.k || pcAt.k.u !== cur.uri) return;
+  const k = pcAt.k, p = stPosNow(), now = Date.now(); if (k.t) return;
+  k.h += Math.max(0, Math.min(p - k.p, now - k.at)); k.p = p; k.at = now; // pausing adds nothing, jumping ahead only the time that passed
+  if (k.h < PC_MIN || document.hidden) return;
+  k.t = performance.now(); pcShow(cur);
+  if (view === 'comments' && !sheetOpen() && document.body.classList.contains('docked') && !document.body.classList.contains('mnu') && !popRun.stop) { const o = popKind(pcGet(cur), true); if (o?.k === 'gold') popRun(cur, o); } // 10th, 25th, 50th, every 100th play
+});
+function pcFlip(b, e, s) {
+  const k = pcAt(s), gone = performance.now() - k.t; if (!k.t || gone >= PC_FLIP || reduced()) return; // this line is redrawn often: the flip carries on where it was
+  const full = b.textContent, HALF = 700, t = document.createElement('span'), up = document.createElement('span');
+  b.className = 'pcup'; b.setAttribute('aria-label', full); b.textContent = ''; t.textContent = gone < HALF ? pcTxt({ n: e.n - 1, prev: e.prev }) : full; up.className = 'pc1'; up.textContent = '+1'; b.append(t, up);
+  if (gone < HALF) setTimeout(() => { t.textContent = full; }, HALF - gone);
+  const T = (z, r) => `perspective(260px) scale(${z}) rotateX(${r}deg)`, at = x => x / PC_FLIP;
+  b.animate([{ transform: T(1, 0), easing: 'ease-out' }, { transform: T(1.5, 0), offset: at(350), easing: 'ease-in' }, { transform: T(1.5, 90), offset: at(HALF) }, { transform: T(1.5, -90), offset: at(HALF), easing: 'ease-out' }, { transform: T(1.5, 18), offset: at(1050), easing: 'ease-in-out' }, { transform: T(1.5, 0), offset: at(1300) }, { transform: T(1.5, 0), offset: at(2600), easing: 'ease-in-out' }, { transform: T(1, 0) }], { duration: PC_FLIP, delay: -gone, fill: 'both' }).onfinish = () => { b.className = ''; b.removeAttribute('aria-label'); b.textContent = full; };
+  up.animate([{ opacity: 0, transform: 'translateY(60%) scale(.6)' }, { opacity: 1, transform: 'none', offset: .2 }, { opacity: 1, transform: 'none', offset: .75 }, { opacity: 0, transform: 'translateY(-40%)' }], { duration: 1700, delay: 900 - gone, fill: 'both', easing: 'ease-out' });
   // whatever stands where the bigger number goes (a pill, a playlist) steps back meanwhile
   setTimeout(() => {
-    if (!b.isConnected) return; const r = b.parentNode.getBoundingClientRect(), end = r.left + b.offsetWidth * 1.4 + 26, low = r.top + b.offsetHeight;
-    for (const p of [...b.parentNode.children, ...document.querySelectorAll('#dIn b')]) { const q = p.getBoundingClientRect(); if (p !== b && q.width && q.left < end && q.top < low - 4) p.animate([{ opacity: 1 }, { opacity: .1, offset: .12 }, { opacity: .1, offset: .84 }, { opacity: 1 }], { duration: PC_ROLL, delay: k.t - performance.now() }); }
+    if (!b.isConnected) return; const r = b.parentNode.getBoundingClientRect(), end = r.left + b.offsetWidth * 1.5 + 28, low = r.top + b.offsetHeight;
+    for (const p of [...b.parentNode.children, ...document.querySelectorAll('#dIn b')]) { const q = p.getBoundingClientRect(); if (p !== b && q.width && q.left < end && q.top < low - 4) p.animate([{ opacity: 1 }, { opacity: .1, offset: .1 }, { opacity: .1, offset: .86 }, { opacity: 1 }], { duration: PC_FLIP, delay: k.t - performance.now() }); }
   }, 0);
 }
-function pcTickGo(k, s, ms) { // starts the roll once it can be seen
-  clearTimeout(k.tm); if (document.hidden) return;
-  k.tm = setTimeout(() => {
-    if (pcTick.k !== k || k.t || cur !== s && cur?.uri !== s.uri || document.hidden) return;
-    if (popRun.stop && performance.now() - k.at < 6000) return pcTickGo(k, s, 200);
-    k.t = performance.now(); pcShow(cur);
-  }, ms);
-}
-document.addEventListener('visibilitychange', () => { const k = pcTick.k; if (!document.hidden && k && !k.t && cur) { k.at = performance.now(); pcTickGo(k, cur, 900); } });
 // A new lyric line slides up into place while the one just sung leaves upwards
 function lyrSwap(dc, key, text) {
   const box = $('dLyr'), old = dc.textContent; for (const o of box.querySelectorAll('.lout')) o.remove();
@@ -5671,7 +5670,7 @@ function pcShow(s) {
   const el = $('dPc'); if (!el) return;
   if (pcShow.u !== s.uri) { pcShow.u = s.uri; dLineOpen(false); } // a new song starts with the short line
   el.style.visibility = s.guess ? 'hidden' : ''; if (s.guess) { songPop(s); return; } // the count shows once Spotify confirms the song
-  const e = pcGet(s);
+  const e = pcOld(s, pcGet(s));
   el.textContent = ''; el.hidden = !e;
   if (!e) return;
   songPop(s); // the animation over the cover, once per play
@@ -5681,10 +5680,11 @@ function pcShow(s) {
   const mix = () => { const t = document.createElement('span'); t.className = 'pmix'; t.textContent = 'Mix: ' + e.mx.why; el.append(t); }; // why it's in the Genres Mix (Kaj, Dec 22)
   const neg = () => { if (e.mx?.kind === 'o') return; const t = document.createElement('span'); t.className = 'pneg'; t.textContent = 'Neglected'; el.append(t); }; // the Genres Mix's longest-unheard songs (Kaj, Dec 19); not "New" then
   const part = txt => { const t = document.createElement('span'); t.className = 'pcp'; t.textContent = txt; const d = document.createElement('span'); d.className = 'pcs'; d.textContent = ' · '; el.append(d, t); }; // moves to the next line in one piece when the row is full (Kaj, Dec 22)
-  if (e.n <= 1 && !e.prev) { b.textContent = 'First play'; el.append(b); if (e.ng) neg(); else pill('pnew', 'New'); if (e.mx) mix(); }
-  else { b.textContent = pcOrd(e.n) + ' play'; pcTick(b, e, s); el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = Math.max(tt, e.rate || 0); if (lv) pill(['', 'phot', 'phit', 'pmega'][lv], ['', 'Hot', 'Hit', 'Massive Hit'][lv]); } if (e.ng) neg(); if (e.mx) mix(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
+  if (e.n <= 1 && !e.prev) { b.textContent = pcTxt(e); if (e.n) pcFlip(b, e, s); el.append(b); if (e.ng) neg(); else pill('pnew', 'New'); if (e.mx) mix(); }
+  else { b.textContent = pcTxt(e); if (e.n) pcFlip(b, e, s); el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = Math.max(tt, e.rate || 0); if (lv) pill(['', 'phot', 'phit', 'pmega'][lv], ['', 'Hot', 'Hit', 'Massive Hit'][lv]); } if (e.ng) neg(); if (e.mx) mix(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
-  el.title = (e.mx ? e.mx.txt + ' ' : '') + 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top?.genre ? ' It\'s #' + e.top.rank.toLocaleString() + ' most played of the ' + e.top.of.toLocaleString() + ' songs in GM · ' + e.top.genre + (e.top.pct ? ' (top ' + e.top.pct + '% tier)' : '') + '.' + (e.ovr ? ' Across all your songs: #' + e.ovr.rank.toLocaleString() + ' of ' + e.ovr.of.toLocaleString() + '.' : '') : e.top?.pct ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.rate && e.n >= 10 ? ' ' + (e.rate === 2 ? 'Hit' : 'Hot') + ' by how often you pick it yourself: ' + e.wk + ' plays a week (not counting Genres Mix or Review Mix).' : '') + (e.ng && e.mx?.kind !== 'o' ? ' Neglected: ' + (e.ng.last ? 'not played since ' + new Date(e.ng.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'never played') + ', #' + e.ng.rank + ' most neglected in GM · ' + e.ng.genre + ' (the Genres Mix picks its neglected songs from the top ' + e.ng.of + ').' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
+  el.title = (e.mx ? e.mx.txt + ' ' : '') + (e.wait ? 'This play counts after 30 seconds of listening. ' : '') + 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top?.genre ? ' It\'s #' + e.top.rank.toLocaleString() + ' most played of the ' + e.top.of.toLocaleString() + ' songs in GM · ' + e.top.genre + (e.top.pct ? ' (top ' + e.top.pct + '% tier)' : '') + '.' + (e.ovr ? ' Across all your songs: #' + e.ovr.rank.toLocaleString() + ' of ' + e.ovr.of.toLocaleString() + '.' : '') : e.top?.pct ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.rate && e.n >= 10 ? ' ' + (e.rate === 2 ? 'Hit' : 'Hot') + ' by how often you pick it yourself: ' + e.wk + ' plays a week (not counting Genres Mix or Review Mix).' : '') + (e.ng && e.mx?.kind !== 'o' ? ' Neglected: ' + (e.ng.last ? 'not played since ' + new Date(e.ng.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'never played') + ', #' + e.ng.rank + ' most neglected in GM · ' + e.ng.genre + ' (the Genres Mix picks its neglected songs from the top ' + e.ng.of + ').' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
+  if (!e.n) el.title = (e.mx ? e.mx.txt + ' ' : '') + 'Not played before. It counts after 30 seconds of listening.';
 }
 $('dPc')?.addEventListener('click', () => { const t = $('dPc').title; if (t) qToast(t, 5000); });
 /* ---------- One play log for both apps (Kaj, Dec 19): same count on the Mac and the phone, kept forever ----------
@@ -5797,7 +5797,7 @@ function pcGet(s) {
   if (!cfg.ghTok || !d?.t) return loc ? { n: loc.n, first: loc.first, prev: loc.prev || 0, all: false } : null;
   const e = d.t[s.id || s.uri.split(':').pop()], cut = (d.through || 0) * 1000 - 20000;
   const nowT = stNow && stNow.u === s.uri ? stNow.t : 0;
-  const ts = stLog().filter(x => x.u === s.uri && x.t > cut).map(x => x.t);
+  const ts = stLog().filter(x => x.u === s.uri && x.t > cut && !(x.h < PC_MIN && x.sk === 1)).map(x => x.t);
   if (nowT > cut) ts.push(nowT);
   ts.sort((a, b) => a - b);
   const mine = ts.filter((t, i) => !i || t - ts[i - 1] > 60000); // the same play logged twice counts once
@@ -5813,7 +5813,7 @@ function pcGet(s) {
   return { n, ng: psNeg(s, prev), mx: psMix(s), first: e ? e[1] * 1000 : mine[0] || 0, prev, all: true, apple: ap ? ap.n : 0, top: psGenreTop(s, n) || psTop(n, d.dist), ovr: psTop(n, d.dist), skip, rate: e && e.length > 6 ? e[6] : 0, wk: e && e.length > 7 ? e[7] : 0 };
 }
 function playFacts(s) {
-  const e = pcGet(s);
+  const e = pcOld(s, pcGet(s));
   return e?.n >= 3 ? [{ t: 'You’ve played this ' + e.n + ' times' + (e.apple ? ', ' + e.apple + ' of them on Apple Music' : (e.all ? '' : PC_WHERE) + ' since ' + new Date(e.first).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })) + '.', src: e.all ? 'Your play log' : PC_SRC, g: 'more', p: e.n >= 10 ? 4 : 2 }] : [];
 }
 function psStatus() {
