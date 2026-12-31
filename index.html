@@ -1139,6 +1139,11 @@ body.docked:not([data-v=lyrics]) :is(#dArt,#dVid){display:none!important}
 .crm{position:fixed;left:0;top:0;z-index:-1;pointer-events:none}
 #bgArt{transition:opacity .45s ease}
 body.crmp #bgArt{opacity:0!important;transition:none}
+/* Kaj (Dec 31, later): the next song's cover and colours are there from the press on Dislike (:root.crmn), so they change fast, and the old
+   song's moving cover stays out of the way. */
+:root.crmn{transition-duration:.4s!important}
+:root.crmn .morph{animation-duration:.4s!important}
+:root.crmn #bgVid{opacity:0!important;transition:none}
 @media (prefers-reduced-motion:reduce){#spot.btns .spft{animation:none}}
 /* Kaj (Dec 31): a short animation over the cover when a song starts, by what kind of song it is, see songPop(). Gone after 1 to 4 s. */
 .fpop{position:fixed;left:0;top:0;right:0;z-index:3;overflow:hidden;pointer-events:none}
@@ -1768,8 +1773,8 @@ every(500, () => {
 
 // Two strong colours from the album cover theme the whole app (--ac/--ac2 fade over 1.4 s) and the lyric glow (--lc/--lc2).
 // Spotify's image server allows reading the pixels (crossOrigin); if a cover can't be read the last colours stay.
-function artGlow(u) {
-  const im = new Image(); im.crossOrigin = 'anonymous';
+function artGlow(u, ready) { // ready = the same picture, already loaded: the colours change at once
+  const im = ready?.naturalWidth ? ready : new Image(); im.crossOrigin = 'anonymous';
   im.onload = () => {
     try {
       const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 16, 16);
@@ -1789,7 +1794,7 @@ function artGlow(u) {
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', 'rgb(' + ac.map((x, k) => Math.round(x * 0.11 + base[k] * 0.89)).join(',') + ')');
     } catch {}
   };
-  im.src = u;
+  if (im === ready) im.onload(); else im.src = u;
 }
 // Big cover kept behind the top of the page (Kaj, Dec 14): fades out, then the new one fades in.
 // "Song (From "Film")" → the name in bold and the rest lighter after it
@@ -3226,7 +3231,7 @@ $('dLine').addEventListener('click', e => {
    One tap hides the comments, another shows them. Two taps like the song. A swipe left plays the next song, right the previous one.
    Swiping a comment still turns to the next comment. They press the bar's own buttons, so they do exactly the same thing. The app
    always opens with the comments showing, and so does each new song. */
-let swipeArt = () => false, peekLoad = () => {}; // the new song's cover has arrived; have the next song's cover ready
+let swipeArt = () => false, peekLoad = () => {}, nextCover = () => '', nextIm = () => null; // the new song's cover has arrived; have the next song's cover ready
 let heartPop = () => {}, popAt = 0; // the heart burst over the cover, for two taps and for the Like button
 function covSet(on) { document.body.classList.toggle('cov', on); }
 $('covBtn').onclick = () => covSet(false);
@@ -3245,10 +3250,12 @@ $('covBtn').onclick = () => covSet(false);
   const known = u => { // the picture's address once it's loaded; asks for it the first time
     if (!u) return ''; const c = urls.get(u); if (c != null) return c.u;
     const o = { u: '', im: null }; urls.set(u, o); if (urls.size > 12) urls.delete(urls.keys().next().value);
-    imgOnce(u).then(x => { if (!x) return urls.delete(u); o.im = new Image(); o.im.onload = () => { o.u = x; }; o.im.onerror = () => urls.delete(u); o.im.src = x; }).catch(() => urls.delete(u)); return '';
+    imgOnce(u).then(x => { if (!x) return urls.delete(u); o.im = new Image(); o.im.onload = () => { o.u = x; o.gl = new Image(); o.gl.crossOrigin = 'anonymous'; o.gl.src = x; }; o.im.onerror = () => urls.delete(u); o.im.src = x; }).catch(() => urls.delete(u)); return '';
   };
   const sideArt = next => { const t = next ? qItems[0] : LS.get('hist', []).find(x => x.uri !== cur?.uri); return !t || (next && (t.uri === cur?.uri || shfBusy || qFor !== cur?.uri)) ? '' : next ? (t.album?.images || t.images || [])[0]?.url || '' : t.img || ''; };
   peekLoad = () => { if (!document.hidden && !reduced()) known(sideArt(true)); };
+  nextCover = () => known(sideArt(true)); // '' while it isn't known or loaded yet
+  nextIm = () => urls.get(sideArt(true))?.gl; // the same cover, for reading its colours
   const unpeek = () => { pk?.el.remove(); clearInterval(pk?.iv); pk = null; };
   const slide = (el, from, to, ms, ease) => { el.style.translate = to ? to + 'px' : ''; return el.animate([{ translate: from + 'px' }, { translate: to + 'px' }], { duration: ms, easing: ease }); };
   const follow = dx => {
@@ -3491,15 +3498,34 @@ let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop
   let T = null; const artOf = s => s?.art || s?.artUrl || '';
   const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x, ease = x => x * x * (3 - 2 * x);
   const reveal = t => { if (T !== t || t.shown) return; t.shown = true; document.body.classList.remove('crmp'); };
+  /* Right at the press everything behind the paper (cover, blur, bar and the app's colours) becomes the next song's, from the Up next list
+     (Kaj, Dec 31). Not known or not loaded yet: it's tried again until the song changes. A wrong guess is put right by setBgArt when
+     the real song arrives, and if the song doesn't change at all, unpaint puts the old cover and colours back. */
+  const paint = t => {
+    if (t.nx || t.got || T !== t || cur?.uri !== t.uri) return;
+    const u = nextCover(), url = 'url("' + u + '")'; if (!u) return;
+    t.nx = u; document.documentElement.classList.add('crmn'); artGlow(u, nextIm()); clearTimeout(setBgArt.t);
+    for (const el of [$('bgArt'), $('bgFill'), $('dBg')]) {
+      if (!el) continue; const old = el.style.backgroundImage;
+      for (const m of el.querySelectorAll(':scope > .morph')) m.remove();
+      if (old && old !== url && !(el.id === 'bgArt' && (t.full || document.body.classList.contains('crmp')))) {
+        const m = document.createElement('div'); m.className = 'morph'; m.style.backgroundImage = old; setTimeout(() => m.remove(), 450); el.append(m);
+      }
+      el.style.backgroundImage = url; el.classList.add('on');
+    }
+    reveal(t);
+  };
+  const unpaint = t => { if (!t.nx) return; const o = t.old; t.nx = ''; if (o) { artGlow(o); setBgArt(o); } };
   const finish = t => {
-    if (T !== t) return; reveal(t); T = null; cancelAnimationFrame(t.raf); clearInterval(t.iv); t.cv.remove();
+    if (T !== t) return; reveal(t); T = null; if (!t.got && cur?.uri === t.uri) unpaint(t); document.documentElement.classList.remove('crmn'); cancelAnimationFrame(t.raf); clearInterval(t.iv); t.cv.remove();
     for (const a of t.an) a.cancel();
     for (const id of ['cview', 'lview', 'aview']) $(id)?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
   };
   crumpleEnd = () => { if (T) finish(T); };
   crumpleArt = u => { // from setBgArt: show the next cover once it has loaded, not a gap
     const t = T; if (!t) return false;
-    t.got = true; const im = new Image(), go = () => reveal(t); im.onload = im.onerror = go; im.src = u; setTimeout(go, 1500); return true;
+    t.got = true; if (t.nx) return false; // the next cover is already up: the same one changes nothing, another one sweeps in
+    const im = new Image(), go = () => reveal(t); im.onload = im.onerror = go; im.src = u; setTimeout(go, 1500); return true;
   };
   crumple = () => {
     const art = $('bgArt'), src = $('dArt'), vid = $('bgVid'), s = cur;
@@ -3521,8 +3547,8 @@ let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, d = a + NX + 1, e = d + 1; F.push(...((i + j) % 2 ? [[a, b, d], [b, e, d]] : [[a, b, e], [a, e, d]])); }
     const X = new Float32Array(P.length), Y = new Float32Array(P.length), Z = new Float32Array(P.length);
     const CR = 620, FLY = 640, HOLD = 70, END = CR + HOLD + FLY;
-    const t = T = { an: [], cv, t0: performance.now(), uri: s.uri, art: artOf(s) };
-    art.after(cv); document.body.classList.add('crmp'); navigator.vibrate?.([14, 60, 14, 60, 20]);
+    const t = T = { an: [], cv, t0: performance.now(), uri: s.uri, art: artOf(s), old: src.src, full };
+    art.after(cv); document.body.classList.add('crmp'); navigator.vibrate?.([14, 60, 14, 60, 20]); paint(t);
     const hide = (el, kf) => { if (el && !el.hidden) t.an.push(el.animate(kf, { duration: 380, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' })); };
     for (const id of ['cview', 'lview', 'aview']) hide($(id), [{ opacity: 1 }, { opacity: 0 }]);
     const sp = $('spot'); if (full && sp && !sp.hidden) { const r = sp.getBoundingClientRect(); sp.style.transformOrigin = cx - r.left + 'px ' + (cy - r.top) + 'px'; hide(sp, [{ transform: 'none' }, { transform: 'scale(.3) rotate(-5deg)' }]); }
@@ -3566,7 +3592,8 @@ let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop
     // done: the next song shows. If it never comes (Spotify refused), the cover comes back by itself.
     t.iv = setInterval(() => {
       const ms = performance.now() - t.t0, moved = cur?.uri !== t.uri;
-      if (moved && !t.got && artOf(cur) === t.art) t.got = true, reveal(t); // same album, same cover
+      if (!moved) paint(t);
+      else if (!t.got && artOf(cur) === t.art) { unpaint(t); t.got = true; reveal(t); } // same album, same cover
       if (ms > 4500 || (ms >= END && moved && (t.shown || ms > 3500))) finish(t);
     }, 100);
   };
