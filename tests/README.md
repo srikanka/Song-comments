@@ -16,6 +16,7 @@ It ends with `ALL PASSED` (exit code 0) or lists what failed (exit code 1). Need
 | `lost` | plays Spotify's list leaves out still count, and none counts twice |
 | `sync` | two devices share plays, skips and wrong videos |
 | `youtube` | a video one device looked up isn't searched again by the other |
+| `playlists` | the GM playlists page: sorting, search, playing in the order shown, queueing, and that browsing costs no Spotify requests |
 | `status`, `mix` | the Spotify and YouTube icons, playlist changes kept while Spotify refuses, the morning mix card |
 
 - When an app change alters what a suite checks, change the suite in the same pull request, and add a check for anything new that writes data. Raise the suite's number in `run.js` when you add checks.
