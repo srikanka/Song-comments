@@ -823,6 +823,24 @@ body:has(#rrSheet:not([hidden])) .t3edge,body:has(#rrSheet:not([hidden])) .top3.
 #rrVerW summary{cursor:pointer;color:var(--ink2);font-size:17.5px;padding:4px 0}
 #rrHead{display:flex;gap:10px;align-items:center;margin:0 0 10px}
 #rrHead p{flex:1;margin:0;font-size:16px;color:var(--mute)}
+/* + Queue on each release (Kaj, Dec 31), and an album's songs under its row */
+.rrl>li{flex-wrap:wrap;row-gap:10px}
+.rrb{flex:0 0 100%;box-sizing:border-box;padding-left:70px;display:flex;gap:8px}
+.rrl .rrb button{min-height:44px;padding:0 13px;font-size:16.5px}
+.rrl .rrq{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:650;border-color:transparent;background:color-mix(in oklab,var(--ac) 24%,rgb(255 255 255/.06));color:var(--hi)}
+.rrq svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.rrl .rrq.done{background:var(--grad);color:var(--onac);opacity:1}
+.rre{flex:0 0 100%;margin:0;font-size:16px;line-height:1.35;color:var(--hi2)}
+.rrs{flex:0 0 100%;min-width:0;padding:10px 12px;border-radius:16px;background:rgb(0 0 0/.26)}
+.rrs>button{width:100%;min-height:46px!important;font-size:17px!important;margin-bottom:6px}
+.rrs ol{list-style:none;margin:0;padding:0}
+.rrs li{gap:12px;padding:8px 0}
+.rrs i{flex:none;min-width:20px;text-align:center;font-style:normal;font-size:15.5px;color:var(--mute)}
+.rrs span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rrs span b{color:var(--ink);font-weight:600;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.rrs span small{font-size:15px;color:var(--ink2);overflow-wrap:anywhere}
+.rrs li.dis{opacity:.6}.rrs em{flex:none;font-style:normal;font-size:15.5px;color:var(--ink2)}
+.rrl .rrs .t3q{width:46px;height:46px;min-height:46px;padding:0}
 body:has(#stSheet:not([hidden])) .t3edge,body:has(#stSheet:not([hidden])) .top3.edge{display:none!important}
 #stSheet .views{margin:4px 0 12px;width:max-content;max-width:100%}
 #stSheet .views button{min-height:36px}
@@ -4215,7 +4233,7 @@ async function openArtist(i = 0, more) {
 const AR_STEP = 5, arSeen = new Set(), likedSeen = new Set();
 async function nextSongs(s, i, stale) {
   const inQ = new Set([...qItems.map(x => x?.uri).filter(Boolean), ...arQd]), okd = new Set();
-  const fresh = l => l.filter(t => !t.live && !t.dup && !arSeen.has(t.uri) && !inQ.has(t.uri) && !likedSeen.has(t.uri));
+  const bad = disTest(), fresh = l => l.filter(t => !bad(t, [s.anames?.[i]]) && !t.live && !t.dup && !arSeen.has(t.uri) && !inQ.has(t.uri) && !likedSeen.has(t.uri));
   let full = null, need = arSeen.size + AR_STEP, r = null, list = [];
   const id = s.aids[i], rel = LS.get('arRel', {})[id];
   if (rel?.v === 2 && rel.done) { // every release was read before: nothing to look up
@@ -4319,7 +4337,7 @@ $('arDeep').onclick = () => { if (arCur && arCur.s === cur) openArtist(arCur.i, 
 $('t3Sheet').onclick = () => openArtist(t3.ai);
 $('arAdd').onclick = async () => {
   if (!canPlay()) { $('arMsg').textContent = 'Tap Settings › Connect again once so this app can add to your queue.'; return; }
-  const cbs = [...$('ars').querySelectorAll('input:checked')]; let ok = 0;
+  const bad = disTest(), cbs = [...$('ars').querySelectorAll('input:checked')].filter(cb => !bad({ uri: cb.dataset.uri }) || (cb.checked = false)); let ok = 0; // never a disliked song
   $('arAdd').disabled = true;
   for (const cb of cbs) {
     try { await sp('me/player/queue?uri=' + encodeURIComponent(cb.dataset.uri), 'POST'); ok++; arQd.add(cb.dataset.uri); cb.checked = false; cb.disabled = true; const li = cb.closest('li'); li.classList.add('q'); li.querySelector('small').textContent += ' · Queued'; }
@@ -4403,6 +4421,18 @@ const stPosNow = () => Math.max(0, pos.ms + (pos.playing ? Date.now() - pos.at :
 function stDisliked(u) {
   const p = (plMem?.list || LS.get('plList', []) || []).find(x => x.name === 'Disliked');
   return !!(p && idx[p.id] && withQ(p.id, idx[p.id].uris).includes(u));
+}
+// Disliked songs never go into the queue (Kaj, Dec 31). Checked against the saved copy of the Disliked playlist, so it costs no
+// Spotify request. The same song on another release has another id, so songs you've heard are also matched by title and artist.
+function disTest() {
+  const flat = n => (n || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const p = (plMem?.list || LS.get('plList', []) || []).find(x => x.name === 'Disliked'), uris = new Set(p && idx[p.id] ? withQ(p.id, idx[p.id].uris) : []), names = new Set();
+  if (uris.size) for (const x of stLog()) if (uris.has(x.u)) for (const a of x.an?.length ? x.an : [x.a]) names.add(flat(x.n) + '|' + flat(a));
+  return (t, by) => uris.has(t.uri) || !!t.alt?.some(u => uris.has(u)) || (by || []).some(a => names.has(flat(t.name) + '|' + flat(a?.name || a)));
+}
+async function disReady() {
+  const p = (plMem?.list || LS.get('plList', []) || []).find(x => x.name === 'Disliked'); if (p && idx[p.id]) return;
+  try { const q = (await playlists(1800000)).find(x => x.name === 'Disliked'); if (q) await itemsOf(q); } catch {}
 }
 function stFinish(e, now) {
   const gap = now - e.seen > 20000; // the app wasn't watching when the song ended
@@ -4593,7 +4623,7 @@ const rrOpen = (uri, web) => { location.href = uri; if (uri !== web) setTimeout(
    the app is in use. A release counts when it came out in the last 30 days or has a date still to come.
    Label compilations ("Hits", "On Repeat", "Best of"...) are left out; remixes, sped-up and vocals-only versions
    are folded away. New finds get a toast and a dot on ⋯ until the page is opened.
-   Spotify is asked only when you press Spotify on a release (one album search, remembered). */
+   Spotify is asked only when you press Queue or Spotify on a release (one search, remembered). */
 const RR_N = 12, RR_MIN = 3, RR_WIN = 30 * 864e5, RR_AGE = 20 * 36e5, RR_GAP = 3000;
 const RR_COMP = /\b(hits|on repeat|best of|bangers|anthems|mass songs|melod(?:y|ies)|collection|essentials|jukebox|non ?stop|mashups?|greatest|evergreen|love songs|party|vibes|certified|playlist|top \d+|songs of|chartbusters|the very best|superhits|hit songs|compilation)\b/i;
 const RR_VER = /\b(bass boosted|vocals? only|lo-?fi|slowed|reverb|sped up|nightcore|instrumentals?|karaoke|8d|remix(?:es)?|flip|reprise|acoustic|unplugged|edit|version|vocal drop|live)\b/i;
@@ -4701,18 +4731,99 @@ async function rrRun(force) {
     rrNotify();
   } finally { rrBusy = false; rrLeft = 0; if (!$('rrSheet').hidden) rrRender(); }
 }
+// Which Spotify album or song is this release? The title has to match, and so does an artist or the release date (within a week).
+// Remixes and live takes only match their own exact title.
+function rrPick(r, items) {
+  const flat = n => (n || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), who = [r.k].concat((r.also || []).map(normName)), at = Date.parse(r.date + 'T12:00:00');
+  let best = null, top = 0;
+  for (const x of items || []) {
+    const n = rrClean(x?.name || ''), same = flat(n) === flat(r.t);
+    if (!x?.uri || normName(n) !== r.n0 || (!same && (r.ver || RR_VER.test(n) || LIVE_RE.test(n)))) continue;
+    const near = Math.abs(Date.parse(((x.album || x).release_date || '') + 'T12:00:00') - at) < 8 * 864e5, by = (x.artists || []).some(y => who.includes(normName(y.name || '')));
+    const p = !by && !near ? 0 : (by ? 2 : 0) + (near ? 2 : 0) + (same ? 1 : 0);
+    if (p > top) { top = p; best = x; }
+  }
+  return best;
+}
+function rrKeep(r, uri) { const saved = LS.get('rrSp', {}); saved[r.id] = uri; const ks = Object.keys(saved); for (const k of ks.slice(0, ks.length - 60)) delete saved[k]; LS.set('rrSp', saved); }
+const rrFind = (r, type) => sp('search?type=' + type + '&limit=5&q=' + encodeURIComponent(r.t + ' ' + r.a));
 async function rrSpotify(r, b) {
   const web = 'https://open.spotify.com/search/' + encodeURIComponent(r.a + ' ' + r.t), saved = LS.get('rrSp', {});
   if (saved[r.id]) return rrOpen(saved[r.id], 'https://open.spotify.com/album/' + saved[r.id].split(':').pop());
   if (!auth?.rt) return rrOpen(web, web);
   const t0 = b.textContent; b.disabled = true; b.textContent = 'Finding…';
   try {
-    const it = (await sp('search?type=album&limit=5&q=' + encodeURIComponent(r.t + ' ' + r.a)))?.albums?.items || [];
-    const hit = it.find(x => normName(x.name || '') === r.n0 && (x.artists || []).some(y => normName(y.name || '') === r.k)) || it.find(x => normName(x.name || '') === r.n0);
-    if (hit?.uri) { saved[r.id] = hit.uri; const ks = Object.keys(saved); for (const k of ks.slice(0, ks.length - 60)) delete saved[k]; LS.set('rrSp', saved); rrOpen(hit.uri, hit.external_urls?.spotify || web); }
+    const hit = rrPick(r, (await rrFind(r, 'album'))?.albums?.items);
+    if (hit) { rrKeep(r, hit.uri); rrOpen(hit.uri, hit.external_urls?.spotify || web); }
     else rrOpen(web, web);
   } catch { rrOpen(web, web); }
   finally { b.disabled = false; b.textContent = t0; }
+}
+/* + Queue on a release (Kaj, Dec 31). A single goes straight into Spotify's queue; an EP or album opens its songs under the row, to
+   queue one or all. Nothing is asked of Spotify until the button is pressed: one search, and one read of the song list for an album. */
+// A disliked song is never queued (Kaj, Dec 31).
+const rrQ = {}, rrQd = new Set(), rrLi = {}; // per release { busy, err, songs, open }; songs queued since the app opened; rows on screen
+async function rrSongs(r) {
+  let al = LS.get('rrSp', {})[r.id];
+  if (!al) {
+    const j = await rrFind(r, r.type === 'Single' ? 'album,track' : 'album'), a = rrPick(r, j?.albums?.items), t = r.type === 'Single' && rrPick(r, j?.tracks?.items);
+    if (a) rrKeep(r, al = a.uri);
+    if (t) return [t];
+  }
+  if (!al) return [];
+  const l = [];
+  for (let more = true; more && l.length < 200;) { const j = await sp('albums/' + al.split(':').pop() + '/tracks?limit=50&offset=' + l.length), it = (j?.items || []).filter(x => x?.uri); l.push(...it); more = !!j?.next && it.length > 0; }
+  const main = r.type === 'Single' && l.length > 1 && rrPick({ ...r, date: '' }, l);
+  return main ? [main] : l;
+}
+async function rrQueue(r) {
+  const q = rrQ[r.id] ||= {}; if (q.busy) return;
+  if (q.songs?.length > 1) { q.open = !q.open; q.err = ''; return rrPaint(r); }
+  if (!canPlay()) { q.err = 'Connect Spotify in Settings once so this app can add to your queue.'; return rrPaint(r); }
+  q.busy = true; q.err = ''; rrPaint(r);
+  try {
+    if (!q.songs?.length) q.songs = await rrSongs(r);
+    if (!q.songs.length) q.err = 'Couldn’t find this one on Spotify yet. The Spotify button searches for it there.';
+    else if (q.songs.length > 1) q.open = true;
+  } catch (e) { q.err = e.message; }
+  q.busy = false;
+  if (!q.err && q.songs.length === 1) return rrAdd(r, q.songs);
+  rrPaint(r);
+}
+async function rrAdd(r, songs) {
+  await disReady(); // knows the Disliked playlist (the saved copy, read once if there is none)
+  const q = rrQ[r.id], bad = disTest(), todo = songs.filter(t => !rrQd.has(t.uri) && !bad(t, t.artists)); if (q.busy) return;
+  if (!todo.length) return rrPaint(r);
+  q.busy = true; q.err = ''; rrPaint(r); let ok = 0;
+  for (const t of todo) {
+    try { await sp('me/player/queue?uri=' + encodeURIComponent(t.uri), 'POST'); rrQd.add(t.uri); ok++; }
+    catch (e) { q.err = /404/.test(e.message) ? 'Spotify has no active device right now. Start playing first.' : e.message; break; }
+  }
+  q.busy = false; rrPaint(r);
+  if (ok) { qToast(ok === 1 ? 'Added “' + todo[0].name + '” to your Spotify queue.' : 'Added ' + ok + ' songs to your Spotify queue.'); loadQueue(); }
+}
+// Redraws only this release's buttons and song list, so the page doesn't jump
+function rrPaint(r) {
+  const li = rrLi[r.id]; if (!li?.isConnected && !li?.fresh) return;
+  const mk = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+  const q = rrQ[r.id] || {}, l = q.songs || [], bad = l.length ? disTest() : null, dl = l.filter(t => !rrQd.has(t.uri) && bad(t, t.artists)), left = l.filter(t => !rrQd.has(t.uri) && !dl.includes(t)), no = l.length > 0 && dl.length === l.length, done = l.length > 0 && !left.length && !no, b = li.querySelector('.rrq');
+  b.className = 'rrq' + (done ? ' done' : ''); b.disabled = !!q.busy || ((done || no) && l.length === 1);
+  b.innerHTML = q.busy ? '' : done ? CHECK_S : q.open || no ? '' : PLUS_S; b.append(q.busy ? (l.length ? 'Adding…' : 'Finding…') : done ? 'Queued' : no ? 'Disliked' : q.open ? 'Hide songs' : 'Queue');
+  if (l.length > 1) b.setAttribute('aria-expanded', String(!!q.open)); else b.removeAttribute('aria-expanded');
+  b.title = b.ariaLabel = done ? '“' + r.t + '” is in your queue' : no ? 'In your Disliked playlist, so it isn’t queued' : q.open ? 'Hide the songs' : 'Add “' + r.t + '” to your queue';
+  li.querySelectorAll('.rrs,.rre').forEach(e => e.remove());
+  if (q.err) { const p = mk('p', 'rre', q.err); p.setAttribute('role', 'status'); li.append(p); }
+  if (!q.open || l.length < 2) return;
+  const box = mk('div', 'rrs'), ol = mk('ol');
+  if (left.length > 1) { const all = mk('button', 'primary', 'Queue ' + (left.length === l.length ? 'all ' : l.some(t => rrQd.has(t.uri)) ? 'the other ' : '') + left.length + ' songs'); all.disabled = !!q.busy; all.onclick = () => rrAdd(r, l); box.append(all); }
+  l.forEach((t, i) => {
+    const row = mk('li'), m = mk('span'), on = rrQd.has(t.uri), dis = dl.includes(t), a = mk('button', 't3q' + (on ? ' done' : ''));
+    m.append(mk('b', '', t.name), mk('small', '', (t.artists || []).map(x => x.name).join(', ')));
+    a.innerHTML = on ? CHECK_S : PLUS_S; a.disabled = on || !!q.busy; a.title = a.ariaLabel = on ? 'In your queue' : 'Add “' + t.name + '” to your queue'; a.onclick = () => rrAdd(r, [t]);
+    if (dis) row.className = 'dis';
+    row.append(mk('i', '', i + 1), m, dis ? mk('em', '', 'Disliked') : a); ol.append(row);
+  });
+  box.append(ol); li.append(box);
 }
 const rrWhen = r => {
   const d = Math.round((Date.parse(r.date + 'T12:00:00') - Date.parse(rrDay() + 'T12:00:00')) / 864e5);
@@ -4724,12 +4835,14 @@ function rrRender() {
   const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
   const top = LS.get('rrTop', []), list = rrList(), s = LS.get('rrSeen', {});
   const row = r => {
-    const li = el('li'), img = el('img'), m = el('div', 'rrm'), b = el('button', '', 'Spotify ↗');
+    const li = el('li'), img = el('img'), m = el('div', 'rrm'), b = el('button', '', 'Spotify ↗'), bs = el('div', 'rrb');
     img.alt = ''; img.loading = 'lazy'; if (r.img) rrImg(r.img).then(u => { if (u) img.src = u; }).catch(() => {});
     const t = el('b', '', r.t); if ((s[r.id] || 0) > rrPrev && !r.ver) t.append(el('em', 'stnew', 'new'));
     m.append(t, el('small', '', [r.a].concat(r.also).join(' & ') + ' · ' + r.type), el('small', '', rrWhen(r)), el('small', 'rrw', r.plays + (r.plays === 1 ? ' play' : ' plays') + ' of theirs this month'));
     b.title = 'Open it in Spotify'; b.onclick = () => rrSpotify(r, b);
-    li.append(img, m, b); return li;
+    if (!r.soon) { const q = el('button', 'rrq'); q.onclick = () => rrQueue(r); bs.append(q); }
+    bs.append(b); li.append(img, m, bs); if (r.soon) return li;
+    rrLi[r.id] = li; li.fresh = true; rrPaint(r); li.fresh = false; return li;
   };
   const fill = (id, rs) => { const L = $(id); L.textContent = ''; for (const r of rs) L.append(row(r)); return rs.length; };
   const soon = fill('rrSoon', list.filter(r => r.soon && !r.ver)), outN = fill('rrOut', list.filter(r => !r.soon && !r.ver)), ver = fill('rrVer', list.filter(r => r.ver));
@@ -5448,7 +5561,7 @@ async function t3Load(more) {
     else { t3.ready = true; t3Msg('Couldn’t load their songs: ' + e.message); }
   } finally { if (my === t3.tok) t3.busy = false; }
 }
-function t3Pool() { const inQ = new Set(qItems.map(x => x?.uri).filter(Boolean)); return t3.list.filter(t => t3.queued.has(t.uri) || !inQ.has(t.uri)); }
+function t3Pool() { const inQ = new Set(qItems.map(x => x?.uri).filter(Boolean)); const bad = disTest(); return t3.list.filter(t => t3.queued.has(t.uri) || (!inQ.has(t.uri) && !bad(t, [t3.name]))); }
 function t3Render(anim) {
   const pool = t3Pool(); if (t3.off >= pool.length) t3.off = 0;
   if (anim) t3AutoFold();
@@ -5488,7 +5601,7 @@ function t3Render(anim) {
 function t3Sync() { if (!t3.ready || !t3.list.length || t3.sid !== cur?.id) return; if (!t3.queued.size && !$('top3').classList.contains('fold') && qItems.some(x => t3Added.has(x?.uri))) t3Fold(true, 'inq'); const p = t3Pool().slice(t3.off, t3.off + 3); if (p.map(t => t.uri).join() !== t3.rows.map(t => t.uri).join()) t3Render(false); }
 async function t3Queue(ts) {
   if (!canPlay()) { t3Msg('Press Connect Spotify in Settings once so this app can add to your queue.', true); return; }
-  const todo = ts.filter(t => !t3.queued.has(t.uri)); if (!todo.length) return;
+  const bad = disTest(), todo = ts.filter(t => !t3.queued.has(t.uri) && !bad(t, [t3.name])); if (!todo.length) return t3Render(false);
   for (const b of $('t3List').querySelectorAll('.t3q')) b.disabled = true; $('t3All').disabled = true;
   let ok = 0, err = '';
   for (const t of todo) {
