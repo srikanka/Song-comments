@@ -5299,7 +5299,8 @@ function stFinish(e, now) {
   const s = e.s || {}, an = (s.anames?.length ? s.anames : e.an) || [], ids = (s.aids?.length ? s.aids : e.ids) || [];
   const x = stDisliked(e.u) ? 1 : 0;
   const sk = gap || x ? null : (e.d && h < e.d * 0.5 && e.d - h > 30000 ? 1 : 0);
-  const L = stOwn(); L.push({ u: e.u, id: e.id, n: s.name || e.n, a: s.artist || e.a, an, ids, d: e.d, t: e.t, h, sk, x }); stStore(L);
+  const L = stOwn(); const k = pcAt.k, c = !gap && k && k.id === e.u + '@' + e.t ? { c: k.t || k.h + Math.max(0, Math.min(h - k.p, now - k.at)) >= PC_MIN ? 1 : 0 } : {}; // did it reach 30 seconds of listening
+  L.push({ ...c, u: e.u, id: e.id, n: s.name || e.n, a: s.artist || e.a, an, ids, d: e.d, t: e.t, h, sk, x }); stStore(L);
 }
 // Called as each new song shows up (before anything else about it loads).
 function stSong(s) {
@@ -6054,19 +6055,38 @@ function psMix(s) {
   return { kind, why, txt: 'In the Genres Mix of ' + new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' (' + genre + ') because ' + txt + '.' };
 }
 // {n, first, prev, all, apple, top}: all = from the shared log (every device), else this device's own count.
+// The plays this app heard that the shared log doesn't have. Spotify's recently played list, which the log copies, leaves out
+// most songs that weren't played to near the end, so the count used to drop back (Kaj, Dec 31: "plays from phone or mac should count").
+// logged = the song's plays in the log, epoch seconds when each one ended. Returns start times, the play now included.
+const pcCounts = x => x.c != null ? !!x.c : x.h >= PC_MIN; // 30 seconds heard, like Spotify; c is set by stFinish
+function pcMine(s, logged, through) {
+  const L = stLog(), now = stNow && stNow.u === s.uri ? stNow.t : 0, left = logged.map(t => t * 1000).sort((a, b) => a - b), out = [];
+  let end = 0; // the same play written down twice counts once
+  for (let i = 0; i < L.length; i++) {
+    const x = L[i]; if (x.u !== s.uri || !pcCounts(x) || (x.r && x.t + x.h < through) || x.t < end) continue;
+    end = x.t + x.h * .9; if (Math.abs(x.t - now) < 25000) continue; // this very play, seen by the other device
+    // the log's time is when the song ended: a pause makes it later, but not past the next song seen here
+    let nxt = Infinity; for (let j = i + 1; j < L.length; j++) if (!L[j].r && L[j].t > x.t && pcCounts(L[j])) { nxt = L[j].t; break; }
+    const till = Math.min(Math.max(x.t + (x.d || x.h) + 180000, nxt + 60000), x.t + 108e5), k = left.findIndex(t => t >= x.t + 25000 && t <= till);
+    if (k >= 0) left.splice(k, 1); else out.push(x.t);
+  }
+  if (now && !left.some(t => t >= now + 25000)) out.push(now);
+  return out;
+}
 function pcGet(s) {
   if (!s?.uri) return null;
   const loc = LS.get('plays', {})[s.uri], d = psData();
   if (!cfg.ghTok || !d?.t) return loc ? { n: loc.n, first: loc.first, prev: loc.prev || 0, all: false } : null;
   const e = d.t[s.id || s.uri.split(':').pop()], cut = (d.through || 0) * 1000 - 20000;
   const nowT = stNow && stNow.u === s.uri ? stNow.t : 0;
-  const ts = stLog().filter(x => x.u === s.uri && x.t > cut && !(x.h < PC_MIN && x.sk === 1)).map(x => x.t);
-  if (nowT > cut) ts.push(nowT);
+  const seen = e ? e[8] : d.r ? [] : null; // the log's recent plays of this song; a summary from before Dec 31 doesn't have them
+  let ts = seen ? pcMine(s, seen, (d.through || 0) * 1000) : stLog().filter(x => x.u === s.uri && x.t > cut && pcCounts(x)).map(x => x.t);
+  if (!seen && nowT > cut) ts.push(nowT);
   ts.sort((a, b) => a - b);
-  const mine = ts.filter((t, i) => !i || t - ts[i - 1] > 60000); // the same play logged twice counts once
+  const mine = ts.filter((t, i) => !i || t - ts[i - 1] > (seen ? 20000 : 60000)); // the same play logged twice counts once
   const ap = psApple(s), n = (e ? e[0] : 0) + mine.length + (ap ? ap.n : 0);
   if (!n) return null;
-  const before = mine.filter(t => Math.abs(t - nowT) > 60000);
+  const before = mine.filter(t => Math.abs(t - nowT) > 25000);
   const prev = Math.max(before.length ? before[before.length - 1] : 0, e ? e[2] * 1000 : 0, ap ? ap.last : 0);
   // Skips, all time (Kaj, Dec 19): the log's skips + this device's own: plays after the log's newest one, and songs
   // changed in under 30 s, which Spotify never lists. Often skipped = at least 3 skips, in at least half of 4+ plays.
