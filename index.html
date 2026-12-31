@@ -621,13 +621,19 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 /* why the song is in today's Genres Mix (Kaj, Dec 22) */
 .dpc .pmix{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(180 120 255/.3);color:#eeddff;font-weight:700;font-size:.9em;line-height:1.5;box-shadow:0 0 8px rgb(180 120 255/.4)}
 .dpc .pskip{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 90 80/.3);color:#ffd7d2;font-weight:700;font-size:.9em;line-height:1.5}
-/* glow in the pill's colour, stronger for higher tiers; static, plus one short shimmer when it appears (no loop, Kaj's phone ran hot) */
-.dpc .ptop.pnew{box-shadow:0 0 8px rgb(90 200 140/.35)}.dpc .ptop.phot{box-shadow:0 0 10px rgb(255 140 60/.5)}.dpc .ptop.phit{box-shadow:0 0 12px rgb(255 70 110/.6),0 0 2px rgb(255 120 150/.8)}.dpc .ptop.pmega{box-shadow:0 0 16px rgb(255 190 60/.75),0 0 4px rgb(255 220 120/.9);text-shadow:0 0 6px rgb(255 255 255/.5)}
-.dpc .ptop.phot,.dpc .ptop.phit,.dpc .ptop.pmega{background-size:220% 100%;animation:pillIn 1.4s ease-out 1}
-.dpc .ptop.phot{background-image:linear-gradient(100deg,transparent 35%,rgb(255 255 255/.28) 50%,transparent 65%)}.dpc .ptop.phit{background-image:linear-gradient(100deg,transparent 35%,rgb(255 255 255/.32) 50%,transparent 65%)}.dpc .ptop.pmega{background-image:linear-gradient(100deg,transparent 35%,rgb(255 255 255/.55) 50%,transparent 65%),linear-gradient(90deg,#ffcf4a,#ff7a3d);background-size:220% 100%,100% 100%}
-@keyframes pillIn{from{background-position:120% 0,0 0}to{background-position:-20% 0,0 0}}
-@media (prefers-reduced-motion:reduce){.dpc .ptop{animation:none}}
-.dpc .ptop.pnew{background:rgb(90 200 140/.28);color:#d4ffe6}.dpc .ptop.phot{background:rgb(255 140 60/.3);color:#ffe1cc}.dpc .ptop.phit{background:rgb(255 70 110/.32);color:#ffd6e0}.dpc .ptop.pmega{background:linear-gradient(90deg,#ffcf4a,#ff7a3d);color:#241200}
+/* glow in the pill's colour, stronger for higher tiers. Kaj (Dec 31): Hot, Hit and Massive Hit look like fire, hotter for each tier. When the
+   song starts they flare up once (.lit, about 2 s), then only the still glow is left. Never loop it: Kaj's phone ran hot */
+.dpc{isolation:isolate}
+.dpc .ptop.pnew{box-shadow:0 0 8px rgb(90 200 140/.35);background:rgb(90 200 140/.28);color:#d4ffe6}
+.dpc .ptop.phot{--fc:235 120 20;--fl:240 120 20;box-shadow:0 0 9px rgb(255 150 40/.5);background:linear-gradient(0deg,rgb(255 120 20/.42),rgb(255 180 70/.26));color:#ffeacc}
+.dpc .ptop.phit{--fc:255 120 20;--fl:255 60 10;box-shadow:0 0 7px rgb(255 96 24/.75),0 -2px 14px rgb(255 50 10/.55);background:linear-gradient(0deg,rgb(255 110 20/.62),rgb(225 35 15/.55));color:#fff0e4}
+.dpc .ptop.pmega{--fc:255 225 120;--fl:255 110 10;box-shadow:0 0 5px rgb(255 215 90/.95),0 -2px 13px rgb(255 125 20/.85),0 -4px 22px rgb(255 50 10/.65);background:linear-gradient(0deg,#ffe066,#ffa126 50%,#ff6426);color:#241200}
+.dpc .ptop.lit{position:relative;animation:pillIn .9s ease-out 1}
+.dpc .ptop.lit::before{content:"";position:absolute;z-index:-1;inset:-15px -14px -9px;pointer-events:none;opacity:0;transform-origin:50% 100%;background:radial-gradient(closest-side at 50% 58%,rgb(var(--fc)/.9),rgb(var(--fl)/.75) 50%,rgb(var(--fl)/.25) 78%,rgb(var(--fl)/0));animation:pillFlare 2.2s ease-out 1}
+.dpc .ptop.phot.lit::before{inset:-11px -11px -8px}
+@keyframes pillIn{from{filter:brightness(1.7)}to{filter:none}}
+@keyframes pillFlare{0%{opacity:0;transform:scale(.8,.4)}14%{opacity:1;transform:scale(1.06,1.25)}28%{opacity:.7;transform:scale(1,.95)}42%{opacity:.95;transform:scale(1.04,1.15)}100%{opacity:0;transform:scale(1,.7)}}
+@media (prefers-reduced-motion:reduce){.dpc .ptop.lit,.dpc .ptop.lit::before{animation:none}}
 .dpc .ptop{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 255 255/.16);color:#fff;font-weight:700;font-size:.9em;line-height:1.5}
 .dctl.dmini{flex:none;gap:4px;padding:0}
 /* Kaj (Dec 15): bigger play buttons, easier to press; they fit the song row, so the bar stays the same height */
@@ -4806,7 +4812,7 @@ function pcShow(s) {
   if (!e) return;
   const b = document.createElement('b');
   // Pills (Kaj, Dec 19): New under 10 plays; Hot = top 20%, Hit = top 10% (5% too), Massive Hit = top 1%.
-  const pill = (c, txt) => { const t = document.createElement('span'); t.className = 'ptop ' + c; t.textContent = txt; el.append(t); };
+  const pill = (c, txt) => { const t = document.createElement('span'); t.className = 'ptop ' + c; if (c !== 'pnew' && (pcShow.s !== s || pcShow.c !== c)) { pcShow.s = s; pcShow.c = c; t.classList.add('lit'); } t.textContent = txt; el.append(t); }; // flares once per song, not on later refreshes of this line
   const mix = () => { const t = document.createElement('span'); t.className = 'pmix'; t.textContent = 'Mix: ' + e.mx.why; el.append(t); }; // why it's in the Genres Mix (Kaj, Dec 22)
   const neg = () => { if (e.mx?.kind === 'o') return; const t = document.createElement('span'); t.className = 'pneg'; t.textContent = 'Neglected'; el.append(t); }; // the Genres Mix's longest-unheard songs (Kaj, Dec 19); not "New" then
   const part = txt => { const t = document.createElement('span'); t.className = 'pcp'; t.textContent = txt; el.append(' · ', t); }; // moves to the next line in one piece when the row is full (Kaj, Dec 22)
