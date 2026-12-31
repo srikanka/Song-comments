@@ -1074,8 +1074,9 @@ body.docked::before{height:calc(env(safe-area-inset-top) + 30px);pointer-events:
 .dmore{display:grid;place-items:center;width:36px;height:34px;min-height:34px;padding:0;border:0;border-radius:999px;background:none;color:rgb(255 255 255/.6)}
 .dmore svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
 .dline.open .dmore svg{transform:rotate(180deg)}
-.dline:not(.open) .dpc{white-space:nowrap}
-.dline:not(.open) :is(.pmix,.pskip,.pcp,.pcs){display:none}
+/* Kaj (Dec 31): every pill stays on the short line too ("Mix: Not heard in 79 days", "Often skipped"); only the plain details wait for the tap. */
+.dline .dpc>:is(b,span:not(.pcp,.pcs)){white-space:nowrap}
+.dline:not(.open) :is(.pcp,.pcs){display:none}
 /* Kaj (Dec 31): every playlist shows right away, no "+1". The names follow the play count and take another line only when they need it;
    + and the arrow stay at the right of the first line. */
 .dline:not(.open){display:flex;flex-wrap:wrap;gap:6px 8px;position:relative;padding-right:82px;min-height:34px}
