@@ -6439,7 +6439,7 @@ const FX_COLD = [
   [/\b(died|death|dead|killed|suicide|murder\w*|arrest\w*|lawsuit|sued|court|controvers\w*|allegation\w*|accused|divorce\w*|illness|cancer|hospital\w*|criticis\w*|criticiz\w*|plagiari\w*|banned|overdose|assault\w*)\b/i, -4],
   [/\b(according to|reportedly|rumou?r\w*|citation|stated that|said that|told|claimed)\b/i, -1.5],
   [/\b(peak(ed|ing)?|debuted at|charted|re-?(entered|charted)|chart positions?|certified|nominat\w*|copies|weeks)\b/i, -1.2],
-  [/\b(charts?|peak position|of the year)\b|\bis one of the\b/i, -1.2],
+  [/\b(airplay|charts?|peak position|of the year)\b|\bis one of the\b/i, -1.2],
   [/\b(signed (a|an|to|with)|record deal|was released|were released|released (his|her|their|the)|announced|tour)\b/i, -1.2],
 ];
 const ABBR = /^(mr|mrs|ms|dr|st|jr|sr|mt|no|nos|vol|vs|feat|ft|inc|ltd|co|bros|approx|est|op|ch|pp|ca|c|lit|transl|var|fig|ed|eds|jan|feb|mar|apr|aug|sept?|oct|nov|dec|v|pt)\.$/i;
@@ -6456,14 +6456,14 @@ function splitSentences(p) {
 const fxClean = s => s.replace(/\s*\((?=[^()]*(?:[:;]|\bborn\b|\bpronounced\b|\blit\.|\btransl\.|[Ͱ-Ͽ֐-ۿऀ-෿฀-࿿ᄀ-ᇿ぀-ヿ㐀-鿿가-힯]))[^()]*\)/gu, '')
   .replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 // Lines that can't stand alone, or that go out of date, or were cut in half.
-const FX_NO = /@|\.\.\.|…|\b(upcoming|forthcoming|currently|as of|is (set|scheduled|expected|slated) to|will (be|release)|to date|recently)\b|\b(the (former|latter|pair|duo|trio)|the (same|following|previous) (year|month|day|week)|that (year|month|day)|this (song|track|album|film|version|led|was|is|marked|made|time)|these|those|on the other hand|with this|instead|for both|the record['’]s|the project)\b/i;
+const FX_NO = /@|\.\.\.|…|\b(upcoming|forthcoming|currently|as of|is (set|scheduled|expected|slated) to|will (be|release)|to date|recently)\b|\b(the (former|latter|pair|duo|trio)|the (same|following|previous) (year|month|day|week)|that (year|month|day)|this (song|track|album|film|version|led|was|is|marked|made|time)|these|those|on the other hand|with this|instead|for both|the record['’]s|the project|next single|that same (year|month|day))\b/i;
 // "the album debuted at number three" says nothing without the album's name; "the album Views" and 'the song "Hello"' do
 const FX_WHICH = /\b(the|this|that|an?) ((?!of\b|from\b|for\b)[\w’'-]+ ){0,2}(album|ep|record|mixtape|single|song|track|film|movie|video|soundtrack|score|project|series|show|tour|remix|version|collaboration|award)\b(?!'s [A-Z])(?!,? ["“]| ?,? ?[A-Z0-9])/;
 const FX_OTHER = /\b(cover(s|ed|ing)?|version|rendition|remix\w*|re-?record\w*|live at|performed)\b/i;
 // The sentences most likely to be interesting, each one checked to be about the right thing: "He" or "The song" is only
 // kept when the text around it leaves no doubt. Never the opening line, deaths, illness or court cases.
 function wpFacts(w, o) {
-  const picked = [], person = o.kind === 'artist', subj = [o.subj, w.title.replace(/\s*\(.*$/, '')].filter(Boolean), last = o.person ? subj[1]?.split(' ').pop() : '';
+  const picked = [], person = o.kind === 'artist', subj = [o.subj, w.title.replace(/\s*\(.*$/, '')].filter(Boolean), last = o.person || subj[1]?.split(' ').pop().length > 5 ? subj[1]?.split(' ').pop() : '';
   const onSubj = s => subj.some(x => says(s, x)) || (last?.length > 3 && says(s, last));
   // an article says he or she; a line with the other one is about somebody else
   const cnt = re => (w.text.match(re) || []).length, wrong = !o.person ? null : cnt(/\b(she|her)\b/gi) > cnt(/\b(he|his)\b/gi) ? /\b(he|his|him)\b/i : /\b(she|her|hers)\b/i;
@@ -6487,6 +6487,7 @@ function wpFacts(w, o) {
       const here = o.song && (quoted(s, o.song) || (o.song.split(' ').length > 2 && says(s, o.song))); // it names the song that's playing
       if (o.only && !here) continue;
       if (person && wrong?.test(s)) continue;
+      if (o.kind === 'song' && /\bvideos?\b/i.test(top + ' ' + sub) && !/\bvideo\b/i.test(s)) continue; // what happens in the video isn't what the song is about
       if (/\bof the year\b/i.test(s) && !/\b\d{4}\b/.test(s)) continue;
       if (person) {
         if (he) { if (!sure) continue; s = s.replace(/^(He|She)\b/, o.subj).replace(/^(His|Her)\b/, o.subj + '’s'); }
@@ -6510,7 +6511,7 @@ function wpFacts(w, o) {
       for (const [re, v] of FX_COLD) if (re.test(s)) sc += v;
       if ((s.match(/,/g) || []).length > 4) sc -= 1.5;
       if (/^(however|also|additionally|furthermore|moreover|meanwhile|in addition|later|then|subsequently|despite|but|and)\b/i.test(s)) sc -= 2;
-      if (sc < (o.kind === 'song' ? 1.6 : 2.5)) continue;
+      if (sc < (o.kind === 'song' ? 1.6 : person && !o.person ? 2 : 2.5)) continue;
       picked.push({ s, sc, here });
     }
   }
@@ -6575,11 +6576,13 @@ async function songFacts(s, a) {
 async function artistFacts(s, a) {
   const out = [], n = Math.min(2, s.anames?.length || 1);
   for (let i = 0; i < n; i++) { // the main artist, and shorter for the second (often the singer of a film song)
-    const name = s.anames?.[i] || s.artist, aid = s.aids?.[i], k = 'art2:' + (aid || normName(name)), hit = fcGet(k);
+    let name = s.anames?.[i] || s.artist; const aid = s.aids?.[i], k = 'art2:' + (aid || normName(name)), hit = fcGet(k);
     if (hit) { out.push(...hit.slice(0, i ? 2 : 6)); continue; }
     try {
       const art = i ? await wpArtist(name, aid, s) : a?.art?.t || a?.qid ? { title: a.art?.t, qid: a.qid } : null;
       if (!art) continue;
+      const own = (art.title || '').replace(/\s*\(.*$/, ''); // "Lil Jon & The East Side Boyz" can lead to Lil Jon himself: use his name then
+      if (own && /&|,| and /i.test(name) && nn(own) !== nn(name) && says(name, own)) name = own;
       const w = art.title ? await wpFull(art.title) : null, f = [], wd = art.qid ? await wdFacts(art.qid, name, w?.text) : { person: true, f: [] };
       if (w) f.push(...wpFacts(w, { subj: name, kind: 'artist', person: wd.person, about: 'About ' + name, max: 5 }));
       f.push(...wd.f); f.sort((x, y) => y.p - x.p); fcSet(k, f); out.push(...f.slice(0, i ? 2 : 6));
@@ -6599,7 +6602,11 @@ async function wdLabels(ids) {
 async function wdFacts(qid, name, text = '') {
   const C = (await wdEntity(qid))?.claims || {}, val = p => claimVals(C, p), ids = p => [...new Set(val(p).map(v => v.id).filter(Boolean))].filter(x => x !== qid);
   const person = ids('P31').includes('Q5'), out = [], f = (t, p) => out.push({ t, src: 'Wikidata', url: 'https://www.wikidata.org/wiki/' + qid, about: 'About ' + name, g: 'artist', p });
-  if (!person) return { person, f: out };
+  if (!person) {
+    const y = val('P571').length === 1 && /^\+(\d{4})/.exec(val('P571')[0].time)?.[1], at = ids('P740')[0], pl = at && (await wdLabels([at]))[at]?.label;
+    if (pl && text.includes(pl)) f(name + ' formed in ' + pl + (y && text.includes(y) ? ' in ' + y : '') + '.', 4);
+    return { person, f: out };
+  }
   const W = { awards: ids('P166').slice(0, 25), infl: ids('P737').slice(0, 3), teach: ids('P1066').slice(0, 3), dad: ids('P22').slice(0, 1), mum: ids('P25').slice(0, 1), sib: ids('P3373').slice(0, 3), inst: ids('P1303').slice(0, 5) };
   const L = await wdLabels(Object.values(W).flat()), lab = a => a.map(x => L[x]?.label).filter(Boolean);
   // Wikidata alone has mistakes (it calls Nate Dogg and Brandy siblings), so people and awards must be in the article too
