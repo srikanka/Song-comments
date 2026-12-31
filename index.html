@@ -6151,8 +6151,9 @@ const FX_SKIP = /^(references|external links|see also|notes|further reading|bibl
 // What makes a line worth reading: how it was made, what it samples or means, real firsts and records. Chart positions
 // and plain release news ("the album debuted at number three") score low (Kaj, Dec 31).
 const FX_HOT = [
-  [/\b(the|became|become|becoming|as) (first|only|youngest|oldest|largest|biggest|longest|fastest|highest|most|best[- ]selling)\b(?! (single|album|verse|entry|time|few|couple|season|track|song|studio|release))|\brecord[- ](breaking|setting)\b|\bworld record\b|\bguinness\b/i, 2.6],
+  [/\b(the|became|become|becoming|as) (first|only|youngest|oldest|largest|biggest|longest|fastest|highest|most|best[- ]selling)\b(?! (single|album|verse|entry|time|few|couple|season|track|song|studio|release|week|day|being|of (four|three|two)))|\brecord[- ](breaking|setting)\b|\bworld record\b|\bguinness\b/i, 2.6],
   [/\b(inspired|inspiration|improvis\w*|freestyled|nicknamed|named (after|for)|stage name|grew up|self-taught|childhood|by accident|accidentally|sampl(es|ed|ing)|interpolat\w*|written (in|about|for|after|while|during)|wrote (it|the song|this|the lyrics)|about (his|her|their)|dream(ed|t)|in (a|one|under|just) (single |one |\w+ )?(day|night|take|sitting|session|hours?|minutes)|recorded (in|at|on|with|while|during)|originally (?!released|scheduled|signed)|tribute|dedicated (it|the (song|album|track))|homage|refers? to|metaphor|title (is|was|refers|comes|means)|raga|folk song|demo|rejected|turned down|almost)\b/i, 2.6],
+  [/\b(conceived|idea|came up with|co-?wrote|wrote|written by|composed|filmed|shot in|influence[ds]?|lyrics (are|were|was|is|of|deal|speak|describe)|meaning|theme|describe[sd]?|collaborat\w*|discovered|first (met|heard|recorded|performed)|began (his|her|their)|debut as)\b/i, 1.3],
   [/\b(won|awarded|received|earned)\b/i, 1],
   [/\b(grammy|national film award|padma|academy award|oscar|golden globe|first filmfare)/i, 1.6],
   [/\b\d[\d,.]*\s*(million|billion|crore|lakh)\b|\bnumber[- ]one\b|\bno\. ?1\b|\btopped\b|\bviral\b|\biconic\b|\blegend\w*\b|\bfeatured in\b|\bused in\b/i, 1.4],
@@ -6229,12 +6230,12 @@ function wpFacts(w, o) {
         if (/^(he|she|they|his|her|their|it|its)\b/i.test(s)) continue;
         if (!here && /\b(the|this) (song|track|single)\b(?! ["“])/i.test(s)) continue;
       }
-      let sc = (top ? 0.3 : 0) + (here && o.kind !== 'song' ? 3 : 0) - (other ? 1 : 0);
+      let sc = (top ? 0.3 : 0) + (here ? o.kind === 'song' ? 0.6 : 3 : 0) - (other ? 1 : 0);
       for (const [re, v] of FX_HOT) if (re.test(s)) sc += v;
       for (const [re, v] of FX_COLD) if (re.test(s)) sc += v;
       if ((s.match(/,/g) || []).length > 4) sc -= 1.5;
       if (/^(however|also|additionally|furthermore|moreover|meanwhile|in addition|later|then|subsequently|despite|but|and)\b/i.test(s)) sc -= 2;
-      if (sc < (person ? 2.7 : 2.4)) continue;
+      if (sc < (o.kind === 'song' ? 1.6 : 2.5)) continue;
       picked.push({ s, sc, here });
     }
   }
@@ -6327,10 +6328,10 @@ async function wdFacts(qid, name, text = '') {
   const W = { awards: ids('P166').slice(0, 25), infl: ids('P737').slice(0, 3), teach: ids('P1066').slice(0, 3), dad: ids('P22').slice(0, 1), mum: ids('P25').slice(0, 1), sib: ids('P3373').slice(0, 3), inst: ids('P1303').slice(0, 5) };
   const L = await wdLabels(Object.values(W).flat()), lab = a => a.map(x => L[x]?.label).filter(Boolean);
   // Wikidata alone has mistakes (it calls Nate Dogg and Brandy siblings), so people and awards must be in the article too
-  const lines = text.split('\n').flatMap(splitSentences), both = (x, re) => lines.some(l => says(l, x) && (!re || re.test(l)));
+  const lines = text.split('\n').flatMap(splitSentences), both = (x, re) => lines.some(l => says(l, x) && (!re || re.test(l.replace(/\bco-\w+|\w+[- ]in[- ]law\b/gi, ''))));
   // family only when they're known in their own right (an article of their own), with what they're known for
   const JOB = /\b(composer|singer|musician|actor|actress|director|producer|lyricist|rapper|songwriter|dancer|poet|writer|guitarist|pianist)\b/i;
-  const kin = (a, re) => a.map(x => L[x]).filter(x => x?.wp && JOB.test(x.d) && nn(x.label) !== nn(name) && both(x.label, re)).map(x => x.label + ' (' + JOB.exec(x.d)[0].toLowerCase() + ')');
+  const kin = (a, re) => a.map(x => L[x]).filter(x => x?.wp && JOB.test(x.d) && !(' ' + nn(name) + ' ').includes(' ' + nn(x.label) + ' ') && both(x.label, re)).map(x => x.label + ' (' + JOB.exec(x.d)[0].toLowerCase() + ')');
   const b = val('P569').find(v => v.precision >= 11), m = /^\+(\d+)-(\d\d)-(\d\d)/.exec(b?.time || ''), now = new Date();
   if (m && val('P569').length === 1 && +m[2] === now.getMonth() + 1 && +m[3] === now.getDate()) f(name + ' was born on this day in ' + +m[1] + '.', 9);
   const bn = val('P1477').find(v => v.text && /^[\p{Script=Latin}\s.'’-]+$/u.test(v.text) && !nn(v.text).includes(nn(name)) && !nn(name).includes(nn(v.text)));
@@ -6345,6 +6346,8 @@ async function wdFacts(qid, name, text = '') {
   const aw = lab(W.awards).filter(x => rk(x) >= 0 && both(x.split(' ').slice(0, 2).join(' '))).sort((x, y) => rk(x) - rk(y)), pickA = aw.filter((x, i) => aw.findIndex(y => rk(y) === rk(x)) === i).slice(0, 2);
   if (pickA.length) f(name + ' has won the ' + pickA.join(' and the ') + '.', 5);
   const inst = lab(W.inst).filter(x => !/voice|vocal|singing/i.test(x)); if (inst.length > 1) f(name + ' plays ' + andList(inst.slice(0, 4)) + '.', 4);
+  // little else known: at least where they're from
+  if (out.length < 2) { const w = ids('P19')[0], pl = w && (await wdLabels([w]))[w]?.label; if (pl && text.includes(pl)) f(name + ' was born in ' + pl + '.', 4); }
   return { person, f: out };
 }
 // Deezer: the song's tempo and label, the artist's fans, and where the song ranks among theirs.
