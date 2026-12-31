@@ -2912,19 +2912,24 @@ function setPP(on) { $('ppI').innerHTML = on ? PAUSE : PLAY; $('dppI').innerHTML
 for (const b of $('dock').querySelectorAll('button[data-p]')) b.onclick = () => $(b.dataset.p).click();
 // Keep the screen on while the app is open (Kaj, Dec 15): Screen Wake Lock (iOS 16.4+ in Safari, 18.4+ from the home
 // screen). The lock drops whenever the app is hidden, so it's asked for again on return and on the next tap.
-// On by default; the ⋯ menu switches it (LS wake).
-let wakeOn = LS.get('wake', true), wakeLk = null;
+// Safari only grants it from a finished tap (pointerup/click, never a finger's pointerdown), hence the listeners below.
+// On by default; the ⋯ menu switches it (LS wakeOn; the older 'wake' is ignored so everyone starts at on, Kaj Dec 31).
+let wakeOn = LS.get('wakeOn', true), wakeLk = null;
 async function wakeGet() {
-  if (!wakeOn || document.hidden || wakeLk || !navigator.wakeLock) return;
-  try { wakeLk = await navigator.wakeLock.request('screen'); wakeLk.addEventListener('release', () => { wakeLk = null; }); } catch { wakeLk = null; }
+  if (!wakeOn || document.hidden || (wakeLk && !wakeLk.released) || !navigator.wakeLock) return;
+  try {
+    const l = await navigator.wakeLock.request('screen');
+    if (!wakeOn || (wakeLk && !wakeLk.released)) { l.release().catch(() => {}); return; }
+    wakeLk = l; l.addEventListener('release', () => { if (wakeLk === l) { wakeLk = null; setTimeout(wakeGet, 2000); } });
+  } catch {}
 }
 function wakeShow() {
   const b = $('wakeBtn'); b.setAttribute('aria-pressed', String(wakeOn));
   b.dataset.l = !navigator.wakeLock ? 'Screen on: needs a newer iOS' : wakeOn ? 'Screen stays on' : 'Screen can sleep';
 }
-$('wakeBtn').onclick = () => { wakeOn = !wakeOn; LS.set('wake', wakeOn); if (wakeOn) wakeGet(); else { wakeLk?.release().catch(() => {}); wakeLk = null; } wakeShow(); };
+$('wakeBtn').onclick = () => { wakeOn = !wakeOn; LS.set('wakeOn', wakeOn); if (wakeOn) wakeGet(); else { wakeLk?.release().catch(() => {}); wakeLk = null; } wakeShow(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wakeGet(); });
-document.addEventListener('pointerdown', wakeGet, { passive: true });
+for (const e of ['pointerup', 'click']) document.addEventListener(e, wakeGet, { passive: true, capture: true });
 wakeShow(); wakeGet();
 // ⋯ menu (Kaj, Dec 15): Comments / Lyrics / About, Refresh and Settings, out of the bar's way
 /* ---------- Kaj (Dec 18): song-change sweep and day/night look (beat pulse and visualiser since removed) ----------
