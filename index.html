@@ -1121,6 +1121,11 @@ body.docked:not([data-v=lyrics]) :is(#dArt,#dVid){display:none!important}
 /* 5. The heart when a song is liked: one pop with small hearts flying out, then it's gone. Only transform and opacity move. */
 .cgf .hb{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);opacity:0}
 .cgf.ht .hb svg{display:block;width:100%;height:100%;filter:none;fill:var(--c)}
+/* Kaj (Dec 31): a disliked song's cover is crumpled into a paper ball and flicked away (canvas .crm, see crumple()). body.crmp hides the
+   real cover from the moment the crumpled copy takes its place until the next song's cover is there. */
+.crm{position:fixed;left:0;top:0;z-index:-1;pointer-events:none}
+#bgArt{transition:opacity .45s ease}
+body.crmp #bgArt{opacity:0!important;transition:none}
 @media (prefers-reduced-motion:reduce){#spot.btns .spft{animation:none}}
 /* Kaj (Dec 31): queue buttons big enough to hit on the treadmill: the plus on each song, the arrow that hides the panel, Queue all, and
    the same in New releases and the artist list. The panel's title and song names wrap instead of being cut off. */
@@ -3059,11 +3064,12 @@ function tempoSave(id, b) {
   setBgArt = function (u) {
     const b = $('bgArt'), url = u ? 'url("' + u + '")' : '';
     if (!u || !b || !b.style.backgroundImage || !b.classList.contains('on') || reduced()) return fade(u);
+    const crm = crumpleArt(u); // the old cover was just crumpled up, so it doesn't sweep away too
     clearTimeout(setBgArt.t);
     for (const el of [b, $('bgFill'), $('dBg')]) {
       if (!el) continue;
       const old = el.style.backgroundImage;
-      if (old && old !== url) {
+      if (old && old !== url && !(el === b && crm)) {
         for (const m of el.querySelectorAll(':scope > .morph')) m.remove();
         const m = document.createElement('div'); m.className = 'morph'; m.style.backgroundImage = old;
         m.addEventListener('animationend', () => m.remove(), { once: true }); setTimeout(() => m.remove(), 2500);
@@ -3178,6 +3184,94 @@ function covSet(on) {
     else if (ms < 500) tap(e.clientX, e.clientY);
   }, { passive: true });
   document.addEventListener('pointercancel', drop, { passive: true });
+}
+/* ---------- dislike: the cover is crumpled up and flicked away (Kaj, Dec 31) ----------
+   One short canvas animation (about a second), then it's gone: nothing keeps running. It only plays over the skip and never
+   holds it up. The cover is cut into small triangles that wrap around a ball, each shaded by the way it faces, so it folds like paper. */
+let crumple = () => {}, crumpleEnd = () => {}, crumpleArt = () => false; // stop and put the cover back; the next song's cover has arrived
+{
+  let T = null; const artOf = s => s?.art || s?.artUrl || '';
+  const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x, ease = x => x * x * (3 - 2 * x);
+  const reveal = t => { if (T !== t || t.shown) return; t.shown = true; document.body.classList.remove('crmp'); };
+  const finish = t => {
+    if (T !== t) return; reveal(t); T = null; cancelAnimationFrame(t.raf); clearInterval(t.iv); t.cv.remove();
+    for (const a of t.an) a.cancel();
+    for (const id of ['cview', 'lview', 'aview']) $(id)?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+  };
+  crumpleEnd = () => { if (T) finish(T); };
+  crumpleArt = u => { // from setBgArt: show the next cover once it has loaded, not a gap
+    const t = T; if (!t) return false;
+    t.got = true; const im = new Image(), go = () => reveal(t); im.onload = im.onerror = go; im.src = u; setTimeout(go, 1500); return true;
+  };
+  crumple = () => {
+    const art = $('bgArt'), src = $('dArt'), vid = $('bgVid'), s = cur;
+    if (T || !s || document.hidden || reduced() || !src?.naturalWidth || !document.body.classList.contains('docked')) return;
+    // the cover's place on screen; in Lyrics and About, where it's a blurred backdrop, a smaller sheet in the middle
+    const W = innerWidth, H = $('dock').getBoundingClientRect().top, full = view === 'comments', bs = getComputedStyle(art).backgroundSize.split(' ').map(parseFloat);
+    let w = Math.min(W, H) * .7, h = w; if (full && bs[0] > 0) { w = bs[0]; h = bs[1] > 0 ? bs[1] : w; }
+    const cx = W / 2, cy = full ? H - h / 2 : H / 2, dpr = Math.min(devicePixelRatio || 1, 2);
+    const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.className = 'crm'; cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'width:' + W + 'px;height:' + H + 'px';
+    const k = Math.min(1, 640 / Math.max(w, h)) , tx = document.createElement('canvas'), tw = tx.width = Math.round(w * k), th = tx.height = Math.round(h * k);
+    try { tx.getContext('2d').drawImage(vid?.videoWidth && getComputedStyle(vid).opacity > .5 ? vid : src, 0, 0, tw, th); } catch { return; }
+    // the sheet: a grid of points, nudged so the creases aren't straight, and where each one ends up on the ball
+    const NX = 9, NY = 11, P = [], F = [], R = Math.min(W, H) * .15, rnd = (a, b) => a + Math.random() * (b - a);
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+      const ex = i === 0 || i === NX, ey = j === 0 || j === NY, u = (i + (ex ? 0 : rnd(-.3, .3))) / NX, v = (j + (ey ? 0 : rnd(-.3, .3))) / NY;
+      const a = Math.atan2(v - .5, u - .5), r = Math.min(1, Math.hypot(u - .5, v - .5) / .66), th2 = r * 2.7, q = R * rnd(.78, 1.16);
+      P.push({ u, v, x: (u - .5) * w, y: (v - .5) * h, bx: q * Math.sin(th2) * Math.cos(a), by: q * Math.sin(th2) * Math.sin(a), bz: q * Math.cos(th2), n: rnd(-1, 1), nx: rnd(-1, 1), ny: rnd(-1, 1), d: (1 - r) * .28 });
+    }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, d = a + NX + 1, e = d + 1; F.push(...((i + j) % 2 ? [[a, b, d], [b, e, d]] : [[a, b, e], [a, e, d]])); }
+    const X = new Float32Array(P.length), Y = new Float32Array(P.length), Z = new Float32Array(P.length);
+    const CR = 620, FLY = 640, HOLD = 70, END = CR + HOLD + FLY;
+    const t = T = { an: [], cv, t0: performance.now(), uri: s.uri, art: artOf(s) };
+    art.after(cv); document.body.classList.add('crmp'); navigator.vibrate?.([14, 60, 14, 60, 20]);
+    const hide = (el, kf) => { if (el && !el.hidden) t.an.push(el.animate(kf, { duration: 380, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' })); };
+    for (const id of ['cview', 'lview', 'aview']) hide($(id), [{ opacity: 1 }, { opacity: 0 }]);
+    const sp = $('spot'); if (full && sp && !sp.hidden) { const r = sp.getBoundingClientRect(); sp.style.transformOrigin = cx - r.left + 'px ' + (cy - r.top) + 'px'; hide(sp, [{ transform: 'none' }, { transform: 'scale(.3) rotate(-5deg)' }]); }
+    const draw = ms => {
+      const p = clamp(ms / CR), f = clamp((ms - CR - HOLD) / FLY);
+      // three squeezes, like a hand closing on it
+      const g = .34 * ease(clamp(p / .3)) + .36 * ease(clamp((p - .3) / .33)) + .3 * ease(clamp((p - .66) / .34)), amp = Math.sin(Math.PI * Math.min(1, g * 1.15)) * R * .55;
+      const rot = g * .35 - f * 7, tilt = f * 5, sc = 1 - f * .25, ox = cx - f * (W / 2 + R * 2.2), oy = cy - Math.sin(f * 2.2) * H * .2 + f * f * H * .12;
+      const cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(tilt), st = Math.sin(tilt);
+      for (let i = 0; i < P.length; i++) {
+        const q = P[i], m = ease(clamp((g * 1.28 - q.d))), jx = q.nx * amp * .7, jy = q.ny * amp * .7;
+        const x = q.x + (q.bx - q.x) * m + jx, y0 = q.y + (q.by - q.y) * m + jy, z0 = q.bz * m + q.n * amp, y = y0 * ct - z0 * st;
+        X[i] = ox + (x * cr - y * sr) * sc; Y[i] = oy + (x * sr + y * cr) * sc; Z[i] = y0 * st + z0 * ct;
+      }
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+      if (g > .6) { const s2 = (g - .6) / .4 * .4, gr = c.createRadialGradient(ox, oy + R * .35, R * .3, ox, oy + R * .35, R * 1.7); gr.addColorStop(0, 'rgba(0,0,0,' + s2 + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(ox - R * 2, oy - R * 2, R * 4, R * 4); }
+      for (const o of F) o.z = Z[o[0]] + Z[o[1]] + Z[o[2]];
+      F.sort((a, b) => a.z - b.z);
+      for (const [a, b, d] of F) {
+        const x0 = X[a], y0 = Y[a], x1 = X[b] - x0, y1 = Y[b] - y0, x2 = X[d] - x0, y2 = Y[d] - y0, nz = x1 * y2 - x2 * y1; if (Math.abs(nz) < .5) continue;
+        const z1 = Z[b] - Z[a], z2 = Z[d] - Z[a]; let nx = y1 * z2 - y2 * z1, ny = z1 * x2 - z2 * x1; const l = Math.hypot(nx, ny, nz) || 1, side = nz < 0 ? -1 : 1; nx *= side / l; ny *= side / l;
+        const lit = (nx * -.5 + ny * -.62 + Math.abs(nz) / l * .6) - .6; // light from the top left; 0 = flat sheet
+        // the triangle, a hair bigger so no gaps show between them
+        const mx = x0 + (x1 + x2) / 3, my = y0 + (y1 + y2) / 3, pt = (x, y) => { const dx = x - mx, dy = y - my, e = 1 + .8 / (Math.hypot(dx, dy) || 1); return [mx + dx * e, my + dy * e]; };
+        c.beginPath(); c.moveTo(...pt(x0, y0)); c.lineTo(...pt(X[b], Y[b])); c.lineTo(...pt(X[d], Y[d])); c.closePath();
+        if (side < 0) { c.fillStyle = '#e9e4da'; c.fill(); } // the paper's white back
+        else {
+          const A = P[a], B = P[b], D = P[d], u1 = (B.u - A.u) * tw, v1 = (B.v - A.v) * th, u2 = (D.u - A.u) * tw, v2 = (D.v - A.v) * th, k2 = 1 / (u1 * v2 - u2 * v1);
+          const ma = (x1 * v2 - x2 * v1) * k2, mb = (y1 * v2 - y2 * v1) * k2, mc = (x2 * u1 - x1 * u2) * k2, md = (y2 * u1 - y1 * u2) * k2;
+          c.save(); c.clip(); c.transform(ma, mb, mc, md, x0 - ma * A.u * tw - mc * A.v * th, y0 - mb * A.u * tw - md * A.v * th); c.drawImage(tx, 0, 0); c.restore();
+        }
+        if (g > 0) { c.fillStyle = lit < 0 ? 'rgba(0,0,0,' + Math.min(.72, -lit * .85) + ')' : 'rgba(255,255,255,' + Math.min(.5, lit * 1.1) + ')'; c.fill(); }
+      }
+    };
+    const step = () => {
+      if (T !== t || t.done) return; const ms = performance.now() - t.t0;
+      if (ms >= END) { t.done = true; cv.remove(); return; }
+      draw(ms); t.raf = requestAnimationFrame(step);
+    };
+    draw(0); t.raf = requestAnimationFrame(step);
+    // done: the next song shows. If it never comes (Spotify refused), the cover comes back by itself.
+    t.iv = setInterval(() => {
+      const ms = performance.now() - t.t0, moved = cur?.uri !== t.uri;
+      if (moved && !t.got && artOf(cur) === t.art) t.got = true, reveal(t); // same album, same cover
+      if (ms > 4500 || (ms >= END && moved && (t.shown || ms > 3500))) finish(t);
+    }, 100);
+  };
 }
 function dMenu(on) { $('dock').classList.toggle('menu', on); document.body.classList.toggle('mnu', on); $('dMenu').setAttribute('aria-expanded', String(on)); }
 $('dMenu').onclick = e => { e.stopPropagation(); dMenu(!$('dock').classList.contains('menu')); };
@@ -4514,7 +4608,7 @@ $('dislike').onclick = async () => {
   setDis(true);
   if (Date.now() - (disDone.get(uri) || 0) < 15000) return;
   if (disBusy && Date.now() - disSince < 20000) { amsg('Still adding the last song to Disliked…'); return; }
-  disBusy = true; disSince = Date.now(); amsg('Adding to Disliked…');
+  disBusy = true; disSince = Date.now(); amsg('Adding to Disliked…'); crumple();
   try {
     const p = (await playlists(1800000)).find(x => x.name === 'Disliked');
     if (!p) throw new Error('No playlist named Disliked found.');
@@ -4525,7 +4619,7 @@ $('dislike').onclick = async () => {
     disBusy = false;
     await cleanOut(uri, name, undefined, res === 'saved');
     return;
-  } catch (e) { setDis(false); amsg('Couldn’t add “' + name + '” to Disliked: ' + e.message.replace(/\.$/, '') + '. Tap Dislike again.'); }
+  } catch (e) { crumpleEnd(); setDis(false); amsg('Couldn’t add “' + name + '” to Disliked: ' + e.message.replace(/\.$/, '') + '. Tap Dislike again.'); }
   disBusy = false;
   refreshIn();
 };
