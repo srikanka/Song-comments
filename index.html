@@ -1016,6 +1016,15 @@ body.docked:not([data-v=lyrics]) #bgArt{height:100vh;height:100dvh;--cb:calc(100
  -webkit-mask-image:var(--mv),var(--mh);mask-image:var(--mv),var(--mh);-webkit-mask-composite:source-in;mask-composite:intersect}
 @supports (height:100dvh){body.docked:not([data-v=lyrics]) #bgArt{--cb:calc(100dvh - var(--artB,320px))}}
 body.docked:not([data-v=lyrics]) #bgFill{display:block;position:fixed;inset:0;z-index:-3;pointer-events:none;background-position:center;background-size:cover;background-repeat:no-repeat;filter:blur(40px);transform:scale(1.3)}
+/* Kaj (Dec 31): the Top / Newest and One by one / All bar above the comments is gone for more space; both switches (and Auto-scroll,
+   for All) are in the ⋯ menu. #tabs stays in the page, never shown, because the code still marks it. */
+#tabs{display:none!important}
+.dock.menu .dvrow{max-height:calc(100vh - var(--artB,320px) - var(--artTop,0px) - 20px);overflow-y:auto;overscroll-behavior:contain}
+@supports (height:100dvh){.dock.menu .dvrow{max-height:calc(100dvh - var(--artB,320px) - var(--artTop,0px) - 20px)}}
+.dock .dvrow .seg{flex:1 1 100%;margin:0}
+.dock .dvrow .seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 6px;font-size:17px}
+body .dock .dvrow .cmode span{display:inline!important}
+.dock .dvrow #auto{flex:1 1 100%;min-height:42px;font-size:17px}
 </style>
 </head>
 <body>
@@ -1061,12 +1070,7 @@ body.docked:not([data-v=lyrics]) #bgFill{display:block;position:fixed;inset:0;z-
   <p class="inlist" id="inList" hidden></p>
   <div id="cview">
   <div class="cmain">
-  <div class="tabs" id="tabs" hidden>
-    <div class="seg"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div>
-    <span id="count"></span>
-    <button id="auto" aria-pressed="false">Auto-scroll</button>
-    <div class="seg cmode" id="cmode" role="group" aria-label="How comments are shown"><button data-m="spot" aria-pressed="true" title="One comment at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M8 10h8M8 14h5"/></svg><span>One by one</span></button><button data-m="list" aria-pressed="false" title="All the comments in a list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h11"/></svg><span>All</span></button></div>
-  </div>
+  <div class="tabs" id="tabs" hidden><span id="count"></span></div>
   <section class="spot" id="spot" hidden aria-label="Comments, one at a time">
       <div class="spctl">
         <button id="spPrev" class="spb" aria-label="Previous comment" title="Previous comment (←)"><svg viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
@@ -1119,7 +1123,7 @@ body.docked:not([data-v=lyrics]) #bgFill{display:block;position:fixed;inset:0;z-
   <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="dRep" class="dl drep" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dl dcast" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
-  <div class="dvrow"><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
+  <div class="dvrow"><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><div class="seg cord" role="group" aria-label="Order of comments"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div><div class="seg cmode" id="cmode" role="group" aria-label="How comments are shown"><button data-m="spot" aria-pressed="true" title="One comment at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M8 10h8M8 14h5"/></svg><span>One by one</span></button><button data-m="list" aria-pressed="false" title="All the comments in a list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h11"/></svg><span>All</span></button></div><button id="auto" aria-pressed="false">Auto-scroll</button><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
 </div>
 
 <section class="sheet" id="settings" hidden>
@@ -2105,8 +2109,8 @@ function toComments(t) {
   scrolledFor = cur.id;
   if (Date.now() - userScroll < 3000) return;
   // wide screen: the switches row, so both columns start at the top; one by one: the comment card; the list: under the pinned switches
-  const wide = innerWidth >= 900, el = wide ? $('tabs') : $(cmode === 'spot' ? 'spot' : 'list');
-  const y = el.getBoundingClientRect().top + scrollY - (wide || cmode === 'spot' ? 10 + satH() : $('tabs').offsetHeight + 2);
+  const wide = innerWidth >= 900, el = $(cmode === 'spot' ? 'spot' : 'list');
+  const y = el.getBoundingClientRect().top + scrollY - (10 + satH());
   scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 /* ---------- backup comments when YouTube's daily quota is used up ----------
@@ -2761,7 +2765,7 @@ setInterval(() => { if (document.hidden) return; spot.vis = onScreen($('spot'), 
 // beside it) and the bar at the bottom, so nothing runs behind the bar however tall it gets (Kaj, Dec 31).
 function fitSpot() {
   const wide = innerWidth >= 900, dock = $('dock').hidden ? 0 : $('dock').offsetHeight, sp = $('spot'), card = spot.card, sc = card?.isConnected ? spot.sc : null;
-  const top = sp.getClientRects().length ? Math.min(sp.getBoundingClientRect().top + scrollY, innerHeight * 0.4) : satH() + ($('tabs').offsetHeight || 56) + 6;
+  const top = sp.getClientRects().length ? Math.min(sp.getBoundingClientRect().top + scrollY, innerHeight * 0.4) : satH() + $('tabs').offsetHeight + 6;
   const pill = 6 + (document.querySelector('#spot .spft').offsetHeight || 44) + 12, tab = wide || $('t3Edge').hidden ? 0 : 82;
   const around = sc ? card.offsetHeight - sc.offsetHeight - (spot.rc?.offsetHeight || 0) : 96;
   const room = innerHeight - dock - top - around - Math.max(pill, tab), big = Math.max(120, Math.floor(room)), B = document.body.style;
@@ -2886,7 +2890,10 @@ todSet(); setInterval(todSet, 60000); document.addEventListener('visibilitychang
 }
 function dMenu(on) { $('dock').classList.toggle('menu', on); document.body.classList.toggle('mnu', on); $('dMenu').setAttribute('aria-expanded', String(on)); }
 $('dMenu').onclick = e => { e.stopPropagation(); dMenu(!$('dock').classList.contains('menu')); };
-$('dock').querySelector('.dvrow').addEventListener('click', e => { if (e.target.closest('button')) setTimeout(() => dMenu(false), 120); });
+$('dock').querySelector('.dvrow').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.closest('.cord,.cmode') || b.id === 'auto') { if (view !== 'comments') setView('comments'); } // these are about the comments, so show them
+  if (b.id !== 'auto') setTimeout(() => dMenu(false), 120); // Auto-scroll is tapped several times to pick a speed
+});
 document.addEventListener('click', e => { if ($('dock').classList.contains('menu') && !e.target.closest('.dvrow,#dMenu')) dMenu(false); }, true);
 // The pinned bar appears as soon as the song title or artist starts leaving the screen, so there's never a moment with neither showing.
 let topSeen = true;
@@ -2897,9 +2904,9 @@ function dockUpdate() { const show = !$('app').hidden && !$('acts').hidden; $('d
 function fitArt() {
   const B = document.body.style, d = $('dock').offsetHeight; if (!d) return;
   B.setProperty('--artB', d - $('upnBody').offsetHeight + 'px');
-  B.setProperty('--artTop', satH() + 6 + ($('tabs').offsetHeight || 56) + 'px');
+  B.setProperty('--artTop', satH() + 'px');
 }
-new ResizeObserver(fitArt).observe($('tabs')); addEventListener('resize', fitArt);
+addEventListener('resize', fitArt);
 new ResizeObserver(() => { document.body.style.setProperty('--dockH', $('dock').offsetHeight + 'px'); fitArt(); fitSpot(); }).observe($('dock'));
 // The comment card stays put while it grows or shrinks and what's under it moves. But once you've scrolled down to the
 // facts or top songs (the card's top is under the status bar), those stay put and the card moves instead.
@@ -4617,9 +4624,9 @@ $('vidSel').onchange = e => {
   tok++; loadComments(id, true);
 };
 $('more').onclick = () => loadComments(st.vid, false);
-for (const b of document.querySelectorAll('.tabs button[data-o]')) b.onclick = () => {
+for (const b of document.querySelectorAll('.cord button')) b.onclick = () => {
   st.order = b.dataset.o;
-  for (const x of document.querySelectorAll('.tabs button[data-o]')) x.setAttribute('aria-pressed', String(x === b));
+  for (const x of document.querySelectorAll('.cord button')) x.setAttribute('aria-pressed', String(x === b));
   if (st.vid) { tok++; loadComments(st.vid, true); }
 };
 $('hcopy').onclick = async () => { try { await navigator.clipboard.writeText($('hkey').value); $('hcopy').textContent = 'Copied'; } catch { $('hkey').select(); } };
