@@ -2012,13 +2012,66 @@ for (const b of $('views').children) b.onclick = () => setView(b.dataset.v);
 $('lnow').onclick = () => setView('lyrics'); $('dLyr').onclick = () => { setView('lyrics'); scrollTo({ top: 0 }); };
 function lnote(t) { const el = $('lyr'); el.className = ''; el.textContent = ''; const p = document.createElement('p'); p.className = 'note'; p.textContent = t; el.append(p); $('lsrc').textContent = ''; }
 async function lrc(path, q) { const r = await fetch('https://lrclib.net/api/' + path + '?' + new URLSearchParams(q)).catch(() => null); return r && r.ok ? r.json().catch(() => null) : null; }
+/* ---------- steadier lyric timing (Kaj, Dec 31: How To Love's lines came up to 2 s off) ----------
+   LRCLIB's lyrics are timed by whoever sent them in, and the copy whose length fits this version of the song can be a rough one.
+   When several other copies agree with each other on the rhythm of the lines and the chosen one doesn't, the lines take that rhythm,
+   placed where the chosen copy has them, as those copies can belong to a longer or shorter version. Only the times change, never the words. */
+const lrcMid = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : 0; };
+const lrcKey = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+function lrcLines(s) {
+  const o = [];
+  for (const ln of String(s || '').split('\n')) { const m = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(ln.trim()); if (m) o.push({ t: +m[1] * 60 + +m[2], k: lrcKey(m[3]) }); }
+  return o;
+}
+// The same lines in two copies, in order: [[line in a, line in b], ...].
+function lrcPairs(a, b) {
+  const n = a.length, m = b.length, w = m + 1, T = new Uint16Array((n + 1) * w), out = [];
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i * w + j] = a[i].k && a[i].k === b[j].k ? T[(i + 1) * w + j + 1] + 1 : Math.max(T[(i + 1) * w + j], T[i * w + j + 1]);
+  for (let i = 0, j = 0; i < n && j < m;) if (a[i].k && a[i].k === b[j].k) out.push([i++, j++]); else if (T[(i + 1) * w + j] >= T[i * w + j + 1]) i++; else j++;
+  return out;
+}
+// How b's times sit against a's: how far apart around each shared line (by), and how much single lines stray from that (off). Null when the words differ too much.
+function lrcFit(a, b) {
+  const P = lrcPairs(a, b), sung = a.filter(x => x.k).length; if (P.length < 8 || P.length < sung * 0.8) return null;
+  const d = P.map(([i, j]) => b[j].t - a[i].t), by = d.map((_, k) => lrcMid(d.slice(Math.max(0, k - 7), k + 8)));
+  return { P, by, off: d.reduce((s, x, k) => s + Math.abs(x - by[k]), 0) / d.length };
+}
+// How uneven a copy is with itself: the same two lines sung again should be about as far apart as the first time. Null without enough repeats.
+function lrcRough(a) {
+  const g = {}; let n = 0, s = 0;
+  for (let i = 0; i + 1 < a.length; i++) if (a[i].k && a[i + 1].k) (g[a[i].k + '|' + a[i + 1].k] = g[a[i].k + '|' + a[i + 1].k] || []).push(a[i + 1].t - a[i].t);
+  for (const v of Object.values(g)) if (v.length > 1) { const m = lrcMid(v); for (const x of v) { s += Math.min(2, Math.abs(x - m)); n++; } }
+  return n >= 4 ? s / n : null;
+}
+// New times (s) for the chosen copy's lines, or null to leave them alone.
+function lrcSteady(mine, others) {
+  const a = lrcLines(mine); if (a.length < 8) return null;
+  const L = others.map(lrcLines).filter(x => x.length >= 8 && lrcFit(a, x)).slice(0, 12), c = L.map(() => 1); // twelve is plenty, and quick on a phone
+  for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) if ((lrcFit(L[i], L[k])?.off ?? 9) < 0.12) { c[i]++; c[k]++; }
+  const n = Math.max(0, ...c), best = L[c.indexOf(n)]; if (n < 3) return null;
+  const f = lrcFit(a, best), ra = lrcRough(a), rb = lrcRough(best);
+  if (f.off < 0.25 || f.off > 2 || ra == null || rb == null || rb > ra * 0.75) return null;
+  const t = a.map(() => null); f.P.forEach(([i, j], k) => { t[i] = best[j].t - f.by[k]; });
+  for (let i = 0; i < a.length; i++) if (t[i] == null) { let k = i - 1; while (k >= 0 && t[k] == null) k--; let q = i + 1; while (q < a.length && t[q] == null) q++; const s = k >= 0 ? t[k] - a[k].t : t[q] - a[q].t; t[i] = a[i].t + s; }
+  for (let i = 0; i < t.length; i++) t[i] = Math.max(0, t[i], i ? t[i - 1] + 0.05 : 0);
+  return t;
+}
+// Only a copy that is uneven with itself is worth asking LRCLIB for the others: one more request, for few songs.
+async function steadyLyrics(s, L, mine, arr, find) {
+  if (!((lrcRough(lrcLines(mine)) ?? 0) >= 0.2)) return;
+  arr = arr || await find(); if (cur !== s || lyr !== L) return;
+  const t = lrcSteady(mine, (arr || []).map(x => x.syncedLyrics).filter(x => x && x !== mine));
+  if (!t || t.length !== L.lines.length) return;
+  L.lines.forEach((l, i) => { l.t = t[i] * 1000; }); tickLyrics(true);
+}
 async function loadLyrics() {
   const s = cur; if (!s) return;
   lyr = { id: s.id, lines: [] }; lyrOn = -2; lnote('Loading lyrics…');
   const a = s.artist.split(',')[0].trim(), d = Math.round((pos.dur || 0) / 1000);
   let j = await lrc('get', { artist_name: a, track_name: s.name, album_name: s.album, duration: d });
+  const find = () => lrc('search', { track_name: coreTitle(s.name) || s.name, artist_name: a }); let arr = null;
   if (!j || (!j.syncedLyrics && !j.plainLyrics && !j.instrumental)) {
-    const arr = await lrc('search', { track_name: coreTitle(s.name) || s.name, artist_name: a });
+    arr = await find();
     j = (arr || []).filter(x => (x.syncedLyrics || x.plainLyrics) && (!d || Math.abs((x.duration || 0) - d) <= 4)).sort((x, y) => !!y.syncedLyrics - !!x.syncedLyrics)[0] || null;
   }
   if (cur !== s) return;
@@ -2030,9 +2083,10 @@ async function loadLyrics() {
     for (const ln of j.syncedLyrics.split('\n')) {
       const m = /^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/.exec(ln.trim()); if (!m) continue;
       const t = (+m[1] * 60 + +m[2]) * 1000, p = document.createElement('p');
-      const text = m[3] || '♪', kl = document.createElement('span'); kWords(kl, text); p.append(kl); p.onclick = () => seek(t); el.append(p); lyr.lines.push({ t, p, text, kl });
+      const text = m[3] || '♪', kl = document.createElement('span'); kWords(kl, text); p.append(kl); const o = { t, p, text, kl }; p.onclick = () => seek(o.t); el.append(p); lyr.lines.push(o);
     }
     el.className = ''; tickLyrics(true);
+    steadyLyrics(s, lyr, j.syncedLyrics, arr, find).catch(console.error);
     await translateLyrics(s, lyr.lines).catch(() => {});
   } else {
     el.className = 'plain';
