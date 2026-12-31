@@ -992,6 +992,17 @@ body[data-v=lyrics] #bgArt{scale:1.42}
 .drow2>#dDis[aria-pressed=true] svg{width:28px;height:28px}.drow2>#dDis .lbl{font-size:14px;line-height:1.2}
 @media (max-width:350px){.drow2>#dDis .lbl{font-size:11px}}
 #dInW{flex-wrap:wrap;overflow:visible}#dInW #dIn{flex:0 1 auto;min-width:0}#dInW .chip.add{flex:none}
+/* Kaj (Dec 31): comments and the song story were cut off by the bar at the bottom. The text gets exactly the room between the
+   Top / Newest row and the bar (fitSpot measures it). The pill leaves room for the music note tab, so the tab sits beside it
+   and never over the text. */
+#spot .spft{max-width:calc(100% - 120px)}
+@media (max-width:480px){#spot .spft{max-width:calc(100% - 66px)}}
+body:has(#t3Edge[hidden]) #spot .spft{max-width:calc(100% - 54px)}
+@media (max-width:480px){body:has(#t3Edge[hidden]) #spot .spft{max-width:100%}}
+.t3edge{bottom:calc(var(--dockH,320px) + 12px)}
+.spc.thr{--cth2:min(var(--cth,88px),max(88px,calc(var(--spmax2,320px) - 130px)))}
+.spc.thr .sps{max-height:var(--cth2)}
+.spr{max-height:max(64px,calc(var(--spmax2,320px) - var(--cth2,88px)))}
 </style>
 </head>
 <body>
@@ -2369,6 +2380,7 @@ function swapIn(w, el, back) {
   }
   el.classList.add('in'); if (back) el.classList.add('back');
   w.append(el);
+  if (w.id === 'spw' && spot.sc) { const t = spot.sc.style; t.transition = 'none'; fitSpot(); void el.offsetHeight; t.transition = ''; }
   if (w.id === 'spw' && !back) { const up = -(el.offsetHeight + 14) + 'px'; for (const o of w.querySelectorAll(':scope>.out:not(.back)')) o.style.setProperty('--up', up); }
   if (!h0 || reduced()) return;
   const h1 = el.offsetHeight;
@@ -2454,7 +2466,7 @@ function spotFact() {
   if (/^https:\/\//.test(f.url || '')) { const a = document.createElement('a'); a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = f.src + ' ↗'; src.append(a); } else src.textContent = f.src || '';
   sc.append(p, src); card.append(hd, sc);
   Object.assign(spot, { isFact: true, isStory: false, isMom: false, card, sc, rc: null, box: null, k: 0, el: 0, done: 0, wait: 0, shownR: new Set() });
-  spot.steps = [{ node: p, t: f.t, dur: factMs(f.t), box: sc, fact: true }];
+  spot.steps = [{ node: p, t: f.t, dur: factMs(f.t), box: sc, fact: true, end: src }];
   sc.addEventListener('wheel', () => { spot.userAt = Date.now(); }, { passive: true }); sc.addEventListener('scroll', () => spFade(sc), { passive: true });
   swapIn($('spw'), card); spotPos(); spotBar(); storyBtn();
   return true;
@@ -2613,7 +2625,7 @@ function spotStory() {
   card.append(storyHead(s), sc);
   Object.assign(spot, { isFact: true, isStory: true, card, sc, rc: null, box: null, k: 0, el: 0, done: 0, wait: 0, shownR: new Set() });
   const t = s.text + ' ' + (s.quote?.t || '');
-  spot.steps = [{ node: p, t, dur: storyMs(t), box: sc, fact: true, story: true }];
+  spot.steps = [{ node: p, t, dur: storyMs(t), box: sc, fact: true, story: true, from: sc.firstElementChild, end: sc.lastElementChild }];
   sc.addEventListener('wheel', () => { spot.userAt = Date.now(); }, { passive: true }); sc.addEventListener('scroll', () => spFade(sc), { passive: true });
   swapIn($('spw'), card); spotPos(); spotBar(); storyBtn();
   return true;
@@ -2670,20 +2682,24 @@ function spotHold() {
 // Once the replies start, the whole comment stays at the top of the card and the replies scroll under it
 // (Kaj, Dec 15: it used to keep only ~2 lines, which looked cut off). Only a very long comment is capped,
 // leaving room for about two replies, and it can still be scrolled.
+function spotCth(card) {
+  const n = spot.steps[0].node, e = spot.steps[0].end || n, h = e.offsetTop + e.offsetHeight + 10; // with its English line
+  const big = parseFloat(getComputedStyle(document.body).getPropertyValue('--spmax2')) || 320;
+  card.style.setProperty('--cth', h + 'px'); card.classList.toggle('cut', h > Math.max(88, big - 130));
+}
 function spotThread() {
   const card = spot.card; if (!card || card.classList.contains('thr')) return;
-  const h = spot.steps[0].node.offsetHeight, big = parseFloat(getComputedStyle(document.body).getPropertyValue('--spmax2')) || 320;
-  const cap = Math.max(88, Math.round(big - 170));
-  card.style.setProperty('--cth', Math.min(cap, h + 10) + 'px'); card.classList.toggle('cut', h + 10 > cap); card.classList.add('thr');
+  spotCth(card); card.classList.add('thr');
   spot.sc.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
 }
 // A comment's English line (it comes a moment later) adds to the time that comment stays up.
 function spotCtr(p, t) {
   if (!spot.c || !spot.card?.contains(p)) return;
   const k = spot.steps.findIndex(s => s.node === p || s.node.contains(p)), s = spot.steps[k];
+  if (k === 0 && k < spot.k) { if (p.nextElementSibling?.classList.contains('ctr')) { s.end = p.nextElementSibling; spotCth(spot.card); } return; } // it came after the replies began
   if (k < spot.k) return;
   s.dur += readMs(t) * 0.8;
-  if (s.node === p && p.nextElementSibling?.classList.contains('ctr')) s.end = p.nextElementSibling; // read on into it
+  if (s.node === p && p.nextElementSibling?.classList.contains('ctr')) { s.end = p.nextElementSibling; } // read on into it
 }
 // Soft top and bottom edges where a long comment or thread runs past the card.
 function spFade(b) {
@@ -2694,7 +2710,7 @@ function spFade(b) {
 // Keeps the part being read in view when a long comment or thread doesn't fit in the card.
 function spotFollow(s) {
   const sc = s.box; if (!sc || sc.scrollHeight <= sc.clientHeight + 2 || Date.now() - spot.userAt < 5000) return;
-  const n = s.node, top = n.offsetTop, h = (s.end ? s.end.offsetTop + s.end.offsetHeight : top + n.offsetHeight) - top, vh = sc.clientHeight;
+  const n = s.from || s.node, top = n.offsetTop, h = (s.end ? s.end.offsetTop + s.end.offsetHeight : top + n.offsetHeight) - top, vh = sc.clientHeight;
   let y = h + 24 <= vh ? top + h - vh + 16 : top - 12 + (h - vh + 36) * Math.min(1, Math.max(0, (spot.el / s.dur - 0.15) / 0.7));
   y = Math.max(0, Math.min(sc.scrollHeight - vh, y));
   const d = y - sc.scrollTop;
@@ -2875,14 +2891,20 @@ setInterval(() => { if (document.hidden) return; spot.vis = onScreen($('spot'), 
 // A long comment scrolls inside the card, which never reaches under the bar at the bottom.
 // On a narrow screen the comment's own text gets what's left after room for the facts card below it (at least 6 lines);
 // while replies play the card may grow over that room.
+// Everything around the text is measured, not guessed: where the card starts, its name line, the pill (or the music note tab
+// beside it) and the bar at the bottom, so nothing runs behind the bar however tall it gets (Kaj, Dec 31).
 function fitSpot() {
-  const wide = innerWidth >= 900, avail = innerHeight - satH() - (wide ? ($('tabs').offsetHeight || 50) : 0) - ($('dock').hidden ? 0 : $('dock').offsetHeight) - 20 - Math.max(0, (document.querySelector('#spot .spft').offsetHeight || 44) - 44);
-  const big = Math.max(120, avail - 104), B = document.body.style;
+  const wide = innerWidth >= 900, dock = $('dock').hidden ? 0 : $('dock').offsetHeight, sp = $('spot'), card = spot.card, sc = card?.isConnected ? spot.sc : null;
+  const top = sp.getClientRects().length ? Math.min(sp.getBoundingClientRect().top + scrollY, innerHeight * 0.4) : satH() + ($('tabs').offsetHeight || 56) + 6;
+  const pill = 6 + (document.querySelector('#spot .spft').offsetHeight || 44) + 12, tab = wide || $('t3Edge').hidden ? 0 : 82;
+  const around = sc ? card.offsetHeight - sc.offsetHeight - (spot.rc?.offsetHeight || 0) : 96;
+  const room = innerHeight - dock - top - around - Math.max(pill, tab), big = Math.max(120, Math.floor(room)), B = document.body.style;
   B.setProperty('--spmax2', big + 'px');
-  B.setProperty('--spmax', (wide || $('facts').hidden ? big : Math.max(Math.min(big, 168), avail - 104 - 158)) + 'px');
+  B.setProperty('--spmax', (wide || $('facts').hidden ? big : Math.max(Math.min(big, 168), room - 158)) + 'px');
 }
 addEventListener('resize', fitSpot);
 new ResizeObserver(fitSpot).observe(document.querySelector('#spot .spft')); // the pill can take a second line
+new MutationObserver(fitSpot).observe($('t3Edge'), { attributes: true, attributeFilter: ['hidden'] });
 
 
 // the phone's status bar height (the header isn't pinned here, so that's all that covers the top)
