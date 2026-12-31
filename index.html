@@ -3284,7 +3284,7 @@ function covSet(on) {
 }
 /* ---------- a short animation over the cover when a song starts (Kaj, Dec 31) ----------
    Massive Hit and Hit: fire. Milestone plays (10th, when it stops being New, 25th, 50th, every 100th): the number in gold. First play and New: sparkles. Neglected, or not
-   heard for a month: dust lies on the cover and is blown off from a small circle outward, more of it the longer it's been. Often skipped: the cover wobbles. Hot: embers. Only the biggest one plays,
+   heard for a month: dust lies on the cover and is blown off upward from near the bottom, more of it the longer it's been. Often skipped: the cover wobbles. Hot: embers. Only the biggest one plays,
    once per play, in a song's first seconds and only on the comments screen. One short canvas, then everything is removed: nothing keeps
    running (Kaj's phone ran hot). A crumpled cover or a heart goes first; a skip or Dislike ends it. */
 function popKind(e) { // the biggest one that fits; the tiers are the same as the pills
@@ -3375,10 +3375,10 @@ function popRun(s, o) {
         c.globalAlpha = 1 - a; c.beginPath(); c.arc(x, y, o.r, 0, 6.3); c.fill();
       }
     };
-  } else if (K === 'dust') { // dust lies on the cover; a breath clears a small circle in the middle, then pushes it outward until the cover is clean
+  } else if (K === 'dust') { // dust lies on the cover; someone leans over it and blows from the bottom: a patch clears there, then an uneven plume sweeps up (Kaj, Dec 31)
     const A = o.amt, LOW = 90, bs = getComputedStyle($('bgArt')).backgroundSize.split(' ').map(parseFloat), cw = Math.min(W, bs[0] > 0 ? bs[0] : W), ch = Math.min(H, bs[1] > 0 ? bs[1] : cw), bot = Math.min(H, innerHeight - (parseFloat(document.body.style.getPropertyValue('--artB')) || innerHeight - H));
     cv.height = H + LOW; cv.style.height = H + LOW + 'px'; // some more below: the bar gets lower when the new song has no lyrics yet, and the cover grows with it
-    const x0 = (W - cw) / 2, y0 = Math.max(0, bot - ch), cx = W / 2, cy = y0 + ch / 2, far = Math.hypot(cw, ch) / 2, tex = document.createElement('canvas'), tw = tex.width = Math.ceil(cw), th = tex.height = Math.ceil(bot - y0) + LOW, t = tex.getContext('2d');
+    const x0 = (W - cw) / 2, y0 = Math.max(0, bot - ch), cx = W / 2, sx = cx + rnd(-.07, .07) * cw, sy = y0 + ch * .97, tex = document.createElement('canvas'), tw = tex.width = Math.ceil(cw), th = tex.height = Math.ceil(bot - y0) + LOW, t = tex.getContext('2d');
     // the layer itself, drawn once: uneven patches, fine grain and a few bits of lint
     const low = document.createElement('canvas'), LW = low.width = 14, LH = low.height = 18, lc = low.getContext('2d'), li = lc.createImageData(LW, LH);
     for (let i = 0; i < LW * LH; i++) { const v = rnd(0, 1); li.data.set([186 + v * 22, 172 + v * 22, 146 + v * 22, 255 * (.4 + .42 * A + (v - .5) * .3)], i * 4); } lc.putImageData(li, 0, 0);
@@ -3387,23 +3387,27 @@ function popRun(s, o) {
     for (let i = 0, n = 26 + 50 * A; i < n; i++) { const x = rnd(0, tw), y = rnd(0, th), r = rnd(4, 13), a = rnd(0, 6.3); t.strokeStyle = `rgba(${Math.random() < .6 ? '240,232,214' : '92,80,62'},${rnd(.25, .6)})`; t.lineWidth = rnd(.5, 1.1); t.beginPath(); t.moveTo(x, y); t.quadraticCurveTo(x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a + 1) * r * 1.4, y + Math.sin(a + 1) * r * 1.4); t.stroke(); }
     t.globalCompositeOperation = 'destination-in'; // soft edges, where the cover fades too
     for (const [a, b, c1, d] of [[0, 0, tw, 0], [0, 0, 0, th]]) { const g = t.createLinearGradient(a, b, c1, d); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.05, '#000'); g.addColorStop(c1 ? .95 : 1, '#000'); if (c1) g.addColorStop(1, 'rgba(0,0,0,0)'); t.fillStyle = g; t.fillRect(0, 0, tw, th); }
-    // the clean patch: a ragged circle with streaks, as breath leaves it
-    const hole = document.createElement('canvas'), hc = hole.getContext('2d'), HS = hole.width = hole.height = 512; hc.translate(HS / 2, HS / 2);
-    { const g = hc.createRadialGradient(0, 0, 0, 0, 0, HS * .36); g.addColorStop(0, '#000'); g.addColorStop(.72, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); hc.fillStyle = g; hc.fillRect(-HS / 2, -HS / 2, HS, HS); }
-    for (let i = 0; i < 150; i++) { const a = rnd(0, 6.283), r1 = HS * rnd(.33, .49), wd = rnd(.012, .05), g = hc.createRadialGradient(0, 0, HS * .2, 0, 0, r1), z = rnd(.3, .8); g.addColorStop(0, `rgba(0,0,0,${z})`); g.addColorStop(1, 'rgba(0,0,0,0)'); hc.fillStyle = g; hc.beginPath(); hc.moveTo(0, 0); hc.arc(0, 0, r1, a - wd, a + wd); hc.fill(); }
-    // how far the clean circle reaches: a small one first, then all the way out
-    const LIE = 380, PUFF = 420, OUT = 1050 + 350 * A, small = Math.min(cw, ch) * .15, big = far * 1.55, es = x => x * x * (3 - 2 * x);
-    const R = ms => { const a = (ms - LIE) / PUFF, b = (ms - LIE - PUFF * .75) / OUT; return a <= 0 ? 0 : small * (1 - Math.pow(1 - Math.min(1, a), 2)) + (b > 0 ? (big - small) * Math.pow(Math.min(1, b), 1.7) : 0); };
-    const when = d => { for (let m = LIE; m < LIE + PUFF + OUT; m += 16) if (R(m) >= d) return m; return LIE + PUFF + OUT; };
-    // the dust it lifts flies outward from the edge of the circle, spreads and thins out
-    const puff = [dot('200,187,162', .5), dot('176,162,138', .5), dot('222,212,192', .45)], fly = (n, f) => list(n, () => { const x = x0 + rnd(0, cw), y = y0 + rnd(0, th), d = Math.hypot(x - cx, y - cy) || 1; return { x, y, ux: (x - cx) / d, uy: (y - cy) / d, b: when(d) - rnd(0, 90), f: rnd(0, 6.3), ...f() }; });
-    const G = fly(90 + 130 * A, () => ({ l: rnd(550, 950), r: rnd(12, 30), v: rnd(60, 170), p: puff[Math.random() * 3 | 0] })), S = fly(200 + 380 * A, () => ({ l: rnd(500, 1000), r: rnd(.7, 2), v: rnd(90, 300) })), C = ['#f3ebd8', '#cfc2a6', '#a8997c'];
+    // when each spot is blown clean: the breath lands at (sx, sy) and runs upward; its middle is fastest, the sides and the corners below come last
+    const LIE = 350, SPAN = 1250 + 350 * A, GW = 96, GH = Math.round(GW * th / tw), wave = n => { const v = Array.from({ length: n + 2 }, () => rnd(-1, 1)); return x => { const f = Math.max(0, Math.min(.9999, x)) * n, i = f | 0, m = f - i, e = m * m * (3 - 2 * m); return v[i] + (v[i + 1] - v[i]) * e; }; };
+    const w1 = wave(9), w2 = wave(26), w3 = wave(70), rows = Array.from({ length: 9 }, () => wave(7)), patch = (x, y) => { const f = Math.max(0, Math.min(.9999, y)) * 8, i = f | 0, m = f - i; return rows[i](x) * (1 - m) + rows[i + 1](x) * m; };
+    const clean = (x, y) => { // 0 = first, 1 = last
+      const dx = x - sx, dy = sy - y, d = Math.hypot(dx, dy) / ch, a = Math.abs(Math.atan2(dx, dy)) / Math.PI, f = Math.atan2(dx, dy) / (2 * Math.PI) + .5, near = Math.min(1, d / .16);
+      return Math.max(0, Math.min(1, .5 * Math.pow(d, .8) + near * (.95 * Math.pow(a, 1.25) + .1 * w1(f) + .07 * w2(f) + .045 * w3(f) + .09 * patch((x - x0) / cw, (y - y0) / th))));
+    };
+    const field = new Float32Array(GW * GH); for (let i = 0; i < field.length; i++) field[i] = clean(x0 + (i % GW + .5) / GW * tw, y0 + ((i / GW | 0) + .5) / GH * th) + rnd(-.012, .012);
+    const mask = document.createElement('canvas'), mc = mask.getContext('2d'); mask.width = GW; mask.height = GH; const mi = mc.createImageData(GW, GH), when = v => LIE + v * SPAN;
+    // the dust it lifts streams up and away with the breath, spreads and thins out
+    const puff = [dot('200,187,162', .5), dot('176,162,138', .5), dot('222,212,192', .45)], fly = (n, f) => list(n, () => { const x = x0 + rnd(0, cw), y = y0 + rnd(0, ch), d = Math.hypot(x - sx, y - sy) || 1, ux = (x - sx) / d * .6 + rnd(-.18, .18), uy = Math.min(-.25, (y - sy) / d * .5 - .75), l = Math.hypot(ux, uy); return { x, y, ux: ux / l, uy: uy / l, b: when(clean(x, y)) - rnd(0, 70), f: rnd(0, 6.3), ...f() }; });
+    const G = fly(100 + 140 * A, () => ({ l: rnd(650, 1150), r: rnd(12, 32), v: rnd(130, 340), p: puff[Math.random() * 3 | 0] })), S = fly(220 + 420 * A, () => ({ l: rnd(600, 1150), r: rnd(.7, 2), v: rnd(180, 520) })), C = ['#f3ebd8', '#cfc2a6', '#a8997c'];
     draw = ms => {
       const b = innerHeight - (parseFloat(document.body.style.getPropertyValue('--artB')) || innerHeight - H); if (b !== box.b) { box.b = b; box.style.height = Math.min(b, H + LOW) + 'px'; }
-      const r = R(ms) * 1.25, on = Math.min(1, .35 + ms / 180);
-      if (R(ms) < big) { c.globalAlpha = on; c.drawImage(tex, x0, y0); if (r > 0) { c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; const z = r / .36 / 1.25; c.drawImage(hole, cx - z / 2, cy - z / 2, z, z); c.globalCompositeOperation = 'source-over'; } }
-      for (const o of G) { const a = life(o, ms); if (a < 0 || a >= 1) continue; const m = o.v * (1 - (1 - a) * (1 - a)), q2 = o.r * (1 + a * 1.9), x = o.x + o.ux * m + Math.sin(o.f + a * 4) * 9 * a, y = o.y + o.uy * m + Math.cos(o.f + a * 4) * 9 * a - 14 * a * a; c.globalAlpha = Math.min(1, a * 8) * (1 - a) * (.55 + .3 * A); c.drawImage(o.p, x - q2, y - q2, q2 * 2, q2 * 2); }
-      S.forEach((o, i) => { const a = life(o, ms); if (a < 0 || a >= 1) return; const m = o.v * (1 - (1 - a) * (1 - a)); c.fillStyle = C[i % 3]; c.globalAlpha = 1 - a; c.fillRect(o.x + o.ux * m + Math.sin(o.f + a * 7) * 6 * a, o.y + o.uy * m + 10 * a * a, o.r, o.r); });
+      c.globalAlpha = Math.min(1, .35 + ms / 180);
+      if (ms < LIE + SPAN + 140) {
+        c.drawImage(tex, x0, y0);
+        if (ms > LIE) { for (let i = 0; i < field.length; i++) mi.data[i * 4 + 3] = (ms - when(field[i])) * 1.9; mc.putImageData(mi, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out'; c.drawImage(mask, x0, y0, tw, th); c.globalCompositeOperation = 'source-over'; }
+      }
+      for (const o of G) { const a = life(o, ms); if (a < 0 || a >= 1) continue; const m = o.v * (1 - (1 - a) * (1 - a)), q2 = o.r * (1 + a * 1.9), x = o.x + o.ux * m + Math.sin(o.f + a * 4) * 9 * a, y = o.y + o.uy * m + Math.cos(o.f + a * 4) * 9 * a; c.globalAlpha = Math.min(1, a * 8) * (1 - a) * (.55 + .3 * A); c.drawImage(o.p, x - q2, y - q2, q2 * 2, q2 * 2); }
+      S.forEach((o, i) => { const a = life(o, ms); if (a < 0 || a >= 1) return; const m = o.v * (1 - (1 - a) * (1 - a)); c.fillStyle = C[i % 3]; c.globalAlpha = 1 - a; c.fillRect(o.x + o.ux * m + Math.sin(o.f + a * 7) * 6 * a, o.y + o.uy * m, o.r, o.r); });
     };
   } else { // four-pointed stars that twinkle: over the whole cover, or bursting out from behind the gold number
     const gold = K === 'gold', col = gold ? ['#ffe9a0', '#ffc93c', '#fff8dc'] : ['#fff', '#bfeaff', '#ffeeb0'];
