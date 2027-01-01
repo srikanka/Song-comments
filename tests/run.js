@@ -9,7 +9,7 @@ if (process.argv.includes('--mac') && !arg('mac')) { console.error('--mac needs 
 const phone = need(arg('phone') || path.join(__dirname, '..', 'index.html')), mac = arg('mac') ? need(arg('mac')) : '';
 const out = process.env.TEST_OUT ? path.resolve(process.env.TEST_OUT) : fs.mkdtempSync(path.join(os.tmpdir(), 'song-comments-tests-'));
 // name, least number of checks that must have run (so a suite that stops halfway never looks fine). Longest first.
-const SUITES = [['count', 19], ['playlists', 34], ['youtube', 12], ['undo', 13], ['mix', 15], ['controls', 19], ['sync', 14], ['status', 19], ['lost', 21]];
+const SUITES = [['count', 19], ['playlists', 35], ['youtube', 12], ['undo', 13], ['mix', 15], ['controls', 19], ['sync', 14], ['status', 19], ['lost', 21]];
 const only = arg('only') && arg('only').split(','); if (only) for (const o of only) if (!SUITES.some(s => s[0] === o)) { console.error('No suite called ' + o + '. There are: ' + SUITES.map(s => s[0]).join(', ')); process.exit(2); }
 const jobs = SUITES.filter(([n]) => !only || only.includes(n)).flatMap(([n, min]) => (['sync', 'youtube'].includes(n) ? ['phone'] : mac ? ['phone', 'mac'] : ['phone']).map(k => ({ n, k, min })));
 const run = (j, again) => new Promise(done => { const t = Date.now(), dir = path.join(out, j.n + '-' + j.k + (again ? '-again' : '')); fs.mkdirSync(dir, { recursive: true });
