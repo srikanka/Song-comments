@@ -1248,8 +1248,15 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
 .gmbar{display:flex;align-items:center;gap:12px;margin:0 0 10px}
 .gmsort{position:relative;flex:1;min-width:0;display:flex!important;align-items:center;gap:9px;min-height:46px;margin:0!important;color:var(--ink)!important;font-weight:600}
 .gmsort svg{flex:none}.gmsort span{min-width:0}
-.gmsort select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:17px}.gmsort select option{color:#111;background:#fff}
-.gmsort:focus-within{outline:2px solid var(--hi);outline-offset:3px;border-radius:12px}
+#gmSort{padding:0;border:0;background:none;box-shadow:none;text-align:left;font-size:17.5px}
+#gmPick{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:rgb(0 0 0/.55)}#gmPick[hidden]{display:none}
+#gmPick>div{width:100%;max-width:660px;max-height:82%;display:flex;flex-direction:column;border-radius:24px 24px 0 0;background:var(--menu,#241a20);color:var(--ink);box-shadow:0 -14px 50px rgb(0 0 0/.5);animation:shUp .26s cubic-bezier(.2,.85,.25,1)}
+.gmpkh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 10px 22px}.gmpkh b{font:700 21px/1.2 var(--disp)}.gmpkh button{min-height:44px;padding:0 18px;border-radius:999px}
+#gmPickQ{margin:0 16px 10px;min-height:46px;border-radius:999px;border:1px solid var(--line2);background:rgb(0 0 0/.28);padding:0 18px;font-size:17.5px;color:var(--ink)}#gmPickQ[hidden]{display:none}
+#gmPickL{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 12px calc(env(safe-area-inset-bottom) + 16px)}
+#gmPickL p{margin:12px 10px 4px;font-size:15px;font-weight:600;color:var(--ink2)}
+#gmPickL button{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:6px 12px;border:0;border-radius:14px;background:none;box-shadow:none;color:var(--ink);font-size:18px;font-weight:500;text-align:left}
+#gmPickL button small{color:var(--ink2);font-size:15px;margin-left:auto}#gmPickL button[aria-pressed=true]{background:var(--grad);color:var(--onac);font-weight:700}#gmPickL button[aria-pressed=true] small{color:inherit}
 #gmPlay{flex:none;height:58px;min-height:58px;padding:0 24px 0 16px;display:flex;align-items:center;gap:7px;border-radius:999px;font-size:20px;font-weight:700;border-color:transparent;background:var(--grad);color:var(--onac);box-shadow:0 8px 22px rgb(0 0 0/.4)}
 #gmShf{flex:none;width:58px;height:58px;min-height:58px;padding:0;margin-left:auto;display:grid;place-items:center;border-radius:999px;border-color:transparent;background:rgb(255 255 255/.16);color:#fff}
 #gmShf svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
@@ -1557,13 +1564,14 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
   <div class="shead"><button id="gmBack" aria-label="Back to all GM playlists" title="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><h2 id="gmH">GM playlists</h2><button id="gmClose" class="primary">Done</button></div>
   <input class="gmfind" id="gmFind" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs and artists" placeholder="Search songs and artists">
   <div class="gmhero" id="gmHero" hidden><div class="gmcov" id="gmCov"></div><div><b id="gmName"></b><small id="gmSub"></small></div></div>
-  <div class="gmbar" id="gmBar" hidden><label class="gmsort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/></svg><span id="gmSortT"></span><select id="gmSort" aria-label="Sort by"></select></label><button id="gmShf" aria-label="Shuffle: play these songs in random order" title="Shuffle these songs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="gmPlay" aria-label="Play these songs in this order" title="Play in this order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>Play</button></div>
-  <div class="gmfil"><button id="gmVid" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path class="f" d="M10 8.8v6.4l5.2-3.2z"/></svg>Music videos only</button><label class="gmsort" id="gmArtW" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg><span id="gmArtT"></span><select id="gmArtS" aria-label="Show one artist’s songs"></select></label></div>
+  <div class="gmbar" id="gmBar" hidden><button class="gmsort" id="gmSort" aria-haspopup="dialog" title="Sort by"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/></svg><span id="gmSortT"></span></button><button id="gmShf" aria-label="Shuffle: play these songs in random order" title="Shuffle these songs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="gmPlay" aria-label="Play these songs in this order" title="Play in this order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>Play</button></div>
+  <div class="gmfil"><button id="gmVid" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path class="f" d="M10 8.8v6.4l5.2-3.2z"/></svg>Music videos only</button><button class="gmsort" id="gmArtW" aria-haspopup="dialog" title="Show one artist’s songs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6"/></svg><span id="gmArtT"></span></button></div>
   <div class="gmnext" id="gmNext" hidden><button data-n="10">Queue top 10</button><button data-n="20">Queue top 20</button></div>
   <p id="gmMsg" class="plin" role="status"></p>
   <ul class="gml" id="gmL"></ul>
   <p class="sub" id="gmFoot"></p>
 </section>
+<div id="gmPick" role="dialog" aria-modal="true" aria-labelledby="gmPickH" hidden><div><div class="gmpkh"><b id="gmPickH"></b><button id="gmPickX">Close</button></div><input id="gmPickQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search artists" aria-label="Search artists" hidden><div id="gmPickL"></div></div></div>
 
 <section class="sheet" id="rrSheet" hidden>
   <div class="shead"><h2>New releases</h2><button id="rrClose" class="primary">Done</button></div>
@@ -1587,15 +1595,29 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
 {
 const $ = id => document.getElementById(id);
 // Kept in memory after the first read (Kaj, Dec 31): these are big, and one song change used to read and unpack them 14 times.
-const LS_MEM = new Set(['lstat', 'plays', 'facts', 'arRel', 'lfor', 'syWv']), lsMem = {};
+const LS_MEM = new Set(['lstat', 'plays', 'facts', 'arRel', 'lfor', 'syWv', 'bst']), lsMem = {};
 const LS = {
   get(k, d) { if (lsMem[k]) return lsMem[k]; if (LS_MEM.has(k)) { const v = LS.read(k); return v == null ? d : (lsMem[k] = v); } return LS.read(k, d); },
   read(k, d = null) { try { const v = localStorage.getItem('sc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  // The iPhone gives an app 5 MB and counts a whole entry double when it has a single letter beyond Latin in it (Tamil, an emoji, a curly
+  // quote). Written as \u codes those letters cost a bit more and the rest half, so it's done where that makes the entry smaller (Jan 1).
+  slim(s) {
+    const n = s?.match(/[\u0100-\uffff]/g)?.length; if (!n || n * 5 >= s.length) return s;
+    return s.replace(/[\u0100-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  },
+  // What was saved before that, once
+  slimAll() {
+    try {
+      if (localStorage.getItem('sc.slim')) return;
+      for (const k of Object.keys(localStorage)) if (k.startsWith('sc.')) { const v = localStorage.getItem(k), s = v.length > 5000 ? LS.slim(v) : v; if (s !== v) localStorage.setItem(k, s); }
+      localStorage.setItem('sc.slim', '1');
+    } catch {}
+  },
   // When the phone's storage is full, caches that are free to fetch again are dropped first (album song lists last),
   // so the saved copies that spare Spotify requests (playlists, releases, the limits) keep being saved.
   set(k, v) {
     if (LS_MEM.has(k)) lsMem[k] = v;
-    let s; try { s = JSON.stringify(v); localStorage.setItem('sc.' + k, s); return; } catch {}
+    let s; try { s = LS.slim(JSON.stringify(v)); localStorage.setItem('sc.' + k, s); return; } catch {}
     if (s == null) return;
     for (const big of ['gmS', 'arS', 'ctr', 'tr', 'facts', 'about', 'ytRank', 'gens2', 'dzRank', 't3s', 'albT2']) {
       if (big === k || localStorage.getItem('sc.' + big) == null) continue;
@@ -1603,6 +1625,7 @@ const LS = {
     }
   }
 };
+setTimeout(LS.slimAll, 9000);
 const REDIR = location.origin + location.pathname;
 const SCOPES = 'user-read-currently-playing user-read-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public user-modify-playback-state user-read-recently-played';
 let repOn = false, repBusy = false; // Repeat this song state (set from me/player)
@@ -6500,20 +6523,35 @@ const gmEl = (t, c, x) => { const e = document.createElement(t); if (c) e.classN
 // One artist's songs (Kaj, Jan 1), also where they're a guest. It works with every sort, the videos button, Play, Shuffle and Queue, and like
 // the videos button it starts off each time. The artists with the most songs here come first, then all of them by name.
 const gmWho = r => r[2].split(', ');
-let gmArtK = '';
+let gmArtN = new Map(); // this list's artists: name -> songs
 function gmArtists(rows) {
   const n = new Map(); for (const r of rows) for (const a of new Set(gmWho(r))) if (a) n.set(a, (n.get(a) || 0) + 1);
   if (gmBy && !n.has(gmBy)) gmBy = '';
-  const S = $('gmArtS'), k = (gmP?.id || '') + '|' + rows.length + '|' + n.size, cmp = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }).compare;
-  if (k !== gmArtK) {
-    gmArtK = k; const L = [...n].sort((x, y) => cmp(x[0], y[0])), opt = ([a, c]) => new Option(a + ' (' + c + ')', a), grp = (t, l) => { const g = document.createElement('optgroup'); g.label = t; g.append(...l.map(opt)); return g; };
-    S.replaceChildren(new Option('All artists', ''), ...(L.length > 15 ? [grp('Most songs here', [...L].sort((x, y) => y[1] - x[1]).slice(0, 8))] : []), grp('A to Z', L));
-  }
-  S.value = gmBy; $('gmArtT').textContent = gmBy || 'Artist'; $('gmArtW').classList.toggle('on', !!gmBy);
+  gmArtN = n; $('gmArtT').textContent = gmBy || 'Artist'; $('gmArtW').classList.toggle('on', !!gmBy);
   return gmBy ? rows.filter(r => gmWho(r).includes(gmBy)) : rows;
 }
+// The sort in use. Kept here too, so a choice counts even if the device's storage is full and can't save it.
+let gmSortV = ''; const gmSorted = () => gmSortV ||= LS.get('gmSort', 'old');
+// The app's own list to choose a sort or an artist from (Kaj, Jan 1: on the iPhone, picking another sort did nothing). It replaces the
+// phone's pop-up picker, an invisible <select>, which can't be relied on in an app opened from the home screen.
+// groups: [[heading, [[value, text, small text], ...]], ...]
+let gmPickDo = null;
+function gmPick(title, groups, now, done, find) {
+  const L = $('gmPickL'), draw = () => {
+    const q = gmFold($('gmPickQ').value).trim(), seen = new Set(); L.replaceChildren();
+    for (const [h, l] of groups) {
+      const m = l.filter(x => !q || (x[0] && gmFold(x[1]).includes(q) && !seen.has(x[0]))); if (!m.length) continue;
+      if (h && !q) L.append(gmEl('p', '', h));
+      for (const [v, t, n] of m) { seen.add(v); const b = gmEl('button', '', t); b.dataset.v = v; b.setAttribute('aria-pressed', String(v === now)); if (n != null) b.append(gmEl('small', '', n)); b.onclick = () => { gmPickX(); done(v); }; L.append(b); }
+    }
+    if (!L.children.length) L.append(gmEl('p', '', 'No artist matches.'));
+  };
+  $('gmPickH').textContent = title; $('gmPickQ').hidden = !find; $('gmPickQ').value = ''; $('gmPickQ').oninput = draw; draw(); $('gmPick').hidden = false; L.scrollTop = 0;
+  const on = L.querySelector('[aria-pressed=true]'); if (on && on.offsetTop > L.clientHeight) on.scrollIntoView({ block: 'center' });
+}
+const gmPickX = () => { $('gmPick').hidden = true; $('gmPickQ').blur(); };
 function gmRender() {
-  const d = gmData(), L = $('gmL'), q = gmFold($('gmFind').value).split(/\s+/).filter(Boolean), by = LS.get('gmSort', 'old');
+  const d = gmData(), L = $('gmL'), q = gmFold($('gmFind').value).split(/\s+/).filter(Boolean), by = gmSorted();
   const mix = d && gmMix(d), lk = d && gmLiked(d), lists = d ? [mix, bstRows(d), lk, ...d.p].filter(Boolean) : []; gmP = gmP && lists.find(p => p.id === gmP.id) || null; const songs = !!gmP || q.length > 0;
   $('gmBack').hidden = !gmP; $('gmH').textContent = gmP ? gmNm(gmP) : 'GM playlists'; $('gmHero').hidden = !gmP; $('gmBar').hidden = $('gmNext').hidden = $('gmVid').hidden = $('gmArtW').hidden = !songs || !d; $('gmVid').setAttribute('aria-pressed', gmVidOn());
   $('gmFind').placeholder = gmP ? 'Search in ' + gmNm(gmP) : 'Search songs and artists';
@@ -6532,7 +6570,7 @@ function gmRender() {
     if (gmP) { $('gmName').textContent = gmNm(gmP); $('gmSub').textContent = gmCount(rows.length, rows.filter(r => !stat(r).n).length, gmP); gmCover($('gmCov'), rows, true); }
     rows = gmArtists(rows); if (q.length) rows = rows.filter(r => { const t = gmFold(r[1] + ' ' + r[2]); return q.every(w => t.includes(w)); });
     const vid = gmVidOn(), all = gmOrder(rows, by, stat, gmP && !gmP.liked && !gmP.often ? bstTest() : null), ask = vid ? all.filter(r => !r[7]).length : 0;
-    gmRows = vid ? all.filter(gmHasV) : all; $('gmSort').value = by; $('gmSortT').textContent = GM_SORT.find(x => x[0] === by)?.[1] || ''; $('gmPlay').disabled = $('gmShf').disabled = !gmRows.length;
+    gmRows = vid ? all.filter(gmHasV) : all; $('gmSortT').textContent = GM_SORT.find(x => x[0] === by)?.[1] || ''; $('gmPlay').disabled = $('gmShf').disabled = !gmRows.length;
     const count = gmRows.length.toLocaleString() + (vid ? ' music video' : ' song') + (gmRows.length === 1 ? '' : 's');
     $('gmMsg').textContent = vid && all.length && !all.some(r => r[7] != null) ? 'Music videos come with the next hourly update.'
       : (gmRows.length ? (GM_ONLY[by] ? GM_ONLY[by][1](count) : vid ? count + '.' : by === 'rel' && !gmRows.some(r => r[6]) ? 'Release dates come with the next hourly update.' : '')
@@ -6545,7 +6583,7 @@ function gmRender() {
 }
 const gmCount = (n, no, p) => (p?.mix ? n + ' of ' + p.of + ' songs left' : n.toLocaleString() + (n === 1 ? ' song' : ' songs')) + (no ? ' · ' + (no === n ? 'none' : no.toLocaleString() + ' never') + ' played' : '');
 function gmMore(stat = gmStats()) {
-  const by = LS.get('gmSort', 'old'), F = document.createDocumentFragment(), bst = bstTest();
+  const by = gmSorted(), F = document.createDocumentFragment(), bst = bstTest();
   for (const r of gmRows.slice(gmN, gmN + GM_STEP)) {
     const li = gmEl('li'), b = gmEl('button', 'gmr'), m = gmEl('span', 'gmt'), s = stat(r), a = gmEl('button', 't3q');
     m.append(gmEl('b', '', r[1]), gmEl('small', '', r[2]), gmEl('small', '', (s.n ? s.n + (s.n === 1 ? ' play' : ' plays') : 'Never played') + (/^added/.test(by) ? ' · ' + (r[3] ? 'Added ' + gmDay(r[3]) : 'Date added not known') : by === 'rel' ? ' · ' + gmOut(r[6]) : by === 'lately' ? ' · ' + s.d30 + ' in the last 30 days' : by === 'skip' ? ' · Skipped ' + s.sk + ' of ' + s.kn : s.last ? ' · ' + gmAgo(s.last) : ''))); if (s.lv) m.lastChild.prepend(gmEl('span', 'gmpill ' + HIT[s.lv][0], HIT[s.lv][1]));
@@ -6630,10 +6668,14 @@ function gmOpen() {
   const log = psFetch().catch(() => false); // the log says what's left of the Genres Mix
   disReady().then(gmFetch).then(async got => (await log) || got).then(got => { const was = gmBusy; gmBusy = false; if ((got || was) && !$('gmSheet').hidden) { const y = $('gmSheet').scrollTop, n = gmN; gmRender(); while (gmN < n && gmN < gmRows.length) gmMore(); $('gmSheet').scrollTop = y; } }).catch(() => {});
 }
-for (const g of new Set(GM_SORT.map(x => x[2]))) { const o = document.createElement('optgroup'); o.label = g; o.append(...GM_SORT.filter(x => x[2] === g).map(([v, t]) => new Option(t, v))); $('gmSort').append(o); }
-$('gmSort').onchange = () => { LS.set('gmSort', $('gmSort').value); gmRender(); };
+$('gmSort').onclick = () => gmPick('Sort by', [...new Set(GM_SORT.map(x => x[2]))].map(g => [g, GM_SORT.filter(x => x[2] === g)].map((x, i) => i ? x.map(y => [y[0], y[1]]) : x)), gmSorted(), v => { gmSortV = v; gmRender(); LS.set('gmSort', v); });
+$('gmPickX').onclick = gmPickX; $('gmPick').onclick = e => { if (e.target === $('gmPick')) gmPickX(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('gmPick').hidden) { e.stopImmediatePropagation(); e.preventDefault(); gmPickX(); } }, true);
 $('gmVid').onclick = () => { gmVid = !gmVid; gmRender(); };
-$('gmArtS').onchange = () => { gmBy = $('gmArtS').value; gmRender(); };
+$('gmArtW').onclick = () => {
+  const cmp = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }).compare, L = [...gmArtN].sort((x, y) => cmp(x[0], y[0])).map(([a, c]) => [a, a, c]);
+  gmPick('Artist', [['', [['', 'All artists']]], ...(L.length > 15 ? [['Most songs here', [...L].sort((x, y) => y[2] - x[2]).slice(0, 8)]] : []), ['A to Z', L]], gmBy, v => { gmBy = v; gmRender(); }, L.length > 15);
+};
 $('gmPlay').onclick = () => gmPlay(0);
 $('gmShf').onclick = () => gmPlay(null, gmDraw(gmRows));
 $('gmBack').onclick = () => { gmP = null; gmVid = false; gmBy = ''; $('gmFind').value = ''; gmRender(); $('gmSheet').scrollTop = gmTop; };
