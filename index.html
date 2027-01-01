@@ -6454,7 +6454,7 @@ function bstEnd(ids) { // a marked song that became a Massive Hit has got there
   for (const x of done) bstSet(x, false);
   if (done.length) qToast(done.length === 1 ? '“' + done[0].n + '” is a Massive Hit now, so it’s no longer marked to play more often.' : done.length + ' songs you marked to play more often are Massive Hits now, so they’re no longer marked.', 6000);
 }
-$('dBst').onclick = () => { if (!cur?.uri || cur.guess) return; const x = bstCur(cur), on = !bstFind(x).length, e = pcGet(cur); bstSet(x, on, e ? hitLv(e) : 0); bstSay(x, on); };
+$('dBst').onclick = () => { if (!cur?.uri) return; const x = bstCur(cur), on = !bstFind(x).length, e = pcGet(cur); bstSet(x, on, e ? hitLv(e) : 0); bstSay(x, on); };
 let gmMem = null, gmP = null, gmRows = [], gmN = 0, gmTop = 0, gmAt = 0, gmBusy = false, gmErr = ''; // gmP = the open playlist, null = the list of them
 const gmQd = new Set(), gmArt = new Map(); // songs queued since the app opened; covers loaded
 const gmData = () => (gmMem ||= LS.get('gmS', null))?.d;
@@ -7166,7 +7166,7 @@ function syFiles() { // what this device should have saved: {file: text}
   const w = LS.get('syWv', {}), k = LS.get('stKeep', {});
   const n = searchesToday(), q = n ? { d: today(), n } : undefined; // how many of the shared 100 searches this device used
   const pn = LS.get('pn', null); if (pn) out[dev + '.push.json'] = JSON.stringify({ v: 1, ...pn }); // where to send its notifications
-  const r = LS.get('rq', null) || undefined, y = LS.get('ytB', undefined), b = LS.get('bst', undefined); // its Spotify playlist requests; songs marked to play more often
+  const r = LS.get('rq', null) || undefined, y = LS.get('ytB', undefined), b = LS.get('bst', null) || undefined; // its Spotify playlist requests; songs marked to play more often
   if (Object.keys(w).length || Object.keys(k).length || q || r || y || b) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q, r, y, b });
   return out;
 }
@@ -7224,13 +7224,16 @@ async function ytSeed() { // once: the songs searched before the apps shared thi
 // today's searches on every device, for the limits above
 const ytOthers = () => Object.values(LS.get('syQn', {})).reduce((n, q) => n + (q?.d === today() ? +q.n || 0 : 0), 0);
 const ytUsed = () => searchesToday() + ytOthers();
+let syMine = false; // this device's own marks read back since the app opened
 async function syPull() {
-  const F0 = LS.get('lfor', null), r = await psGet(cfg.ghTok, F0 ? LS.get('syTag', '') : '', SY_API + 'trees/' + SY_REF);
+  const F0 = LS.get('lfor', null), r = await psGet(cfg.ghTok, F0 && syMine ? LS.get('syTag', '') : '', SY_API + 'trees/' + SY_REF);
   if (r.status === 304) return LS.get('syTree', {});
   if (r.status === 404 || r.status === 409) return null; // nothing saved by any device yet
   if (r.status !== 200) throw Object.assign(new Error('GitHub answered ' + r.status), { status: r.status });
   const tree = {}; for (const x of JSON.parse(r.text).tree || []) if (x.type === 'blob') tree[x.path] = x.sha;
   const dev = syDev(), from = syDay(Date.now() - ST_KEEP), F = {}, M = { ...LS.get('syMk', {}) }; let ch = false;
+  // Songs marked to play more often, as this device saved them here: brings back marks its own storage was too full to keep (Kaj's iPhone, Jan 1)
+  if (!syMine) { const sha = tree[dev + '.marks.json'], b = sha && await psGet(cfg.ghTok, '', SY_API + 'blobs/' + sha); if (!sha || b.status === 200) { syMine = true; let j = null; try { j = JSON.parse(b.text); } catch {} if (j?.b && syTake({ b: j.b })) ch = true; } else throw Object.assign(new Error('GitHub answered ' + b.status), { status: b.status }); }
   for (const [f, sha] of Object.entries(tree)) {
     const m = /^([a-z]+-[a-z0-9]+)\.(marks|\d{4}-\d\d-\d\d)\.json$/.exec(f);
     if (!m || m[1] === dev || (m[2] !== 'marks' && m[2] < from)) continue;
