@@ -6255,7 +6255,16 @@ setTimeout(() => { psFetch().catch(() => {}); }, 4000);
    (gm_songs.py). It's read from GitHub like the play counts, so opening, searching and sorting ask Spotify for nothing. Only playing (1
    request) and queueing (1 per song) do. Tapping a song plays it and then the ones under it, in the order shown. Disliked songs are left out. */
 const GM_URL = PS_URL.replace('play_counts.json', 'gm_songs.json'), GM_STEP = 60, GM_RUN = 100;
-const GM_SORT = [['hits', 'Biggest hits first'], ['old', 'Least recently played'], ['new', 'Recently played'], ['most', 'Most played'], ['least', 'Least played'], ['added', 'Date added, newest first'], ['added0', 'Date added, oldest first'], ['title', 'Title'], ['artist', 'Artist'], ['list', 'Playlist order']];
+const GM_SORT = [['hits', 'Biggest hits first', 'Favourites'], ['fav', 'Forgotten favourites', 'Favourites'], ['almost', 'Almost a favourite', 'Favourites'], ['lately', 'On repeat lately', 'Favourites'], ['most', 'Most played', 'Favourites'],
+  ['old', 'Least recently played', 'Listening'], ['new', 'Recently played', 'Listening'], ['least', 'Least played', 'Listening'], ['skip', 'Most skipped', 'Listening'],
+  ['rel', 'Newest releases first', 'Dates'], ['added', 'Date added, newest first', 'Dates'], ['added0', 'Date added, oldest first', 'Dates'], ['title', 'Title', 'Name'], ['artist', 'Artist', 'Name'], ['list', 'Playlist order', 'Name']];
+// These four (Kaj, Jan 1) show only the songs they're about: which ones, what the line above the list says, and what it says when there are none.
+// Most skipped goes by the same rule as Your week: at least 2 skips, in at least half of the plays.
+const GM_ONLY = {
+  fav: [s => s.n >= 10, n => n + ' with 10 or more plays, longest unheard first.', 'No songs with 10 or more plays here yet.'],
+  almost: [s => s.n < 10, n => n + ' with under 10 plays, closest to 10 first.', 'Every song here has 10 or more plays.'],
+  lately: [s => s.d30 > 0, n => n + ' played in the last 30 days, most played first.', 'Nothing here played in the last 30 days.'],
+  skip: [s => s.sk >= 2 && s.sk / s.kn >= .5, n => n + ' you skip at least half the time, most skips first.', 'Nothing here that you skip a lot.'] };
 let gmMem = null, gmP = null, gmRows = [], gmN = 0, gmTop = 0, gmAt = 0, gmBusy = false, gmErr = ''; // gmP = the open playlist, null = the list of them
 const gmQd = new Set(), gmArt = new Map(); // songs queued since the app opened; covers loaded
 const gmData = () => (gmMem ||= LS.get('gmS', null))?.d;
@@ -6274,27 +6283,30 @@ async function gmFetch() {
 function gmStats() {
   const d = psData(), t = d?.t, cut = (d?.through || 0) * 1000 - 6 * 36e5, near = new Set(), seen = new Map();
   for (const e of stLog()) if (!t || e.t > cut) near.add(e.u.split(':').pop()); if (stNow?.u) near.add(stNow.u.split(':').pop());
+  const quick = new Map(); for (const e of stLog()) if (e.h < 30000 && e.sk === 1) { const id = e.u.split(':').pop(); quick.set(id, (quick.get(id) || 0) + 1); } // skips within 30 seconds, which Spotify's list never has
   return r => {
     let x = seen.get(r[0]); if (x) return x;
-    x = { n: 0, last: 0, lv: 0 };
+    x = { n: 0, last: 0, lv: 0, d30: 0, sk: 0, kn: 0 };
     for (const id of r[5] ? [r[0], r[5]] : [r[0]]) {
       const s = { id, uri: 'spotify:track:' + id, name: r[1], artist: r[2] }; let y;
-      if (near.has(id) || !t || !cfg.ghTok) { const g = pcGet(s); y = { n: g?.n || 0, last: stNow?.u === s.uri ? stNow.t : g?.prev || 0, lv: g ? hitLv(g) : 0 }; }
-      else { const e = t[id], a = psApple(s); y = { n: (e ? e[0] : 0) + (a ? a.n : 0), last: Math.max(e ? e[2] * 1000 : 0, a ? a.last : 0) }; y.lv = y.n < 10 ? 0 : hitLv({ n: y.n, top: psGenreTop(s, y.n) || psTop(y.n, d.dist), rate: e?.[6] }); }
-      if (y.n > x.n) x.n = y.n; if (y.last > x.last) x.last = y.last; if (y.lv > x.lv) x.lv = y.lv;
+      if (near.has(id) || !t || !cfg.ghTok) { const g = pcGet(s); y = { n: g?.n || 0, last: stNow?.u === s.uri ? stNow.t : g?.prev || 0, lv: g ? hitLv(g) : 0, d30: g?.d30 || 0, sk: g?.sk || 0, kn: g?.kn || 0 }; }
+      else { const e = t[id], a = psApple(s); y = { n: (e ? e[0] : 0) + (a ? a.n : 0), last: Math.max(e ? e[2] * 1000 : 0, a ? a.last : 0) }; y.lv = y.n < 10 ? 0 : hitLv({ n: y.n, top: psGenreTop(s, y.n) || psTop(y.n, d.dist), rate: e?.[6] }); y.d30 = pcLast30(e, []); const k = quick.get(id) || 0; y.sk = (e?.[4] || 0) + k; y.kn = (e?.[5] || 0) + k; }
+      if (y.n > x.n) x.n = y.n; if (y.last > x.last) x.last = y.last; if (y.lv > x.lv) x.lv = y.lv; if (y.d30 > x.d30) x.d30 = y.d30; if (y.sk > x.sk) { x.sk = y.sk; x.kn = y.kn; }
     }
     seen.set(r[0], x); return x;
   };
 }
 const gmOk = () => { const bad = disTest(); return r => !bad({ uri: 'spotify:track:' + r[0], name: r[1], alt: r[5] ? ['spotify:track:' + r[5]] : null }, r[2].split(', ')); };
 function gmOrder(rows, by, stat) {
-  const cmp = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }).compare, a = rows.map((r, i) => ({ r, i, s: stat(r) }));
-  const f = { hits: (x, y) => y.s.lv - x.s.lv || y.s.n - x.s.n || y.s.last - x.s.last, old: (x, y) => x.s.last - y.s.last, new: (x, y) => y.s.last - x.s.last, most: (x, y) => y.s.n - x.s.n || y.s.last - x.s.last, least: (x, y) => x.s.n - y.s.n || x.s.last - y.s.last,
+  const cmp = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }).compare, a = rows.map((r, i) => ({ r, i, s: stat(r) })).filter(x => !GM_ONLY[by] || GM_ONLY[by][0](x.s));
+  const f = { fav: (x, y) => x.s.last - y.s.last, almost: (x, y) => y.s.n - x.s.n || x.s.last - y.s.last, lately: (x, y) => y.s.d30 - x.s.d30 || y.s.last - x.s.last, skip: (x, y) => y.s.sk - x.s.sk || y.s.sk / y.s.kn - x.s.sk / x.s.kn,
+    rel: (x, y) => (x.r[6] || '') < (y.r[6] || '') ? 1 : (x.r[6] || '') > (y.r[6] || '') ? -1 : 0, hits: (x, y) => y.s.lv - x.s.lv || y.s.n - x.s.n || y.s.last - x.s.last, old: (x, y) => x.s.last - y.s.last, new: (x, y) => y.s.last - x.s.last, most: (x, y) => y.s.n - x.s.n || y.s.last - x.s.last, least: (x, y) => x.s.n - y.s.n || x.s.last - y.s.last,
     added: (x, y) => y.r[3] - x.r[3], added0: (x, y) => (x.r[3] || 1e12) - (y.r[3] || 1e12), title: (x, y) => cmp(x.r[1], y.r[1]), artist: (x, y) => cmp(x.r[2], y.r[2]) || cmp(x.r[1], y.r[1]) }[by];
   if (f) a.sort((x, y) => f(x, y) || x.i - y.i); return a.map(x => x.r);
 }
 const gmAgo = t => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? (Date.now() - t < 36e5 ? 'just now' : Math.floor((Date.now() - t) / 36e5) + 'h ago') : d < 60 ? d + 'd ago' : new Date(t).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); };
 const gmDay = t => { const d = new Date(t * 1000); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
+const gmOut = d => !d ? 'Release date not known' : 'Out ' + (d.length < 7 ? d : new Date(d.slice(0, 7) + '-' + (d.slice(8) || '15') + 'T12:00:00').toLocaleDateString(undefined, { year: 'numeric', month: 'short', ...(d.length > 7 ? { day: 'numeric' } : {}) })); // some albums only have a year
 // Covers load as they come on screen, a few at a time
 const gmWait = []; let gmLoads = 0;
 const gmSeen = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { gmSeen.unobserve(e.target); gmWait.push(e.target); } gmNext(); }, { rootMargin: '300px' });
@@ -6330,7 +6342,8 @@ function gmRender() {
     if (gmP) { $('gmName').textContent = gmNm(gmP); $('gmSub').textContent = gmCount(rows.length, rows.filter(r => !stat(r).n).length); gmCover($('gmCov'), rows, true); }
     if (q.length) rows = rows.filter(r => { const t = gmFold(r[1] + ' ' + r[2]); return q.every(w => t.includes(w)); });
     gmRows = gmOrder(rows, by, stat); $('gmSort').value = by; $('gmSortT').textContent = GM_SORT.find(x => x[0] === by)?.[1] || ''; $('gmPlay').disabled = !gmRows.length;
-    if (!gmRows.length) $('gmMsg').textContent = q.length ? 'No song or artist matches “' + $('gmFind').value.trim() + '”.' : 'No songs in this one.';
+    if (gmRows.length) $('gmMsg').textContent = GM_ONLY[by] ? GM_ONLY[by][1](gmRows.length.toLocaleString() + (gmRows.length === 1 ? ' song' : ' songs')) : by === 'rel' && !gmRows.some(r => r[6]) ? 'Release dates come with the next hourly update.' : '';
+    else $('gmMsg').textContent = GM_ONLY[by] && rows.length ? GM_ONLY[by][2] : q.length ? 'No song or artist matches “' + $('gmFind').value.trim() + '”.' : 'No songs in this one.';
     gmMore(stat); gmNextPaint();
   }
   const at = gmP ? gmP.at : Math.max(...d.p.map(p => p.at)); // when the job last read it from Spotify
@@ -6341,7 +6354,7 @@ function gmMore(stat = gmStats()) {
   const by = LS.get('gmSort', 'old'), F = document.createDocumentFragment();
   for (const r of gmRows.slice(gmN, gmN + GM_STEP)) {
     const li = gmEl('li'), b = gmEl('button', 'gmr'), m = gmEl('span', 'gmt'), s = stat(r), a = gmEl('button', 't3q');
-    m.append(gmEl('b', '', r[1]), gmEl('small', '', r[2]), gmEl('small', '', (s.n ? s.n + (s.n === 1 ? ' play' : ' plays') : 'Never played') + (/^added/.test(by) ? ' · ' + (r[3] ? 'Added ' + gmDay(r[3]) : 'Date added not known') : s.last ? ' · ' + gmAgo(s.last) : ''))); if (s.lv) m.lastChild.prepend(gmEl('span', 'gmpill ' + HIT[s.lv][0], HIT[s.lv][1]));
+    m.append(gmEl('b', '', r[1]), gmEl('small', '', r[2]), gmEl('small', '', (s.n ? s.n + (s.n === 1 ? ' play' : ' plays') : 'Never played') + (/^added/.test(by) ? ' · ' + (r[3] ? 'Added ' + gmDay(r[3]) : 'Date added not known') : by === 'rel' ? ' · ' + gmOut(r[6]) : by === 'lately' ? ' · ' + s.d30 + ' in the last 30 days' : by === 'skip' ? ' · Skipped ' + s.sk + ' of ' + s.kn : s.last ? ' · ' + gmAgo(s.last) : ''))); if (s.lv) m.lastChild.prepend(gmEl('span', 'gmpill ' + HIT[s.lv][0], HIT[s.lv][1]));
     b.append(gmCover(gmEl('div'), [r]), m); b.title = 'Play “' + r[1] + '”'; b.onclick = () => gmPlay(gmRows.indexOf(r)); li.dataset.id = r[0]; li._r = r; a.onclick = () => gmQueue(r, a); gmQMark(a, r); li.append(b, a); F.append(li);
   }
   gmN = Math.min(gmRows.length, gmN + GM_STEP); $('gmL').append(F); gmMark();
@@ -6410,7 +6423,7 @@ function gmOpen() {
   $('gmSheet').hidden = false; gmP = null; $('gmFind').value = ''; gmBusy = !!cfg.ghTok && !gmData(); gmRender(); $('gmSheet').scrollTop = 0;
   disReady().then(gmFetch).then(got => { const was = gmBusy; gmBusy = false; if ((got || was) && !$('gmSheet').hidden) { const y = $('gmSheet').scrollTop, n = gmN; gmRender(); while (gmN < n && gmN < gmRows.length) gmMore(); $('gmSheet').scrollTop = y; } }).catch(() => {});
 }
-$('gmSort').append(...GM_SORT.map(([v, t]) => new Option(t, v)));
+for (const g of new Set(GM_SORT.map(x => x[2]))) { const o = document.createElement('optgroup'); o.label = g; o.append(...GM_SORT.filter(x => x[2] === g).map(([v, t]) => new Option(t, v))); $('gmSort').append(o); }
 $('gmSort').onchange = () => { LS.set('gmSort', $('gmSort').value); gmRender(); };
 $('gmPlay').onclick = () => gmPlay(0);
 $('gmBack').onclick = () => { gmP = null; $('gmFind').value = ''; gmRender(); $('gmSheet').scrollTop = gmTop; };
@@ -6670,6 +6683,7 @@ function pcMine(s, logged, through, done = []) {
   if (now && !left.some(t => t >= now + 25000)) out.push(now);
   return out;
 }
+const pcLast30 = (e, mine) => { const c = Date.now() - 30 * 864e5; return (e?.[8] || []).filter(t => t * 1000 > c).length + mine.filter(t => t > c).length; }; // plays in the last 30 days
 function pcGet(s) {
   if (!s?.uri) return null;
   const loc = LS.get('plays', {})[s.uri], d = psData();
@@ -6690,7 +6704,7 @@ function pcGet(s) {
   let sk = e && e.length > 5 ? e[4] : 0, kn = e && e.length > 5 ? e[5] : 0;
   for (const x of stLog()) if (x.u === s.uri && x.sk != null && (x.t > cut || (x.h < 30000 && x.sk === 1))) { kn++; sk += x.sk; }
   const skip = kn >= 4 && sk >= 3 && sk / kn >= 0.5 ? { sk, kn } : null;
-  return { n, ng: psNeg(s, prev), mx: psMix(s), first: e ? e[1] * 1000 : mine[0] || 0, prev, all: true, apple: ap ? ap.n : 0, top: psGenreTop(s, n) || psTop(n, d.dist), ovr: psTop(n, d.dist), skip, rate: e && e.length > 6 ? e[6] : 0, wk: e && e.length > 7 ? e[7] : 0 };
+  return { n, ng: psNeg(s, prev), mx: psMix(s), first: e ? e[1] * 1000 : mine[0] || 0, prev, all: true, sk, kn, d30: pcLast30(e, mine), apple: ap ? ap.n : 0, top: psGenreTop(s, n) || psTop(n, d.dist), ovr: psTop(n, d.dist), skip, rate: e && e.length > 6 ? e[6] : 0, wk: e && e.length > 7 ? e[7] : 0 };
 }
 function playFacts(s) {
   const e = pcOld(s, pcGet(s));
