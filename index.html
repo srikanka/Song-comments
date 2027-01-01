@@ -1084,7 +1084,7 @@ body.docked #mxNote{bottom:auto;top:calc(env(safe-area-inset-top) + 10px)}
 .dock .svy path{fill:#17151b;stroke-width:1}
 .dock .svs.ok{fill:#1ed760;opacity:1}.dock .svy.ok{fill:#ff2d2d;opacity:1}.dock .svy.ok path{fill:#fff;stroke:#fff}
 .svp{display:none;position:absolute;left:12px;bottom:calc(100% + 8px);z-index:5;box-sizing:border-box;flex-direction:column;gap:12px;padding:14px;border-radius:20px;background:rgb(16 14 20/.96);border:1px solid var(--line);box-shadow:0 14px 40px rgb(0 0 0/.55)}
-.dock>#svp{width:calc(100% - 90px);max-width:350px;margin:0}.svp.on{display:flex}.svp p{display:flex;gap:11px;margin:0;font:500 16px/1.4 var(--ui);color:rgb(255 255 255/.8)}.svp b{display:block;color:#fff}.dock .svp .sv{height:20px;width:24px;margin-top:2px}
+.dock>#svp{width:calc(100% - 90px);max-width:350px;margin:0;overflow-y:auto;overscroll-behavior:contain}.svp.on{display:flex}.svp p{display:flex;gap:11px;margin:0;font:500 16px/1.4 var(--ui);color:rgb(255 255 255/.8)}.svp b{display:block;color:#fff}.svp span span{white-space:pre-line}.dock .svp .sv{height:20px;width:24px;margin-top:2px}
 .dock .svc{flex:0 0 30px;flex-direction:column;justify-content:center;gap:9px;width:30px;height:52px;padding:0;background:rgb(0 0 0/.34)}.dock .svc::before{inset:-4px -2px}
 .dline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dline .dpc{grid-column:1;margin:0;min-width:0}
@@ -1750,6 +1750,15 @@ async function holdUntilFree(path, method) {
   while (blockedFor(path, method) > 0) await new Promise(r => setTimeout(r, Math.min(1000, blockedFor(path, method) + 50)));
   clearInterval(iv); if (!--heldN) amsg('Sent your saved change to Spotify.');
 }
+// Every playlist request is counted, by the hour in UTC: {f: since when, h: {hour: [reads, changes, refused]}}. Spotify's limit on them is
+// shared and unpublished, so the apps and the GitHub jobs add their counts together to learn it (quota_track.py there; Kaj, Jan 1).
+function rqAdd(path, method, status) {
+  const k = bucketOf(path, method); if (!/^pl/.test(k) || status === 401) return;
+  const q = LS.get('rq', null) || { f: Math.floor(Date.now() / 1000), h: {} }, h = new Date().toISOString().slice(0, 13), from = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 13);
+  (q.h[h] ||= [0, 0, 0])[status === 429 ? 2 : k === 'pl' ? 0 : 1]++;
+  for (const x of Object.keys(q.h)) if (x < from) delete q.h[x];
+  LS.set('rq', q);
+}
 async function sp(path, method = 'GET', body, retried) {
   const bk = rlState[bucketOf(path, method)];
   if (blockedFor(path, method) > 0) {
@@ -1761,6 +1770,7 @@ async function sp(path, method = 'GET', body, retried) {
   else if (method !== 'GET') o.body = ''; // some browsers send no length on an empty PUT/POST, which Spotify can reject
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000); o.signal = ac.signal;
   let r; try { r = await fetch('https://api.spotify.com/v1/' + path, o); } catch (e) { const x = new Error(e.name === 'AbortError' ? 'Spotify didn’t answer in time. Check your connection and try again.' : 'Couldn’t reach Spotify. Check your connection.'); x.code = 'net'; throw x; } finally { clearTimeout(to); }
+  rqAdd(path, method, r.status);
   if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
   if (r.ok && (Date.now() - (bk.ok || 0) > 300000 || bk.ok <= bk.last)) { bk.ok = Date.now(); saveRl(); } // when Spotify last said yes, for the status icons
@@ -1769,7 +1779,7 @@ async function sp(path, method = 'GET', body, retried) {
   if (r.status === 429) {
     const j = await r.json().catch(() => ({}));
     const quota = /QUOTA_EXCEEDED/.test(j.error?.reason || '');
-    bk.hits = Date.now() - bk.last < (quota ? 12 * 36e5 : 45 * 60000) ? bk.hits + 1 : 1; bk.last = Date.now(); bk.quota = quota;
+    bk.hits = Date.now() - bk.last < (quota ? 12 * 36e5 : 45 * 60000) ? bk.hits + 1 : 1; bk.last = Date.now(); bk.quota = quota; if (!(bk.from > svOkAt(bucketOf(path, method)))) bk.from = Date.now();
     // Spotify's Retry-After is hidden from web pages, so the wait doubles with each refusal in a row:
     // a quota block waits 1 h, 2 h, 4 h (max 6 h); a short rate limit 30 s, 1, 2, 4 min (max 30 min).
     const told = +r.headers.get('Retry-After') * 1000;
@@ -2648,7 +2658,7 @@ function toComments(t) {
 const pacificDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 const isQuota = e => /quota/i.test(e?.reason || '') || /quota exceeded/i.test(e?.message || '');
 const altMode = () => LS.get('ytOut', '') === pacificDay();
-const markQuota = () => LS.set('ytOut', pacificDay());
+const markQuota = () => { if (!altMode()) LS.set('ytOutAt', Date.now()); LS.set('ytOut', pacificDay()); };
 const INV = ['https://inv.nadeko.net', 'https://invidious.nerdvpn.de', 'https://invidious.privacyredirect.com', 'https://iv.melmac.space', 'https://invidious.f5.si'];
 const PIPED = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee', 'https://pipedapi.leptons.xyz'];
 let altList = null;
@@ -6410,9 +6420,42 @@ $('gmClose').onclick = () => { $('gmSheet').hidden = true; $('gmFind').blur(); }
 const QL_URL = PS_URL.replace('play_counts.json', 'quota_log.csv');
 const svB = k => rlState[k];
 const svAt = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const svDur = ms => { const m = Math.max(1, Math.round(ms / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? d + (d === 1 ? ' day' : ' days') + (h % 24 ? ' ' + h % 24 + ' h' : '') : h ? h + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'; };
+// When Spotify last took a playlist request (k = pl or plw) or a like and the like (gen)
+function svOkAt(k) { const L = LS.get('qLog', null); return /^pl/.test(k) ? Math.max(svB('pl').ok || 0, svB('plw').ok || 0, L?.pl === 'ok' ? L.at : 0) : svB(k).ok || 0; }
+const svN = n => n + (n === 1 ? ' playlist request' : ' playlist requests');
+// Since when it's blocked: the earliest refusal with no yes after it, seen by this app or by the hourly job
+function svSince(ks) {
+  const ok = svOkAt(ks[0]), d = ks[0] === 'gen' ? null : LS.get('qSt', null)?.d, t = ks.map(k => svB(k).from || 0);
+  if (d?.since && d.at * 1000 > ok) t.push(d.since * 1000);
+  const on = t.filter((x, i) => x > (i < ks.length ? ok : 0)); return on.length ? Math.min(...on) : 0;
+}
+const svFor = ks => { const t = svSince(ks); return t && Date.now() - t >= 60000 ? 'blocked for ' + svDur(Date.now() - t) : ''; }, svFrom = ks => svSince(ks) ? ' since ' + mxT(svSince(ks)) : ' right now';
+// How much is used and left. Spotify never says, so "left" is a guess from how many requests came before earlier blocks.
+function svCount() {
+  const d = LS.get('qSt', null)?.d; if (!cfg.ghTok || !d) return null;
+  const q = LS.get('rq', null), from = new Date(Date.now() - 864e5).toISOString().slice(0, 13); let n = 0;
+  for (const [h, c] of Object.entries(q?.h || {})) if (h >= from) n += c[0] + c[1];
+  for (const [k, c] of Object.entries(d.used || {})) if (k !== syDev()) n += c;
+  const all = Date.now() - d.from * 1000 >= 864e5; return { d, n, all, b: all && d.ns?.length || 0 };
+}
+const svLeft = () => { const c = svCount(); return c?.b ? 'about ' + Math.max(0, c.d.est - c.n) + ' left' : ''; };
+function svUse(blocked) {
+  const c = svCount(); if (!c) return '';
+  const { d, n, all, b } = c, out = [svN(n) + (all ? ' in the last 24 hours.' : ' counted since ' + mxT(d.from * 1000) + '.')];
+  if (b) out.push(b === 1 ? 'The last counted block came after ' + d.est + '.' : 'The last ' + b + ' blocks came after about ' + d.est + '.');
+  else if (!d.ns?.length) out.push('Spotify doesn’t say how many it allows, so the next block will show it.');
+  if (blocked && d.until * 1000 > Date.now()) out.push('Spotify says to try again at ' + mxT(d.until * 1000) + '.');
+  if (!blocked && d.last?.length) out.push('Last blocked ' + mxT(d.last[0] * 1000) + ', for ' + svDur((d.last[1] - d.last[0]) * 1000) + '.');
+  return '\n' + out.join(' ');
+}
+async function qsFetch() {
+  const old = LS.get('qSt', null), r = await psGet(cfg.ghTok, old?.d ? old.tag : '', PS_URL.replace('play_counts.json', 'quota_status.json'));
+  if (r.status === 200) { const d = JSON.parse(r.text); if (d?.at) LS.set('qSt', { d, tag: r.etag || '' }); }
+}
 async function qlFetch() {
   if (!cfg.ghTok || !stOnline() || Date.now() - (+LS.get('qlAt', 0) || 0) < 10 * 60000) return;
-  LS.set('qlAt', Date.now());
+  LS.set('qlAt', Date.now()); qsFetch().then(svDraw).catch(() => {});
   const r = await psGet(cfg.ghTok, '', QL_URL); if (r.status !== 200) return;
   const m = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d),([^,]*),(.*)$/.exec(r.text.trim().split('\n').pop().trim()); if (!m) return;
   const q = { at: Date.parse(m[1] + 'T' + m[2] + ':00Z'), pl: m[4].trim() === 'ok' ? 'ok' : m[4].trim() === 'quota used up' ? 'out' : '' };
@@ -6428,20 +6471,20 @@ function svSpotify() {
   if (!auth) return { t: 'Not connected. Connect it in Settings.' };
   if (!canEdit()) return { t: 'It needs permission to make changes. Connect it again in Settings.' };
   const now = Date.now(), g = svB('gen'), p = svB('pl'), w = svB('plw'), L = LS.get('qLog', null);
-  if (g.until > now || (g.quota && g.hits)) return { t: 'Not taking likes or other changes right now. Next try ' + (g.until > now ? waitText(g.until - now) : 'in a few minutes') + '.' };
+  if (g.until > now || (g.quota && g.hits)) return { h: svFor(['gen']), t: 'Not taking likes or other changes' + svFrom(['gen']) + '. Next try ' + (g.until > now ? waitText(g.until - now) : 'in a few minutes') + '.' };
   const until = Math.max(p.until, w.until), no = Math.max(p.quota ? p.last : 0, w.quota ? w.last : 0), ok = Math.max(p.ok || 0, w.ok || 0, L?.pl === 'ok' ? L.at : 0);
   const kept = 'Playlist changes and dislikes are kept and sent by themselves', out = L?.pl === 'out' && L.at > ok && now - L.at < 3 * 36e5;
-  if (until > now) return { t: 'Not taking playlist changes right now. ' + kept + '; next try ' + waitText(until - now) + '. Likes still work.' };
-  if (out || (no > ok && now - no < 12 * 36e5)) return { t: 'It refused playlists when last checked, at ' + svAt(Math.max(out ? L.at : 0, no)) + '. If a change is refused, it’s kept and sent by itself. Likes still work.' };
-  return { ok: true, t: 'Taking changes: likes, dislikes and playlists.' };
+  if (until > now) return { h: svFor(['pl', 'plw']), t: 'Not taking playlist changes' + svFrom(['pl', 'plw']) + '. ' + kept + '; next try ' + waitText(until - now) + '. Likes still work.' + svUse(true) };
+  if (out || (no > ok && now - no < 12 * 36e5)) return { h: svFor(['pl', 'plw']), t: 'Not taking playlist changes' + svFrom(['pl', 'plw']) + ', last checked at ' + svAt(Math.max(out ? L.at : 0, no)) + '. If a change is refused, it’s kept and sent by itself. Likes still work.' + svUse(true) };
+  return { ok: true, h: svLeft(), t: 'Taking changes: likes, dislikes and playlists.' + svUse() };
 }
 function svYouTube() {
   if (!navigator.onLine) return { t: 'No internet connection.' };
   if (!cfg.apiKey) return { t: 'No YouTube key yet. Add it in Settings.' };
-  if (altMode()) { let t = Math.ceil(Date.now() / 9e5) * 9e5; const d = pacificDay(); for (let i = 0; i < 100 && new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) === d; i++) t += 9e5;
-    return { t: 'Today’s limit is used up. New songs use backup comments until it resets at ' + svAt(t) + '.' }; }
+  let t = Math.ceil(Date.now() / 9e5) * 9e5; const d = pacificDay(); for (let i = 0; i < 100 && new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) === d; i++) t += 9e5;
+  if (altMode()) { const at = LS.get('ytOutAt', 0); return { h: at ? 'blocked for ' + svDur(Date.now() - at) : '0 left', t: 'Today’s 100 searches are used up' + (at ? ' since ' + mxT(at) : '') + '. New songs use backup comments until it resets at ' + svAt(t) + '.' }; }
   if (ytBad) return { t: ytBad };
-  return { ok: true, t: 'Working: new songs can be looked up.' };
+  return { ok: true, h: 'about ' + Math.max(0, 100 - ytUsed()) + ' left', t: 'Working: new songs can be looked up. 100 searches a day, next reset at ' + svAt(t) + '.' };
 }
 /* ---------- the morning mix check (Kaj, Dec 31) ----------
    The Genres Mix job writes data/mix_status.json every hour and after each build (mix_status.py there): whether the 5 AM build
@@ -6519,12 +6562,12 @@ function svDraw() {
     $('svc').classList.toggle('warn', !!m.k);
     $('svc').setAttribute('aria-label', $('svc').title + '. Show details');
   }
-  if (open) s.forEach((x, i) => { const r = $('svp').children[i]; r.querySelector('b').textContent = ['Spotify', 'YouTube', 'Genres Mix'][i]; const t = r.querySelector('span span'); if (t.textContent !== x.t) t.textContent = x.t; });
+  if (open) s.forEach((x, i) => { const r = $('svp').children[i]; r.querySelector('b').textContent = ['Spotify', 'YouTube', 'Genres Mix'][i] + (i < 2 && x.h ? ' · ' + x.h : ''); const t = r.querySelector('span span'); if (t.textContent !== x.t) t.textContent = x.t; });
 }
-function svOpen(on) { $('svp').classList.toggle('on', on); $('svc').setAttribute('aria-expanded', String(on)); clearTimeout(svOpen.t); if (on) { svDraw(); svOpen.t = setTimeout(() => svOpen(false), 12000); } }
+function svOpen(on) { $('svp').classList.toggle('on', on); $('svc').setAttribute('aria-expanded', String(on)); clearTimeout(svOpen.t); if (on) { $('svp').style.maxHeight = Math.max(160, $('dock').getBoundingClientRect().top - 68) + 'px'; $('svp').scrollTop = 0; svDraw(); svOpen.t = setTimeout(() => svOpen(false), 20000); } }
 $('svc').onclick = e => { e.stopPropagation(); const on = !$('svp').classList.contains('on'); if (on) dMenu(false); svOpen(on); };
 document.addEventListener('click', e => { if ($('svp').classList.contains('on') && !e.target.closest('#svc')) svOpen(false); }, true);
-every(1000, svDraw); svDraw();
+every(1000, svDraw); setTimeout(svDraw); // after the rest of the script, whose counts it reads
 setInterval(() => { qlFetch().catch(() => {}); mxFetch().catch(() => {}); }, 60000); setTimeout(() => { qlFetch().catch(() => {}); mxFetch().catch(() => {}); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { qlFetch().catch(() => {}); mxFetch().catch(() => {}); } });
 // Apple Music plays from before the move to Spotify (Kaj, Dec 19): the log's "a" part, matched by title + a shared
@@ -6772,7 +6815,8 @@ function syFiles() { // what this device should have saved: {file: text}
   for (const [d, p] of Object.entries(days)) out[dev + '.' + d + '.json'] = JSON.stringify({ v: 1, p });
   const w = LS.get('syWv', {}), k = LS.get('stKeep', {});
   const n = searchesToday(), q = n ? { d: today(), n } : undefined; // how many of the shared 100 searches this device used
-  if (Object.keys(w).length || Object.keys(k).length || q) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q });
+  const r = LS.get('rq', null) || undefined; // its Spotify playlist requests
+  if (Object.keys(w).length || Object.keys(k).length || q || r) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q, r });
   return out;
 }
 /* ---------- One set of YouTube lookups for both apps (Kaj, Dec 31) ----------
