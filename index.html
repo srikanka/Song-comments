@@ -6625,7 +6625,7 @@ function psNeg(s, prev) {
   return { rank: x[0], of: x[1], last: x[2] * 1000, genre: x[3] };
 }
 // Mix pill (Kaj, Dec 22): the log's "mx" = why the last Genres Mix build picked each song (build_mix.py save_mix_why).
-// One of: Just added (new song, few plays), Still new (added earlier, under 10 plays), Genre hit, All-time hit, Your weekly pick, No plays yet, Not heard in N days.
+// One of: Just added (new song, few plays), Genre hit, All-time hit, Your weekly pick, No plays yet, Not heard in N days.
 // It replaces the Neglected pill when that's the reason. Shown until the next build, also after you've played the song.
 function psMix(s) {
   const g = psData()?.mx, x = g?.s?.[s.id || s.uri.split(':').pop()];
@@ -6635,8 +6635,7 @@ function psMix(s) {
   const date = t => new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   const pl = plays === 1 ? '1 play' : plays + ' plays';
   let why, txt;
-  if (kind === 'n' && added > 1796274000 && g.at - added < 31 * 86400) { why = 'Just added'; txt = 'you added it on ' + date(added) + ' and it only had ' + pl; }
-  else if (kind === 'n') { why = 'Still new'; txt = 'it only had ' + pl + ', and a song stays new until it has 10'; } // added longer ago, or in the Dec 2 bulk copy (Kaj, Jan 1)
+  if (kind === 'n') { why = 'Just added'; txt = 'you added it on ' + date(added) + ' and it only had ' + pl; }
   else if (kind === 'h') {
     why = hit & 1 ? 'All-time hit' : hit & 2 ? 'Genre hit' : 'Your weekly pick';
     const r = [];
