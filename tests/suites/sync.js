@@ -26,6 +26,10 @@ const D = 215000, H = 36e5, now = Date.now(), pl = (c, n, t, h, sk, r) => ({ u: 
   ok('wrong video on the Mac is wrong on the phone', no[0] === false && no[1] === false, JSON.stringify(no));
   await E(p, `syMark('${VID}', { name: 'Some Song', artist: 'Art One' }, 0)`); await sync(p); await sync(m);
   ok('taken back on the phone, back on the Mac', await E(m, `isMV(cache['${key}'].cands[0], ${M2 ? "'Some Song', 'Art One, Art Two'" : "{ name: 'Some Song', artist: 'Art One' }"}) && !cache['${key}'].cands[0].no`));
+  const X = "{ ids: ['" + 'h'.repeat(22) + "'], n: 'Rising', a: 'Art One' }", on = q => E(q, `bstFind(${X}).length`);
+  await E(p, `bstSet(${X}, true, 1)`); await sync(p); await sync(m); ok('a song marked to play more often is marked on the other device', await on(m) === 1);
+  ok('saved the way the Genres Mix job reads it', Object.entries(G.o[G.o[G.ref].tree]).some(([f, h]) => /^phone-\w+\.marks\.json$/.test(f) && /^1\|\d+\|Rising\|Art One\|1$/.test(JSON.parse(G.o[h]).b?.['h'.repeat(22)]?.join('|'))));
+  await E(m, `bstSet(${X}, false)`); await sync(m); await sync(p); ok('and taken off there, off here', await on(p) === 0);
   await sync(p); await sync(m); await sync(p); const n = G.log.length; await sync(m); await sync(p); ok('nothing new: only a check, no saving', !G.log.slice(n).some(x => !x.startsWith('GET')), JSON.stringify(G.log.slice(n)));
   await E(p, 'stStore(stOwn().filter(x => x.n !== "Phone skip"))'); await sync(p); await sync(m); ok('a play taken back goes away on the Mac too', await E(m, 'stLog().filter(x => x.n === "Phone skip").length === 1'));
   const perf = await E(p, `(() => { const L = Array.from({ length: 4000 }, (_, i) => ({ ...stOwn()[0], u: 'spotify:track:' + i % 900, t: Date.now() - i * 700000 })); const rows = L.map(syEnc), t0 = performance.now(); const r = syMerge({ 'mac-a': rows.map(syDec), 'phone-b': rows.map(syDec) }); return [r.length, Math.round(performance.now() - t0), Math.round(JSON.stringify(rows).length / 1000)]; })()`); ok('4,000 plays on both: merged fast', perf[0] === 4000 && perf[1] < 150, perf); console.log('   ', perf.join(' plays, '), 'KB');
