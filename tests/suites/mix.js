@@ -10,7 +10,7 @@ const { chromium, world, ok, kind: k, open: f } = require('./harness.js');
  d={...good(),missed:S()-5000,why:'starting',at:S()-60}; r=await read(); ok(k+' starting: quiet',!r.on&&!r.w,r.s);
  d={...good(),missed:S()-5000,why:'quota',built:S()-90000,trim:{ok:S()-9000,fail:S()-5000,why:'quota'}}; r=await read(); ok(k+' missed',r.on&&r.w,r.h+' | '+r.t); await p.screenshot({path:k+'-miss.png'});
  await p.click('#mxNote button'); r=await read(); ok(k+' got it: hidden, dot stays',!r.on&&r.w);
- d=good(); r=await read(); ok(k+' fixed says so',!r.on&&!r.w&&/up to date again/.test(await p.evaluate(()=>qToast.textContent??document.getElementById('qToast').textContent)));
+ d=good(); r=await read(); ok(k+' fixed by a late build says so',!r.on&&!r.w&&/Your new Genres Mix is ready/.test(await p.evaluate(()=>qToast.textContent??document.getElementById('qToast').textContent)));
  // refused, with a dislike made in the app and two played
  await p.evaluate(()=>{E("mxDis(cur.uri,'Night Drive')");E("(async()=>{const l=await playlists(1);const q=l.find(x=>x.name==='Disliked');await itemsOf(q);idx[q.id].uris.push(cur.uri)})()")}); await p.waitForTimeout(500);
  d={...good(),built:S()-20000,trim:{ok:S()-7000,fail:S()-3000,why:'quota'},played:['aaaaaaaaaaaaaaaaaaaaaa','y','z']}; r=await read(); ok(k+' refused',r.on&&/^3 songs are/.test(r.h)&&/Night Drive/.test(r.t)&&/2 songs you/.test(r.t),r.h+' | '+r.t); await p.waitForTimeout(4200);await p.screenshot({path:k+'-trim.png'});

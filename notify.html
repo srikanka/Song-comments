@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Song Comments notifications</title>
+<link rel="icon" href="icon-192.png">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141216;color:#efe9e2;font:20px/1.45 -apple-system,system-ui,sans-serif}
+main{max-width:520px;padding:40px}h1{font-size:30px;line-height:1.2;margin:0 0 12px}p{margin:0 0 20px}
+button{font:600 20px/1 inherit;font-family:inherit;min-height:52px;padding:0 28px;border:0;border-radius:999px;background:#1ed760;color:#0a090c;cursor:pointer}button:disabled{opacity:.5}
+</style>
+</head>
+<body><main>
+<h1>Notifications on this Mac</h1>
+<p>You’ll hear when Spotify or YouTube takes requests again, also with Song Comments closed.</p>
+<button id="on">Turn on</button>
+<p id="msg" role="status" style="margin-top:20px"></p>
+</main>
+<script>
+// Opened by the Mac app with its key and a one-time code after the #. Signs this browser up and hands the address back to the app,
+// which listens on this Mac only, as it does for Spotify's sign-in. Nothing is sent anywhere else.
+const q = new URLSearchParams(location.hash.slice(1)), k = q.get('k'), state = q.get('state'), on = document.getElementById('on'), say = t => { document.getElementById('msg').textContent = t; };
+if (!k || !state) { on.disabled = true; say('Open this from the Mac app: press the Spotify and YouTube icons, then Turn on.'); }
+on.onclick = async () => {
+  on.disabled = true;
+  try {
+    if (!window.PushManager || !window.Notification) throw new Error('This browser can’t show them. Use Safari or Chrome.');
+    say('Press Allow when your browser asks.');
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Your browser is blocking notifications from this page. Allow them in its settings, then press Turn on again.');
+    await navigator.serviceWorker.register('sw.js'); const r = await navigator.serviceWorker.ready;
+    const old = await r.pushManager.getSubscription(); if (old) await old.unsubscribe();
+    const s = (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k })).toJSON();
+    location.href = 'http://127.0.0.1:8888/callback?' + new URLSearchParams({ code: JSON.stringify({ endpoint: s.endpoint, keys: s.keys }), state });
+  } catch (e) { say(e.message); on.disabled = false; }
+};
+</script>
+</body>
+</html>
