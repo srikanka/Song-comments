@@ -29,6 +29,7 @@ const D = 215000, H = 36e5, now = Date.now(), pl = (c, n, t, h, sk, r) => ({ u: 
   const X = "{ ids: ['" + 'h'.repeat(22) + "'], n: 'Rising', a: 'Art One' }", on = q => E(q, `bstFind(${X}).length`);
   await E(p, `bstSet(${X}, true, 1)`); await sync(p); await sync(m); ok('a song marked to play more often is marked on the other device', await on(m) === 1);
   ok('saved the way the Genres Mix job reads it', Object.entries(G.o[G.o[G.ref].tree]).some(([f, h]) => /^phone-\w+\.marks\.json$/.test(f) && /^1\|\d+\|Rising\|Art One\|1$/.test(JSON.parse(G.o[h]).b?.['h'.repeat(22)]?.join('|'))));
+  await E(p, `localStorage.removeItem('sc.bst'), delete lsMem.bst, syMine = false`); await sync(p); ok('a mark the phone’s storage lost comes back from its own saved copy', await on(p) === 1 && Object.values(G.o[G.o[G.ref].tree]).some(h => JSON.parse(G.o[h]).b?.['h'.repeat(22)]?.[0] === 1));
   await E(m, `bstSet(${X}, false)`); await sync(m); await sync(p); ok('and taken off there, off here', await on(p) === 0);
   await sync(p); await sync(m); await sync(p); const n = G.log.length; await sync(m); await sync(p); ok('nothing new: only a check, no saving', !G.log.slice(n).some(x => !x.startsWith('GET')), JSON.stringify(G.log.slice(n)));
   await E(p, 'stStore(stOwn().filter(x => x.n !== "Phone skip"))'); await sync(p); await sync(m); ok('a play taken back goes away on the Mac too', await E(m, 'stLog().filter(x => x.n === "Phone skip").length === 1'));
