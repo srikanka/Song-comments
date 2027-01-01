@@ -1595,10 +1595,10 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
 {
 const $ = id => document.getElementById(id);
 // Kept in memory after the first read (Kaj, Dec 31): these are big, and one song change used to read and unpack them 14 times.
-const LS_MEM = new Set(['lstat', 'plays', 'facts', 'arRel', 'lfor', 'syWv', 'bst']), lsMem = {};
+const LS_MEM = new Set(['lstat', 'plays', 'facts', 'arRel', 'lfor', 'syWv', 'bst']), lsMem = {}, lsNo = {}; // lsNo = what the phone had no room for: it counts until the app closes
 const LS = {
   get(k, d) { if (lsMem[k]) return lsMem[k]; if (LS_MEM.has(k)) { const v = LS.read(k); return v == null ? d : (lsMem[k] = v); } return LS.read(k, d); },
-  read(k, d = null) { try { const v = localStorage.getItem('sc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  read(k, d = null) { try { const v = lsNo[k] ?? localStorage.getItem('sc.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   // The iPhone gives an app 5 MB and counts a whole entry double when it has a single letter beyond Latin in it (Tamil, an emoji, a curly
   // quote). Written as \u codes those letters cost a bit more and the rest half, so it's done where that makes the entry smaller (Jan 1).
   slim(s) {
@@ -1617,12 +1617,14 @@ const LS = {
   // so the saved copies that spare Spotify requests (playlists, releases, the limits) keep being saved.
   set(k, v) {
     if (LS_MEM.has(k)) lsMem[k] = v;
-    let s; try { s = LS.slim(JSON.stringify(v)); localStorage.setItem('sc.' + k, s); return; } catch {}
+    let s; try { s = LS.slim(JSON.stringify(v)); localStorage.setItem('sc.' + k, s); delete lsNo[k]; return; } catch {}
     if (s == null) return;
+    if (k !== 'cache') try { cacheSave(CACHE_MAX / 2); localStorage.setItem('sc.' + k, s); delete lsNo[k]; return; } catch {} // the YouTube lookups are the biggest
     for (const big of ['gmS', 'arS', 'ctr', 'tr', 'facts', 'about', 'ytRank', 'gens2', 'dzRank', 't3s', 'albT2']) {
       if (big === k || localStorage.getItem('sc.' + big) == null) continue;
-      try { localStorage.removeItem('sc.' + big); delete lsMem[big]; localStorage.setItem('sc.' + k, s); return; } catch {}
+      try { localStorage.removeItem('sc.' + big); delete lsMem[big]; localStorage.setItem('sc.' + k, s); delete lsNo[k]; return; } catch {}
     }
+    lsNo[k] = s;
   }
 };
 setTimeout(LS.slimAll, 9000);
@@ -1710,7 +1712,27 @@ let cur = null, tok = 0, pos = { ms: 0, at: 0, playing: false, dur: 0 };
 const st = { vid: null, order: 'relevance', next: null, shown: 0, items: [] };
 const saveCfg = () => LS.set('cfg', cfg);
 let cacheT = null;
-const saveCache = () => { clearTimeout(cacheT); cacheT = setTimeout(() => LS.set('cache', cache), 500); };
+const saveCache = () => { clearTimeout(cacheT); cacheT = setTimeout(cacheSave, 500); };
+// Every song's YouTube lookup used to stay here for good, until the iPhone's 5 MB were full and nothing else could be saved (Kaj,
+// Jan 1). Now the ones used longest ago go first: they are on the shared branch, so they come back without a search (ytNew).
+// Kept: the song playing, lookups not shared yet, and for a hand-picked or wrong video the choice itself.
+const CACHE_MAX = 12e5;
+function cacheSave(max = CACHE_MAX) {
+  const size = c => LS.slim(JSON.stringify(c)).length, ks = Object.keys(cache), n = {}; let all = 0;
+  for (const k of ks) all += n[k] = size(cache[k]) + k.length + 4;
+  if (all > max) {
+    const Q = LS.get('syQ', {}), now = cur && norm(cur.name) + '|' + norm(cur.artist), shared = cfg.ghTok && LS.get('ytSeed', 0);
+    for (const k of ks) {
+      if (all <= max * .8) break;
+      const c = cache[k]; if (k === now || Q[k]) continue;
+      if (shared && c && !c.manual && !c.noV?.length) { delete cache[k]; all -= n[k]; continue; }
+      if (!c?.cands || c.cands.length < 5) continue;
+      c.cands = c.cands.filter((x, i) => i < 3 || x.id === c.pick || x.id === c.mv); delete c.mvs; all -= n[k] - size(c) - k.length - 4;
+    }
+  }
+  LS.set('cache', cache);
+}
+setTimeout(() => { if ((localStorage.getItem('sc.cache') || '').length > CACHE_MAX) cacheSave(); }, 1500);
 const today = () => { const d = new Date(Date.now() - 8 * 3600e3); return d.getUTCFullYear() + '-' + (d.getUTCMonth() + 1) + '-' + d.getUTCDate(); };
 const searchesToday = () => cfg.sq && cfg.sq.day === today() ? cfg.sq.n : 0;
 const countSearch = () => { cfg.sq = { day: today(), n: searchesToday() + 1 }; saveCfg(); };
@@ -2688,6 +2710,7 @@ async function loadSong() {
     if (!c.cands.length) { const o = { ...LS.get('noVid', {}), [k]: Date.now() }, ks = Object.keys(o); if (ks.length > 200) delete o[ks[0]]; LS.set('noVid', o); ytPut(k); msg('No YouTube video found for this song.'); return; }
     cache[k] = c; saveCache();
   }
+  if (cache[k] === c) { delete cache[k]; cache[k] = c; } // used last
   c.cands = rank(c.cands, cur.name, cur.artist);
   if (!c.stats || !c.dur) {
     try {
@@ -6210,7 +6233,7 @@ $('imp').onchange = async e => {
   try {
     const o = JSON.parse(await f.text()); let n = 0;
     for (const [k, v] of Object.entries(o)) if (v && Array.isArray(v.cands) && !cache[k]) { cache[k] = v; n++; }
-    LS.set('cache', cache);
+    cacheSave();
     $('impMsg').textContent = 'Added ' + n + ' songs. ' + Object.keys(cache).length + ' songs known on this phone.'; $('impMsg').className = 'ok';
   } catch { $('impMsg').textContent = 'That file isn’t the Mac app’s cache.json.'; $('impMsg').className = ''; }
 };
@@ -6761,9 +6784,12 @@ function svYouTube() {
    data/push.json has the key, the addresses that stopped working (gone) and which devices got the first message (hi). */
 let pnMsg = '', pnBusy = false;
 const pnSt = () => LS.get('pnSt', null)?.d, pnGone = e => !!pnSt()?.gone?.includes(e.slice(-16));
+let pnErr = '';
+const pnWhy = () => 'That didn’t work: couldn’t get the sign-up key from GitHub (' + (pnErr || 'no answer') + '). Try again in a minute.';
 async function pnFetch() {
   if (!cfg.ghTok) return;
-  const old = LS.get('pnSt', null), r = await psGet(cfg.ghTok, old?.d ? old.tag : '', PS_URL.replace('play_counts.json', 'push.json'));
+  const old = LS.get('pnSt', null), r = await psGet(cfg.ghTok, old?.d ? old.tag : '', PS_URL.replace('play_counts.json', 'push.json')).catch(e => { pnErr = e.message; throw e; });
+  pnErr = r.status === 200 || r.status === 304 ? '' : 'it answered ' + r.status;
   if (r.status === 200) { const d = JSON.parse(r.text); if (d?.key) LS.set('pnSt', { d, tag: r.etag || '' }); }
 }
 // Must be the first thing after the tap: iPhone only asks during one
@@ -6771,15 +6797,18 @@ async function pnTurnOn() {
   if (!('serviceWorker' in navigator) || !window.PushManager || !window.Notification) { pnMsg = 'This only works from the Song Comments icon on your Home Screen, not in Safari.'; return; }
   const p = await Notification.requestPermission();
   if (p !== 'granted') { pnMsg = 'Notifications are blocked for Song Comments. Allow them in iPhone Settings › Notifications › Song Comments, then try again.'; return; }
-  if (!pnSt()?.key) await pnFetch();
-  if (!await pnSign()) { pnMsg = 'That didn’t work. Try again in a minute.'; return; }
+  if (!pnSt()?.key) await pnFetch().catch(() => {});
+  if (!pnSt()?.key) { pnMsg = pnWhy(); return; }
+  await pnSign();
   pnMsg = await sySync({ force: true }) ? 'On. A first notification comes within the hour, to show that it works.' : 'On, but not saved yet: ' + LS.get('syErr', '');
 }
+const pnSub = (r, k) => r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
 async function pnSign() {
   const k = pnSt()?.key; if (!k) return false;
   await navigator.serviceWorker.register('sw.js'); const r = await navigator.serviceWorker.ready, old = await r.pushManager.getSubscription();
   if (old && (LS.get('pn', null)?.k !== k || pnGone(old.endpoint))) await old.unsubscribe();
-  const s = (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k })).toJSON();
+  let s; try { s = await pnSub(r, k); } catch (e) { throw new Error('the iPhone refused (' + (e.name || '') + ': ' + e.message + ')'); }
+  s = s.toJSON(); if (!s.keys?.auth) throw new Error('the iPhone gave no address');
   LS.set('pn', { s: { endpoint: s.endpoint, keys: s.keys }, k }); return true;
 }
 // The phone can drop its address by itself, and the job can find one that no longer works: get a new one quietly
