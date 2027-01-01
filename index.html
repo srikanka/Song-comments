@@ -6638,7 +6638,7 @@ const gmFresh = () => { if (gmLate) { gmPin = null; gmKeep(); } }; // Play and Q
 // activated": it used to jump to the top at once, out of sight). It moves the next time the list is opened, sorted or played.
 function gmBst(r, lv) {
   const x = bstRow(r), on = !bstTest()(r); bstSet(x, on, lv); if (gmP?.often) gmKeep(); else { gmLate = true; const t = bstTest(); for (const li of $('gmL').children) if (li._r) { li.classList.toggle('up', t(li._r)); bstPaint(li.querySelector('.gmb'), t(li._r), li._r[1]); } }
-  bstSay(x, on, true);
+  bstSay(x, on, gmP && !gmP.liked);
 }
 $('gmSheet').addEventListener('scroll', () => { const S = $('gmSheet'); if (gmN < gmRows.length && S.scrollTop + S.clientHeight > S.scrollHeight - 1200) gmMore(); }, { passive: true });
 const gmQMark = (a, r) => { const on = gmQd.has(r[0]); a.innerHTML = on ? CHECK_S : PLUS_S; a.classList.toggle('done', on); a.disabled = on; a.title = a.ariaLabel = on ? 'In your queue' : 'Add “' + r[1] + '” to your queue'; };
