@@ -2375,31 +2375,100 @@ async function loadLyrics() {
 /* ---------- English translation (free, no key) ---------- */
 let trs = LS.get('tr', {});
 // Free translation with no key: Google Translate's public web endpoint, then public Lingva mirrors.
-async function gtx(text) {
-  const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=' + encodeURIComponent(text));
+async function gtx(text, from = 'auto') {
+  const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=' + from + '&tl=en&dt=t', { method: 'POST', body: new URLSearchParams({ q: text }) }); // POST: a long comment doesn't fit in an address
   if (!r.ok) throw new Error('Google ' + r.status);
   const j = await r.json();
-  return { t: (j[0] || []).map(x => x[0] || '').join(''), lang: j[2] || '' };
+  return { t: (j[0] || []).map(x => x[0] || '').join(''), lang: j[2] || '', sure: j[6] };
 }
 const LINGVA = ['https://lingva.ml', 'https://lingva.lunar.icu', 'https://translate.plausibility.cloud'];
-async function lingva(text) {
+async function lingva(text, from = 'auto') {
   for (const h of LINGVA) {
-    try { const j = await tfetch(h + '/api/v1/auto/en/' + encodeURIComponent(text), 8000); if (j.translation) return { t: j.translation, lang: j.info?.detectedSource || '' }; } catch {}
+    try { const j = await tfetch(h + '/api/v1/' + from + '/en/' + encodeURIComponent(text), 8000); if (j.translation) return { t: j.translation, lang: j.info?.detectedSource || '' }; } catch {}
   }
   throw new Error('no translator answered');
 }
 async function tr1(text) { try { return await gtx(text); } catch { return await lingva(text); } }
-// Comments in other languages get an English line underneath (Kaj, Dec 14). Free translator (Google's web endpoint, then
-// Lingva). Comments that already read as English are skipped without asking; results are kept on this device.
-const EN_W = new Set('the and is this that you i it to of a in my me so for love song songs best all with was are be not but just one like when what who how have has will can its im dont never ever time from on at by your our we he she they his her them still every always'.split(' '));
-const looksEnglish = t => { const w = (t.toLowerCase().match(/[a-z']+/g) || []); if (/[^\x00-\x7F‘-‟… -ÿ]/.test(t.replace(/\p{Extended_Pictographic}|\p{Emoji_Component}/gu, ''))) return false; if (w.length < 3) return true; return w.filter(x => EN_W.has(x.replace(/'/g, ''))).length / w.length >= 0.18; };
-let ctrMem = LS.get('ctr', {}); const ctrQ = []; let ctrBusy = 0;
+// Comments in other languages get an English line underneath (Kaj, Dec 14; every one of them, Jan 1). Free translator (Google's
+// web endpoint, then Lingva). Comments that clearly read as English are skipped without asking; results are kept on this device.
+// Google recognises Tamil, Telugu, Malayalam, Kannada and Bengali typed in English letters but hands them back untranslated,
+// so those words are first put in their own script (toScript). The same code is in the phone and the Mac app.
+const EN_W = new Set(`the and is this that you i it to of a in my me so for love song best all with was are be not but just one like when what who how have has will can its im dont never ever time from on at by your our we he she they his her them still every always
+an as if or no yes do did does done dont didnt doesnt isnt wasnt arent cant couldnt wont wouldnt would could should shall may might must am been being were had having get got gotten go going gone went come came coming make made making take took give gave given keep kept let say said tell told know knew known think thought feel felt feeling see saw seen look hear heard listen play want need try use find found leave left put call ask work seem help show start stop turn move live believe bring happen write wrote sit stand lose lost pay meet include continue set learn change lead understand watch follow create speak read spend grow open walk win won teach offer remember consider appear buy wait serve die died send build stay fall cut reach kill remain
+there here where why which whose whom then than these those some any many much more most other another such only own same too very also now again once back even well down up out off over under into onto about after before between through during without within against until while because since though although yet ago away around along together maybe perhaps really actually probably definitely absolutely literally totally simply truly forever anymore already almost enough else instead today tonight tomorrow yesterday night day morning evening week month year decade century hour minute second moment
+us him himself herself myself yourself itself themselves ourselves mine yours ours their theirs someone anyone everyone nobody everybody somebody anybody something anything everything nothing somewhere anywhere everywhere
+people man men woman women girl boy guy kid child children friend family mother father mom mum dad brother sister son daughter wife husband baby bro bruh dude sir man king queen legend god lord goat fan artist singer band group star actor actress hero director composer producer writer rapper dj guitarist drummer
+music musical lyric lyrics voice vocal vocals video clip movie film album track tune beat bass drop chorus verse hook bridge melody rhythm harmony sound audio guitar drum piano violin flute instrumental remix cover version original official live concert show tour stage dance dancer choreography radio playlist loop repeat replay banger anthem masterpiece classic hit hits vibe vibes energy chill chills goosebumps goosebump tear tears cry crying smile laugh heart soul mind head eye eyes ear ears hand face body life world dream memory memories nostalgia nostalgic childhood school college car drive road trip gym party wedding summer winter spring autumn rain sun moon sky sea fire water light dark home house room place city country
+good great better bad worse worst nice cool awesome amazing beautiful pretty perfect incredible unbelievable insane crazy sick dope lit fantastic wonderful brilliant excellent outstanding lovely gorgeous stunning magical magic epic iconic legendary underrated overrated underated favorite favourite fav new old young big small little long short high low hard easy fast slow hot cold happy sad lonely alone real true right wrong fun funny sweet cute deep strong weak free full empty different special unique pure simple top first last next number two three four five six ten hundred thousand million billion views view likes comment comments subscribe channel youtube spotify tiktok shorts instagram reels netflix trailer scene series season episode game
+hi hello hey bye thanks thank please sorry congrats congratulations welcome wow omg lol lmao haha hahaha ok okay yeah yea yep nah oh ooh ah aww damn hell respect peace rip blessed bless hope wish miss missed enjoy hate care deserve deserves matter reason way thing things stuff bit lot part end beginning side kind type word words name story truth lie point fact idea talent talented skill job career generation era history future past age
+u ur r n im ive ill id youre youve theyre weve thats whats whos hes shes lets gonna wanna gotta cuz cos coz bc tho thru pls plz btw idk imo ngl tbh fr pov aint yall till til whole every each both few half less least gives makes goes says does hits literally without ready addicted addictive obsessed anyone whoever whenever whatever nobody else still listening watching singing playing discovered discover recommend recommended algorithm brought english hindi tamil telugu spanish indian india american uk usa level super proud pain broken healing breakup relationship crush kiss hug girlfriend boyfriend bought brings proper speechless hooked vocals headphones volume speaker speakers quality production performance performer acting theatre theater cinema bgm gem gems absolute peak emotion emotional emotions expression outfit costume color colour visuals visual edit editing camera`.split(/\s+/));
+const enWord = w => { w = w.replace(/['’]/g, ''); return EN_W.has(w) || /^\d/.test(w) || ['s', 'es', 'ed', 'd', 'ing', 'ly', 'er', 'est', 'y', 'in'].some(e => w.length > e.length + 2 && w.endsWith(e) && (x => EN_W.has(x) || EN_W.has(x + 'e') || (x.at(-1) === x.at(-2) && EN_W.has(x.slice(0, -1))))(w.slice(0, -e.length))); };
+// "semmaaaa" → "semma"; links, @names, hashtags and times aren't words
+const ctrWords = t => t.replace(/https?:\S+|[@#]\S+|\d+:\d\d/g, ' ').normalize('NFC').match(/\p{L}[\p{L}\p{M}'’]*/gu)?.map(w => w.toLowerCase().replace(/(.)\1{2,}/g, '$1')) || [];
+// Tamil words people type in English letters, each with its usual spelling in Tamil. First the ones only Tamil has, then ones other languages share, then ones that are also English or Spanish words.
+const TA_L = ['intha indha இந்த|antha andha அந்த|entha endha எந்த|vera வேற|semma செம|iruku irukku irukki இருக்கு|irukinga irukeenga இருக்கீங்க|irukken iruken இருக்கேன்|romba rompa ரொம்ப|thalaiva தலைவா|thalaivar தலைவர்|yaaru yaru யாரு|yaarellam yarellam yaralam yarelam yaarelam யாரெல்லாம்|ellam எல்லாம்|ennaku enaku enakku எனக்கு|unaku unakku உனக்கு|naan நான்|kekkum kekum ketkum கேட்கும்|ketka kekka கேட்க|kekureenga kekuringa kekkuringa ketkuringa kekkureenga கேட்கிறீங்க|ketutu kettutu கேட்டுட்டு|ketten keten கேட்டேன்|azhagu alagu அழகு|pudikum pidikum pudikkum pidikkum பிடிக்கும்|pudicha pidicha பிடிச்ச|pudichiruku pidichiruku பிடிச்சிருக்கு|manasu மனசு|kadhal kaadhal காதல்|eppadi epdi epadi எப்படி|ippadi ipdi இப்படி|appadi apdi அப்படி|mattum matum மட்டும்|vanthu vandhu வந்து|vantha vandha வந்த|vanthen vandhen வந்தேன்|vandhavanga vanthavanga வந்தவங்க|paathu parthu பார்த்து|paathutu பார்த்துட்டு|podunga போடுங்க|pannunga பண்ணுங்க|sollunga சொல்லுங்க|ennoda என்னோட|ungaluku ungalukku உங்களுக்கு|engaluku engalukku எங்களுக்கு|innum inum இன்னும்|vaazhga வாழ்க|valthukkal vazhthukkal vaazhthukkal வாழ்த்துக்கள்|mathiri maadhiri மாதிரி|thirumba திரும்ப|adikadi அடிக்கடி|varuthu varudhu வருது|kekumpothu kekkumpothu கேட்கும்போது|kuralu குரல்|thaan தான்|illai இல்லை',
+  'enna yenna என்ன|oru ஒரு|nalla நல்லா|sema செம|thala தல|anna அண்ணா|yaar யார்|elam எல்லாம்|kural குரல்|kathal காதல்|eppo epo எப்போ|ippo ipo இப்போ|appo apo அப்போ|illa ila இல்ல|pathu பார்த்து|pakka paaka பார்க்க|panna பண்ண|solla சொல்ல|kooda kuda கூட|dhan dhaan தான்|inga இங்க|enga எங்க|anga அங்க|unga உங்க|isai இசை|varum வரும்|thambi தம்பி|akka அக்கா|amma அம்மா|appa அப்பா|maari mari மாதிரி|kettu ketu கேட்டு|keta ketta கேட்ட|padam படம்|pattu paatu paattu பாட்டு',
+  'nan நான்|nee ni நீ|en yen என்|un உன்|da டா|di டி|pa பா|than தான்|la ல|ku கு|um உம்|tharam தரம்|mass மாஸ்'].map(x => new Map(x.split('|').flatMap(r => { const w = r.split(' '), t = w.pop(); return w.map(k => [k, t]); })));
+const taScore = ws => ws.reduce((n, w) => n + (TA_L[0].has(w) ? 2 : TA_L[1].has(w) ? 1 : 0), 0);
+const looksEnglish = t => {
+  const ws = ctrWords(t); if (!ws.length) return true;
+  if (ws.some(w => /[^\p{Script=Latin}\p{M}'’]/u.test(w)) || taScore(ws) >= 2) return false;
+  const en = ws.map(enWord), n = en.filter(Boolean).length;
+  if (ws.length < 3) return n === ws.length;
+  return n / ws.length >= 0.6 && !en.some((x, i) => i > 1 && !x && !en[i - 1] && !en[i - 2]); // three unknown words in a row: another language in between
+};
+// Words typed in English letters, put in Tamil / Telugu / Kannada / Malayalam / Bengali script by sound. Rough, but Google reads it.
+const TO_V = [['aa', 6], ['ai', 16], ['au', 20], ['ou', 20], ['ee', 8], ['ii', 8], ['oo', 10], ['uu', 10], ['a', 5], ['i', 7], ['u', 9], ['e', 14], ['o', 18]];
+const TO_C = { chh: 0x1b, kh: 0x16, gh: 0x18, ch: 0x1a, jh: 0x1d, th: 0x24, dh: 0x27, ph: 0x2b, bh: 0x2d, sh: 0x36, zh: 0x34, k: 0x15, g: 0x17, c: 0x15, q: 0x15, j: 0x1c, t: 0x1f, d: 0x26, n: 0x28, p: 0x2a, f: 0x2b, b: 0x2c, m: 0x2e, y: 0x2f, r: 0x30, l: 0x32, v: 0x35, w: 0x35, s: 0x38, h: 0x39, z: 0x1c };
+const TO_TA = { nth: 'ந்த', ndh: 'ந்த', zh: 'ழ', sh: 'ஷ', ch: 'ச', th: 'த', dh: 'த', bh: 'ப', gh: 'க', kh: 'க', ng: 'ங்க', nj: 'ஞ்ச', nd: 'ண்ட', nt: 'ண்ட', tr: 'ற்ற', k: 'க', g: 'க', c: 'க', q: 'க', s: 'ச', j: 'ஜ', t: 'ட', d: 'ட', p: 'ப', b: 'ப', m: 'ம', n: 'ன', l: 'ல', r: 'ர', v: 'வ', w: 'வ', y: 'ய', h: 'ஹ', f: 'ஃப', x: 'க்ஸ', z: 'ழ' };
+const TO_AT = { bn: 0x980, ta: 0xb80, te: 0xc00, kn: 0xc80, ml: 0xd00 };
+function wordTo(w, l) {
+  const S = n => String.fromCharCode(TO_AT[l] + n), ta = l === 'ta', bn = l === 'bn', C = ta ? TO_TA : TO_C; let o = '', i = 0, c = false;
+  while (i < w.length) {
+    const v = TO_V.find(x => w.startsWith(x[0], i));
+    if (v) { const n = v[1] + (bn && (v[1] === 14 || v[1] === 18) ? 1 : 0); o += !c ? S(n) : n === 5 ? '' : S(n + 0x38); c = false; i += v[0].length; continue; }
+    const k = [3, 2, 1].map(n => w.slice(i, i + n)).find(x => C[x]); if (!k) { i++; continue; }
+    if (!ta && !bn && !c && o && (k === 'm' ? i + 1 === w.length : /^n[kgcjtdpb]/.test(w.slice(i)))) { o += S(2); i++; continue; }
+    if (c) o += S(0x4d);
+    if (ta) o += k === 's' && !/^s[aeiou]/.test(w.slice(i)) ? 'ஸ' : i ? C[k] : k === 'n' ? 'ந' : k === 't' ? 'த' : C[k];
+    else { let n = C[k]; if (bn) n = { 0x1f: 0x24, 0x35: 0x2d, 0x34: 0x1c }[n] || n; else if (n === 0x34 && l !== 'ml') n = 0x33; o += S(n); }
+    c = true; i += k.length;
+  }
+  return o + (c && !bn ? S(0x4d) : '');
+}
+function toScript(t, l) {
+  const all = t.match(/\p{L}[\p{L}'’]*/gu) || [], caps = all.filter(w => /^\p{Lu}/u.test(w)).length < all.length / 2;
+  return t.replace(/https?:\S+|[@#]\S+|[a-z]+/gi, (w, at) => {
+    if (!/^[a-z]+$/i.test(w)) return w;
+    const k = w.toLowerCase().replace(/(.)\1{2,}/g, '$1'), own = l === 'ta' && TA_L.map(m => m.get(k)).find(Boolean); if (own) return own;
+    if (enWord(k) && !(l !== 'ta' && k.length < 3)) return w;
+    if (caps && /^[A-Z]{2,}$/.test(w)) return w; // initials
+    if (caps && /^[A-Z]/.test(w) && /[\p{L}\p{N},] +$/u.test(t.slice(0, at))) return w; // a name in the middle of a sentence
+    return wordTo(k, l);
+  });
+}
+let ctrMem = null; const ctrQ = [], ctrRun = new Map(); let ctrBusy = 0, ctrStop = 0, ctrBad = 0; // ctrMem is read lazily: the saved data loads after startup on the Mac
+const ctrM = () => ctrMem || (ctrMem = LS.get('ctr', {}));
+const CTR_MAX = 4000, ctrKey = t => t.slice(0, 200) + '|' + t.length;
 const langName = c => { try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(c.split('-')[0]) || c; } catch { return c; } };
-const simple = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const simple = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+const ctrSame = (a, b) => { if (simple(a) === simple(b)) return true; const x = ctrWords(a), y = new Set(ctrWords(b)); return x.length > 2 && x.filter(w => y.has(w)).length / x.length >= 0.8; }; // handed back as it was
+// What's saved for a comment. Answers from before Jan 1 that left it untranslated are asked for once more.
+const ctrHit = (k, text) => { const r = ctrM()[k]; return r && (r.v === 2 || (r.t && r.lang && r.lang !== 'en' && !ctrSame(r.t, text))) ? r : null; };
+async function ctrAsk(text) {
+  const q = text.length > CTR_MAX ? text.slice(0, CTR_MAX) + '…' : text, ws = ctrWords(q), latin = !ws.some(w => /[^\p{Script=Latin}\p{M}'’]/u.test(w));
+  const ask = async (s, l) => { let r; try { r = await gtx(s, l); } catch { r = await lingva(s, l); } return { t: String(r.t ?? r.out ?? '').trim(), lang: l || (r.lang || '').split('-')[0], sure: r.sure }; };
+  const via = async l => { const r = await ask(toScript(q, l), l); return { t: r.t, lang: l }; };
+  if (latin && taScore(ws) >= 2) return via('ta');
+  const r = await ask(q);
+  if (latin && r.lang !== 'en' && ctrSame(r.t, q)) return r.lang in TO_AT && ws.length > 1 ? via(r.lang) : { t: '', lang: r.lang };
+  if (r.lang === 'en' || (latin && ws.length < 3 && r.sure != null && r.sure < 0.5)) return { t: '', lang: r.lang }; // a name or a made-up word, only guessed at
+  return { t: r.t, lang: r.lang };
+}
 function trComment(li, p, text) {
   text = String(text || '').trim();
-  if (!text || text.length > 1500 || looksEnglish(text)) return;
-  const k = text.slice(0, 200) + '|' + text.length, hit = ctrMem[k];
+  if (!text || looksEnglish(text)) return;
+  const k = ctrKey(text), hit = ctrHit(k, text);
   if (hit) { showCtr(p, hit, text); return; }
   ctrQ.push({ li, p, text, k }); pumpCtr();
 }
@@ -2408,9 +2477,9 @@ const trWait = [], trAll = () => cmode === 'list' || !$('tvs').hidden;
 const trFlush = () => { if (trAll()) for (const x of trWait.splice(0)) if (x[0].isConnected) trComment(...x); };
 function trAhead(text) {
   text = String(text || '').trim();
-  if (!text || text.length > 1500 || looksEnglish(text)) return;
-  const k = text.slice(0, 200) + '|' + text.length;
-  if (!ctrMem[k] && !ctrQ.some(q => q.k === k)) { ctrQ.push({ li: document.body, p: null, text, k }); pumpCtr(); }
+  if (!text || looksEnglish(text)) return;
+  const k = ctrKey(text);
+  if (!ctrHit(k, text) && !ctrRun.has(k) && !ctrQ.some(q => q.k === k)) { ctrQ.push({ li: document.body, p: null, text, k }); pumpCtr(); }
 }
 function showCtr(p, r, text) {
   if (!p || !r || !r.t || r.lang === 'en' || !r.lang || simple(r.t) === simple(text) || p.nextSibling?.classList?.contains('ctr')) return;
@@ -2419,15 +2488,23 @@ function showCtr(p, r, text) {
   d.append(tag, document.createTextNode(r.t)); p.after(d);
   spotCtr(p, r.t);
 }
+// One question per comment, also when it's wanted twice at once. When nobody answers, everything waits (20 s, then longer) and the comment gets up to three more tries.
 async function pumpCtr() {
-  if (ctrBusy >= 3) return; ctrBusy++;
+  if (ctrBusy >= 3 || Date.now() < ctrStop) return; ctrBusy++;
   try {
-    while (ctrQ.length) {
+    while (ctrQ.length && Date.now() >= ctrStop) {
       const it = ctrQ.shift(); if (!it.li.isConnected) continue;
-      let r = ctrMem[it.k]; if (!r) try { r = await gtx(it.text); } catch { try { r = await lingva(it.text); } catch { continue; } }
-      r = { t: String(r.t ?? r.out ?? '').trim(), lang: r.lang || '' };
-      ctrMem[it.k] = r; const ks = Object.keys(ctrMem); if (ks.length > 1500) for (const x of ks.slice(0, ks.length - 1500)) delete ctrMem[x];
-      clearTimeout(pumpCtr.save); pumpCtr.save = setTimeout(() => LS.set('ctr', ctrMem), 1500);
+      let r = ctrHit(it.k, it.text);
+      if (!r) try {
+        let job = ctrRun.get(it.k); if (!job) { job = ctrAsk(it.text).finally(() => ctrRun.delete(it.k)); ctrRun.set(it.k, job); }
+        r = { ...await job, v: 2 }; ctrBad = 0;
+      } catch {
+        it.n = (it.n || 0) + 1; if (it.n < 4) ctrQ.unshift(it);
+        if (Date.now() >= ctrStop) { const ms = 20000 * 2 ** Math.min(ctrBad++, 4); ctrStop = Date.now() + ms; setTimeout(pumpCtr, ms + 50); }
+        break;
+      }
+      const m = ctrM(); m[it.k] = r; const ks = Object.keys(m); if (ks.length > 1500) for (const x of ks.slice(0, ks.length - 1500)) delete m[x];
+      clearTimeout(pumpCtr.save); pumpCtr.save = setTimeout(() => LS.set('ctr', ctrM()), 1500);
       if (it.li.isConnected) showCtr(it.p, r, it.text);
     }
   } finally { ctrBusy--; }
@@ -4410,7 +4487,7 @@ function tvCmReset() { tvDrop(); tvc.seen.clear(); tvc.next = Date.now() + 5000;
 function tvPop(c) {
   tvDrop(); tvc.seen.add(c);
   const mk = (t, x) => { const e = document.createElement(t); if (x) e.textContent = x; return e; };
-  const d = mk('div'), b = mk('div'), av = mk('i', (String(c.a || '?').replace(/^@/, '')[0] || '?').toUpperCase()), t = String(c.t).trim(), h = ctrMem[t.slice(0, 200) + '|' + t.length], tr = h?.t && h.lang && h.lang !== 'en' && simple(h.t) !== simple(t) ? h.t : '';
+  const d = mk('div'), b = mk('div'), av = mk('i', (String(c.a || '?').replace(/^@/, '')[0] || '?').toUpperCase()), t = String(c.t).trim(), h = ctrM()[t.slice(0, 200) + '|' + t.length], tr = h?.t && h.lang && h.lang !== 'en' && simple(h.t) !== simple(t) ? h.t : '';
   d.className = 'tvcb ' + (tvc.side++ % 2 ? 'r' : 'l'); d.append(av);
   if (/^https:/.test(c.p || '')) { const im = mk('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = () => av.replaceWith(im); im.src = c.p; }
   b.append(mk('small', (c.a || 'Someone') + (c.l ? ' · ' + fmt(c.l) + ' ♥' : '')), mk('p', t)); if (tr) b.append(mk('p', tr));
