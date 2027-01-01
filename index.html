@@ -1356,7 +1356,9 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
 @font-face{font-family:'Outfit SC';font-weight:400 900;font-display:swap;size-adjust:113%;src:url(fonts/outfit-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:'Catamaran SC';font-weight:400 900;font-display:swap;size-adjust:110%;src:url(fonts/catamaran-tamil.woff2) format('woff2');unicode-range:U+0964-0965, U+0B82-0BFA, U+20B9}
 </style>
-<script>try{if(localStorage.getItem('sc.look')==='"classic"')auroraCss.media='not all'}catch{}</script>
+<script>// The look chosen in Settings, before anything is drawn. It's in two places (setLook): the app's storage, and a small cookie that still works when that is full.
+var lookWas = ''; try { lookWas = localStorage.getItem('sc.look2') || ''; } catch {} lookWas ||= (document.cookie.match(/(?:^|; )sc_look=(\w+)/) || [])[1] || '';
+if (lookWas !== 'aurora') auroraCss.media = 'not all';</script>
 </head>
 <body>
 <div id="bgFill" aria-hidden="true"></div><div id="bgGlow" aria-hidden="true"></div><div id="bgArt" aria-hidden="true"></div><div id="cgf" class="cgf" aria-hidden="true"></div>
@@ -2082,11 +2084,17 @@ function classicGlow(u, ready) { // ready = the same picture, already loaded: th
   };
   if (im === ready) im.onload(); else im.src = u;
 }
-// Settings › Look (Kaj, Dec 31): Aurora, or Classic = the look before it, colours and font. Kept on this device (LS look).
+// Settings › Look (Kaj, Dec 31): Aurora, or Classic = the look before it, colours and font. Kept on this device.
+// Classic unless Aurora was chosen (Kaj, Jan 1: "have it stick ... whatever is set which is classic right now"). The old entry (sc.look) isn't read: with the
+// storage full it could still hold the choice before the last one. So the old value is taken out first, and the cookie holds it when the new one doesn't fit.
+const lookSave = v => {
+  try { localStorage.removeItem('sc.look'); localStorage.removeItem('sc.look2'); localStorage.setItem('sc.look2', v); } catch {}
+  try { document.cookie = 'sc_look=' + v + '; max-age=34560000; path=' + location.pathname.replace(/[^/]*$/, '') + '; samesite=strict'; } catch {}
+};
 let look = '', glowU = '';
 function artGlow(u, ready) { glowU = u; (look === 'classic' ? classicGlow : auroraGlow)(u, ready); } // ready = the same picture, already loaded: the colours change at once
 function setLook(v, save) {
-  v = v === 'classic' ? v : 'aurora'; if (save) LS.set('look', v);
+  v = v === 'aurora' ? v : 'classic'; if (save) lookSave(v);
   for (const b of $('lookSeg').children) b.setAttribute('aria-pressed', String(b.dataset.v === v));
   if (v === look) return; look = v;
   if (v === 'classic' && !$('classicFont')) { const l = document.createElement('link'); l.id = 'classicFont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap'; document.head.append(l); }
@@ -2095,7 +2103,7 @@ function setLook(v, save) {
   dispatchEvent(new Event('resize')); // the new font has other widths: titles, cards and the cover are measured again
 }
 for (const b of $('lookSeg').children) b.onclick = () => setLook(b.dataset.v, true);
-setLook(LS.get('look', 'aurora'));
+setLook(lookWas); if (lookWas) lookSave(look); // written again at each opening: Safari drops such a cookie after a week
 // Big cover kept behind the top of the page (Kaj, Dec 14): fades out, then the new one fades in.
 // "Song (From "Film")" → the name in bold and the rest lighter after it
 function setDSong(name) {
