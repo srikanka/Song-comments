@@ -1750,13 +1750,14 @@ async function holdUntilFree(path, method) {
   while (blockedFor(path, method) > 0) await new Promise(r => setTimeout(r, Math.min(1000, blockedFor(path, method) + 50)));
   clearInterval(iv); if (!--heldN) amsg('Sent your saved change to Spotify.');
 }
-// Every playlist request is counted, by the hour in UTC: {f: since when, h: {hour: [reads, changes, refused]}}. Spotify's limit on them is
+// Every playlist request is counted, by the hour in UTC: {f: since when, h: {hour: [reads, changes, refused]}, k: {day: {what for: n}}}. Spotify's limit on them is
 // shared and unpublished, so the apps and the GitHub jobs add their counts together to learn it (quota_track.py there; Kaj, Jan 1).
 function rqAdd(path, method, status) {
   const k = bucketOf(path, method); if (!/^pl/.test(k) || status === 401) return;
   const q = LS.get('rq', null) || { f: Math.floor(Date.now() / 1000), h: {} }, h = new Date().toISOString().slice(0, 13), from = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 13);
   (q.h[h] ||= [0, 0, 0])[status === 429 ? 2 : k === 'pl' ? 0 : 1]++;
-  for (const x of Object.keys(q.h)) if (x < from) delete q.h[x];
+  if (status !== 429) { const d = (q.k ||= {})[h.slice(0, 10)] ||= {}, w = k === 'plw' ? 'change' : /^me\/playlists/.test(path) ? 'list' : /\/(items|tracks)/.test(path) ? 'songs' : 'info'; d[w] = (d[w] || 0) + 1; }
+  for (const o of [q.h, q.k || {}]) for (const x of Object.keys(o)) if (x < from.slice(0, x.length)) delete o[x];
   LS.set('rq', q);
 }
 async function sp(path, method = 'GET', body, retried) {
@@ -2658,7 +2659,7 @@ function toComments(t) {
 const pacificDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 const isQuota = e => /quota/i.test(e?.reason || '') || /quota exceeded/i.test(e?.message || '');
 const altMode = () => LS.get('ytOut', '') === pacificDay();
-const markQuota = () => { if (!altMode()) LS.set('ytOutAt', Date.now()); LS.set('ytOut', pacificDay()); };
+const markQuota = () => { if (!altMode()) { LS.set('ytOutAt', Date.now()); LS.set('ytB', [...LS.get('ytB', []), { at: Math.floor(Date.now() / 1000), n: ytUsed() }].slice(-20)); } /* ytB: was it really after 100 searches? */ LS.set('ytOut', pacificDay()); };
 const INV = ['https://inv.nadeko.net', 'https://invidious.nerdvpn.de', 'https://invidious.privacyredirect.com', 'https://iv.melmac.space', 'https://invidious.f5.si'];
 const PIPED = ['https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de', 'https://api.piped.private.coffee', 'https://pipedapi.leptons.xyz'];
 let altList = null;
@@ -6815,8 +6816,8 @@ function syFiles() { // what this device should have saved: {file: text}
   for (const [d, p] of Object.entries(days)) out[dev + '.' + d + '.json'] = JSON.stringify({ v: 1, p });
   const w = LS.get('syWv', {}), k = LS.get('stKeep', {});
   const n = searchesToday(), q = n ? { d: today(), n } : undefined; // how many of the shared 100 searches this device used
-  const r = LS.get('rq', null) || undefined; // its Spotify playlist requests
-  if (Object.keys(w).length || Object.keys(k).length || q || r) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q, r });
+  const r = LS.get('rq', null) || undefined, y = LS.get('ytB', undefined); // its Spotify playlist requests
+  if (Object.keys(w).length || Object.keys(k).length || q || r || y) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q, r, y });
   return out;
 }
 /* ---------- One set of YouTube lookups for both apps (Kaj, Dec 31) ----------
