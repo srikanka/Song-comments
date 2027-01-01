@@ -1080,9 +1080,10 @@ body.docked #mxNote{bottom:auto;top:calc(env(safe-area-inset-top) + 10px)}
 #mxNote b{display:block;margin-bottom:3px;color:#ffc46b;font:700 18px/1.25 var(--disp)}
 #mxNote button{display:block;min-height:44px;margin:10px 0 0 auto;padding:0 22px;border:0;border-radius:22px;background:rgb(255 255 255/.14);color:#fff;font:700 16px/1 var(--ui);cursor:pointer}
 .dock .svc.warn::after{content:"";position:absolute;top:-5px;right:-5px;width:11px;height:11px;border-radius:50%;background:#ffb84d;border:2px solid #17151b}
-.dock .svm.ok{fill:#ffc46b;opacity:1}
+.dock .svm.ok,.dock .svb.ok{fill:#ffc46b;opacity:1}
 .dock .svy path{fill:#17151b;stroke-width:1}
 .dock .svs.ok{fill:#1ed760;opacity:1}.dock .svy.ok{fill:#ff2d2d;opacity:1}.dock .svy.ok path{fill:#fff;stroke:#fff}
+#pnBtn{display:block;width:auto;min-height:44px;margin:8px 0 0;padding:0 18px;border:0;border-radius:999px;background:var(--ac);color:#0a090c;font:600 16px/1 var(--ui);box-shadow:none;cursor:pointer}#pnRow.ask{order:-1}.dock .svb path{fill:inherit;stroke:none}#pnBtn.off{background:rgb(255 255 255/.14);color:#fff}
 .svp{display:none;position:absolute;left:12px;bottom:calc(100% + 8px);z-index:5;box-sizing:border-box;flex-direction:column;gap:12px;padding:14px;border-radius:20px;background:rgb(16 14 20/.96);border:1px solid var(--line);box-shadow:0 14px 40px rgb(0 0 0/.55)}
 .dock>#svp{width:calc(100% - 90px);max-width:350px;margin:0;overflow-y:auto;overscroll-behavior:contain}.svp.on{display:flex}.svp p{display:flex;gap:11px;margin:0;font:500 16px/1.4 var(--ui);color:rgb(255 255 255/.8)}.svp b{display:block;color:#fff}.svp span span{white-space:pre-line}.dock .svp .sv{height:20px;width:24px;margin-top:2px}
 .dock .svc{flex:0 0 30px;flex-direction:column;justify-content:center;gap:9px;width:30px;height:52px;padding:0;background:rgb(0 0 0/.34)}.dock .svc::before{inset:-4px -2px}
@@ -1413,7 +1414,7 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
     <div class="dqb" id="upnBody"><div class="dqs"><p class="dqt dql" id="upnLeft" hidden></p><div id="upnHistW" hidden><p class="dqt">Played before · tap to play again</p><ol id="upnHist"></ol><p class="dqt">Up next</p></div><ol id="upnList"></ol><button class="dqm" id="upnMore" hidden>Show more</button><button class="dqm" id="gmUp">Pick from your GM playlists</button></div><button class="dqx" id="upnX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>Close list</button></div>
   </div>
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
-  <div class="svp" id="svp" role="status"><p><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><span><b></b><span></span></span></p><p><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg><span><b></b><span></span></span></p><p><svg class="sv svm" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="2" width="22" height="20" rx="6"/><path d="M6 8.5h12M6 12.5h8M6 16.5h5"/></svg><span><b></b><span></span></span></p></div>
+  <div class="svp" id="svp" role="status"><p><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><span><b></b><span></span></span></p><p><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg><span><b></b><span></span></span></p><p><svg class="sv svm" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="2" width="22" height="20" rx="6"/><path d="M6 8.5h12M6 12.5h8M6 16.5h5"/></svg><span><b></b><span></span></span></p><p id="pnRow"><svg class="sv svb" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5c0 5.2-2 6.9-2 8h17c0-1.1-2-2.8-2-8A6.5 6.5 0 0 0 12 2.5z"/><path d="M9.5 19.5a2.6 2.6 0 0 0 5 0z"/></svg><span><b>Notifications</b><span id="pnTxt"></span><button id="pnBtn" type="button"></button></span></p></div>
   <div class="dline" id="dLine"><div class="dpc" id="dPc" hidden role="button" tabindex="0"></div><div class="dinrow" id="dInW" hidden><p class="inlist din" id="dIn" hidden></p><button data-p="addPl" class="chip add">+ Playlist</button></div><button id="dMore" class="dmore" aria-expanded="false" aria-label="Show more about this song" title="Show more about this song"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
   <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="svc" class="svc" aria-expanded="false"><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Repeat, Play on TV, Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><i class="dmr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg></i></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
@@ -6485,7 +6486,7 @@ async function qsFetch() {
 }
 async function qlFetch() {
   if (!cfg.ghTok || !stOnline() || Date.now() - (+LS.get('qlAt', 0) || 0) < 10 * 60000) return;
-  LS.set('qlAt', Date.now()); qsFetch().then(svDraw).catch(() => {});
+  LS.set('qlAt', Date.now()); qsFetch().then(svDraw).catch(() => {}); pnFetch().then(pnCheck).catch(() => {});
   const r = await psGet(cfg.ghTok, '', QL_URL); if (r.status !== 200) return;
   const m = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d),([^,]*),(.*)$/.exec(r.text.trim().split('\n').pop().trim()); if (!m) return;
   const q = { at: Date.parse(m[1] + 'T' + m[2] + ':00Z'), pl: m[4].trim() === 'ok' ? 'ok' : m[4].trim() === 'quota used up' ? 'out' : '' };
@@ -6515,6 +6516,64 @@ function svYouTube() {
   if (altMode()) { const at = LS.get('ytOutAt', 0); return { h: at ? 'blocked for ' + svDur(Date.now() - at) : '0 left', t: 'Today’s 100 searches are used up' + (at ? ' since ' + mxT(at) : '') + '. New songs use backup comments until it resets at ' + svAt(t) + '.' }; }
   if (ytBad) return { t: ytBad };
   return { ok: true, h: 'about ' + Math.max(0, 100 - ytUsed()) + ' left', t: 'Working: new songs can be looked up. 100 searches a day, next reset at ' + svAt(t) + '.' };
+}
+/* ---------- Notifications: Spotify or YouTube takes requests again (Kaj, Jan 1) ----------
+   Sent by the hourly job (notify.py in spotify-genres-mix), so they come with the app closed; never from 10 PM to 7 AM.
+   LS pn = where to send this device's ({s: address, k: the key it was made with} or {off: 1}), saved for the job as <device>.push.json.
+   data/push.json has the key, the addresses that stopped working (gone) and which devices got the first message (hi). */
+let pnMsg = '', pnBusy = false;
+const pnSt = () => LS.get('pnSt', null)?.d, pnGone = e => !!pnSt()?.gone?.includes(e.slice(-16));
+async function pnFetch() {
+  if (!cfg.ghTok) return;
+  const old = LS.get('pnSt', null), r = await psGet(cfg.ghTok, old?.d ? old.tag : '', PS_URL.replace('play_counts.json', 'push.json'));
+  if (r.status === 200) { const d = JSON.parse(r.text); if (d?.key) LS.set('pnSt', { d, tag: r.etag || '' }); }
+}
+// Must be the first thing after the tap: iPhone only asks during one
+async function pnTurnOn() {
+  if (!('serviceWorker' in navigator) || !window.PushManager || !window.Notification) { pnMsg = 'This only works from the Song Comments icon on your Home Screen, not in Safari.'; return; }
+  const p = await Notification.requestPermission();
+  if (p !== 'granted') { pnMsg = 'Notifications are blocked for Song Comments. Allow them in iPhone Settings › Notifications › Song Comments, then try again.'; return; }
+  if (!pnSt()?.key) await pnFetch();
+  if (!await pnSign()) { pnMsg = 'That didn’t work. Try again in a minute.'; return; }
+  pnMsg = await sySync({ force: true }) ? 'On. A first notification comes within the hour, to show that it works.' : 'On, but not saved yet: ' + LS.get('syErr', '');
+}
+async function pnSign() {
+  const k = pnSt()?.key; if (!k) return false;
+  await navigator.serviceWorker.register('sw.js'); const r = await navigator.serviceWorker.ready, old = await r.pushManager.getSubscription();
+  if (old && (LS.get('pn', null)?.k !== k || pnGone(old.endpoint))) await old.unsubscribe();
+  const s = (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k })).toJSON();
+  LS.set('pn', { s: { endpoint: s.endpoint, keys: s.keys }, k }); return true;
+}
+// The phone can drop its address by itself, and the job can find one that no longer works: get a new one quietly
+async function pnCheck() {
+  const p = LS.get('pn', null); if (!p?.s || !pnSt()?.key || pnCheck.busy || Notification.permission !== 'granted') return;
+  pnCheck.busy = true;
+  try { const s = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription(); if (s?.endpoint !== p.s.endpoint || p.k !== pnSt().key || pnGone(p.s.endpoint)) { await pnSign(); sySoon(1000); } }
+  finally { pnCheck.busy = false; }
+}
+function pnDraw() {
+  const p = LS.get('pn', null), lost = !!p?.s && (pnGone(p.s.endpoint) || (!!pnSt() && p.k !== pnSt().key)), on = !!p?.s && !lost, b = $('pnBtn');
+  const t = !cfg.ghTok ? 'Add the GitHub token in Settings to get them.' : pnMsg || (on ? 'On: you hear when Spotify or YouTube takes requests again, not between 10 PM and 7 AM.' : lost ? 'They stopped working. Turn them on again.' : 'Hear when Spotify or YouTube takes requests again, even with the app closed.');
+  if ($('pnTxt').textContent !== t) $('pnTxt').textContent = t;
+  b.hidden = !cfg.ghTok; b.disabled = pnBusy; b.textContent = on ? 'Turn off' : 'Turn on'; b.classList.toggle('off', on); document.querySelector('.svb').classList.toggle('ok', on);
+}
+$('pnBtn').onclick = async e => {
+  e.stopPropagation(); if (pnBusy) return; pnBusy = true; clearTimeout(svOpen.t);
+  try {
+    if ($('pnBtn').classList.contains('off')) { LS.set('pn', { off: 1 }); pnMsg = await sySync({ force: true }) ? 'Turned off.' : 'Turned off here, but not saved yet. It tries again by itself.'; }
+    else await pnTurnOn();
+  } catch (x) { pnMsg = 'That didn’t work: ' + x.message; }
+  pnBusy = false; pnDraw(); svOpen.t = setTimeout(() => { pnMsg = ''; svOpen(false); }, 20000);
+};
+// A new Genres Mix, said once on each device, the first time it's used after the build. LS mxSeen = the last build it knows of.
+let mxHere = Date.now();
+for (const e of ['pointerdown', 'pointermove', 'keydown', 'focus']) window.addEventListener(e, () => { mxHere = Date.now(); }, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) mxHere = Date.now(); });
+function mxNew() {
+  const d = LS.get('mxSt', null)?.d; if (!d?.built || document.hidden || Date.now() - mxHere > 60000) return;
+  const seen = LS.get('mxSeen', 0); if (d.built <= seen) return;
+  LS.set('mxSeen', d.built);
+  if (seen && Date.now() / 1000 - d.built < 86400) qToast('Your new Genres Mix is ready' + (d.songs ? ': ' + d.songs + ' songs' : ''), 7000);
 }
 /* ---------- the morning mix check (Kaj, Dec 31) ----------
    The Genres Mix job writes data/mix_status.json every hour and after each build (mix_status.py there): whether the 5 AM build
@@ -6584,7 +6643,7 @@ $('mxNote').querySelector('button').onclick = () => { const m = mxState(); LS.se
 function svDraw() {
   const open = $('svp').classList.contains('on');
   const m = mxState(), s = [svSpotify(), svYouTube(), m], key = s.map(x => +!!x.ok).join('') + (m.k || '');
-  mxDraw(m);
+  mxDraw(m); mxNew();
   if (key !== svDraw.k) {
     svDraw.k = key;
     s.forEach((x, i) => { for (const e of document.querySelectorAll(['.svs', '.svy', '.svm'][i])) e.classList.toggle('ok', !!x.ok); });
@@ -6592,11 +6651,12 @@ function svDraw() {
     $('svc').classList.toggle('warn', !!m.k);
     $('svc').setAttribute('aria-label', $('svc').title + '. Show details');
   }
+  if (open) pnDraw();
   if (open) s.forEach((x, i) => { const r = $('svp').children[i]; r.querySelector('b').textContent = ['Spotify', 'YouTube', 'Genres Mix'][i] + (i < 2 && x.h ? ' · ' + x.h : ''); const t = r.querySelector('span span'); if (t.textContent !== x.t) t.textContent = x.t; });
 }
-function svOpen(on) { $('svp').classList.toggle('on', on); $('svc').setAttribute('aria-expanded', String(on)); clearTimeout(svOpen.t); if (on) { $('svp').style.maxHeight = Math.max(160, $('dock').getBoundingClientRect().top - 68) + 'px'; $('svp').scrollTop = 0; svDraw(); svOpen.t = setTimeout(() => svOpen(false), 20000); } }
+function svOpen(on) { $('svp').classList.toggle('on', on); $('svc').setAttribute('aria-expanded', String(on)); clearTimeout(svOpen.t); if (on) { $('svp').style.maxHeight = Math.max(160, $('dock').getBoundingClientRect().top - 68) + 'px'; $('svp').scrollTop = 0; $('pnRow').classList.toggle('ask', !LS.get('pn', null)); svDraw(); svOpen.t = setTimeout(() => svOpen(false), 20000); } }
 $('svc').onclick = e => { e.stopPropagation(); const on = !$('svp').classList.contains('on'); if (on) dMenu(false); svOpen(on); };
-document.addEventListener('click', e => { if ($('svp').classList.contains('on') && !e.target.closest('#svc')) svOpen(false); }, true);
+document.addEventListener('click', e => { if ($('svp').classList.contains('on') && !e.target.closest('#svc,#pnRow')) svOpen(false); }, true);
 every(1000, svDraw); setTimeout(svDraw); // after the rest of the script, whose counts it reads
 setInterval(() => { qlFetch().catch(() => {}); mxFetch().catch(() => {}); }, 60000); setTimeout(() => { qlFetch().catch(() => {}); mxFetch().catch(() => {}); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { qlFetch().catch(() => {}); mxFetch().catch(() => {}); } });
@@ -6845,10 +6905,11 @@ function sySeed() { // videos marked wrong before the apps shared this
 function syFiles() { // what this device should have saved: {file: text}
   const dev = syDev(), from = syDay(Date.now() - ST_KEEP + 864e5), days = {}, out = {};
   for (const x of stOwn()) { if (!Number.isFinite(x.t)) continue; const d = syDay(x.t); if (d >= from) (days[d] ||= []).push(syEnc(x)); }
-  for (const f of Object.keys(LS.get('syUp', {}))) { const d = f.split('.')[1]; if (f.startsWith(dev + '.') && d !== 'marks' && d >= from) days[d] ||= []; } // its plays were taken back (Undo dislike)
+  for (const f of Object.keys(LS.get('syUp', {}))) { const d = f.split('.')[1]; if (f.startsWith(dev + '.') && /^\d/.test(d) && d >= from) days[d] ||= []; } // its plays were taken back (Undo dislike)
   for (const [d, p] of Object.entries(days)) out[dev + '.' + d + '.json'] = JSON.stringify({ v: 1, p });
   const w = LS.get('syWv', {}), k = LS.get('stKeep', {});
   const n = searchesToday(), q = n ? { d: today(), n } : undefined; // how many of the shared 100 searches this device used
+  const pn = LS.get('pn', null); if (pn) out[dev + '.push.json'] = JSON.stringify({ v: 1, ...pn }); // where to send its notifications
   const r = LS.get('rq', null) || undefined, y = LS.get('ytB', undefined); // its Spotify playlist requests
   if (Object.keys(w).length || Object.keys(k).length || q || r || y) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q, r, y });
   return out;
