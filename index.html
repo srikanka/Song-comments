@@ -1019,7 +1019,7 @@ body[data-v=lyrics] #bgArt{scale:1.42}
    never change size, so nothing moves under a thumb; "Disliked" sits under the icon instead of widening the button. */
 .drow2>#dLike,.drow2>#dDis,.drow2>#dDis[aria-pressed=true]{flex:1 1 0;width:auto;height:68px;padding:0;border-radius:24px;background-color:rgb(255 255 255/.13)}
 .drow2>#dLike svg,.drow2>#dDis svg{width:34px;height:34px}
-.drow2>#dShf,.drow2>#dRep,.drow2>#dCast,.drow2>#dMenu{flex:0 0 44px;width:44px;height:52px}
+.drow2>#dShf,.drow2>#dBst,.drow2>#dRep,.drow2>#dCast,.drow2>#dMenu{flex:0 0 44px;width:44px;height:52px}
 .drow2>#dDis[aria-pressed=true]{flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .drow2>#dDis[aria-pressed=true] svg{width:28px;height:28px}.drow2>#dDis .lbl{font-size:14px;line-height:1.2}
 @media (max-width:350px){.drow2>#dDis .lbl{font-size:11px}}
@@ -1271,7 +1271,12 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
 .gml .gmt small{font-size:15.5px;line-height:1.3;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gml li.on .gmt b{color:var(--hi)}
 .gml .t3q{width:46px;height:46px;min-height:46px;background:none;border-color:transparent}.gml .t3q svg{width:25px;height:25px}.gml .t3q.done{background:none;color:var(--hi)}
+.dock #dBst svg{width:26px;height:26px;stroke-width:2.3}
+.dock #dBst[aria-pressed=true]{background:var(--grad);color:var(--onac);box-shadow:0 6px 20px color-mix(in oklab,var(--ac) 40%,transparent)}
 .gml .gmt small:nth-of-type(2){white-space:normal}
+.gml .gmb{flex:none;display:grid;place-items:center;width:46px;height:46px;min-height:46px;padding:0;border:0;border-radius:999px;background:none;color:var(--ink2);box-shadow:none}
+.gml .gmb svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.gml .gmb[aria-pressed=true]{background:var(--grad);color:var(--onac)}
 .gmpill{display:inline-block;margin-right:7px;padding:1px 9px;border-radius:999px;font-size:14px;line-height:1.4;font-weight:700}
 .gmpill.phot{background:linear-gradient(0deg,rgb(255 120 20/.42),rgb(255 180 70/.26));color:#ffeacc}.gmpill.phit{background:linear-gradient(0deg,rgb(255 110 20/.72),rgb(225 35 15/.66));color:#fff0e4}.gmpill.pmega{background:linear-gradient(0deg,#ffe066,#ffa126 50%,#ff6426);color:#241200}
 .gmidle{margin-top:14px;min-height:48px}
@@ -1428,7 +1433,7 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
   <div class="dnow"><img id="dArt" class="tapsp" alt=""><div class="dmeta"><b id="dSong" class="tapsp"></b><span id="dWho" class="tapsp"></span><span class="dsub"><span class="dtime" id="dTime"></span><span class="dgen" id="dGen"></span></span><span class="dst" id="dSt"></span></div><div class="dctl dmini"><button data-p="prev" class="dn" aria-label="Previous song"><svg viewBox="0 0 24 24"><path d="M19 6.2v11.6a1 1 0 0 1-1.52.85l-8.8-5.8a1 1 0 0 1 0-1.7l8.8-5.8A1 1 0 0 1 19 6.2z"/><rect x="4.9" y="5" width="2.6" height="14" rx="1.3"/></svg></button><button data-p="pp" class="dpp" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="dppI"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg></button><button data-p="next" class="dn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.52.85l8.8-5.8a1 1 0 0 0 0-1.7l-8.8-5.8A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5" width="2.6" height="14" rx="1.3"/></svg></button></div></div>
   <div class="svp" id="svp" role="status"><p><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><span><b></b><span></span></span></p><p><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg><span><b></b><span></span></span></p><p><svg class="sv svm" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="2" width="22" height="20" rx="6"/><path d="M6 8.5h12M6 12.5h8M6 16.5h5"/></svg><span><b></b><span></span></span></p><p id="pnRow"><svg class="sv svb" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5c0 5.2-2 6.9-2 8h17c0-1.1-2-2.8-2-8A6.5 6.5 0 0 0 12 2.5z"/><path d="M9.5 19.5a2.6 2.6 0 0 0 5 0z"/></svg><span><b>Notifications</b><span id="pnTxt"></span><button id="pnBtn" type="button"></button></span></p></div>
   <div class="dline" id="dLine"><div class="dpc" id="dPc" hidden role="button" tabindex="0"></div><div class="dinrow" id="dInW" hidden><p class="inlist din" id="dIn" hidden></p><button data-p="addPl" class="chip add">+ Playlist</button></div><button id="dMore" class="dmore" aria-expanded="false" aria-label="Show more about this song" title="Show more about this song"><svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button></div>
-  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="svc" class="svc" aria-expanded="false"><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Repeat, Play on TV, Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><i class="dmr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg></i></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
+  <div class="drow2"><button data-p="like" id="dLike" class="dl" aria-pressed="false" aria-label="Like"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.8 7.8-7.8 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button id="dShf" class="dl dshf" aria-pressed="false" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="dBst" class="dl dbst" aria-pressed="false" aria-label="Play more often" title="Play more often"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></button><button id="svc" class="svc" aria-expanded="false"><svg class="sv svs" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.2 8.9c4-1.2 8.6-.8 12 1.2M6.9 12.5c3.4-1 7-.6 9.9 1.1M7.5 15.9c2.7-.8 5.5-.5 7.9.9"/></svg><svg class="sv svy" viewBox="0 0 28 24" aria-hidden="true"><rect x="1" y="2.5" width="26" height="19" rx="6"/><path d="M11.3 8v8l7-4z"/></svg></button><button id="dMenu" class="dl dmenu" aria-expanded="false" aria-haspopup="true" aria-label="More: Repeat, Play on TV, Comments, Lyrics, About, Refresh, Settings" title="More"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg><i class="dmr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/></svg></i></button><button data-p="dislike" id="dDis" class="dl" aria-pressed="false" aria-label="Dislike"><svg viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.7a2 2 0 0 0-2 1.7l-1.4 9a2 2 0 0 0 2 2.3zM17 2h2.7A2.3 2.3 0 0 1 22 4v7a2.3 2.3 0 0 1-2.3 2H17"/></svg><span class="lbl">Disliked</span></button></div>
   <p class="amsg" id="amsg"></p>
   <div class="dlyr" id="dLyr" hidden><b id="dCur"></b><span id="dTr"></span><small id="dNext"></small></div>
   <div class="dvrow"><button id="dRep" class="dvi dmi drep" data-l="Repeat song" aria-pressed="false" aria-label="Repeat this song" title="Repeat this song"><svg class="i" viewBox="0 0 24 24"><path d="M17 2.5l3.5 3.5L17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13"/><path d="M7 21.5L3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/><path class="one" d="M11 10.6l1.6-1.1v5"/></svg></button><button id="dCast" class="dvi dmi dcast" data-l="Play on TV" aria-pressed="false" aria-label="Play on a TV or speaker" title="Play on a TV or speaker"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.5V6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v9a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M3 12a8 8 0 0 1 8 8"/><path d="M3 16a4 4 0 0 1 4 4"/><path d="M3 20h.01"/></svg></button><div class="views" id="views"><button data-v="comments">Comments</button><button data-v="lyrics">Lyrics</button><button data-v="about">About</button></div><div class="seg cord" role="group" aria-label="Order of comments"><button data-o="relevance" aria-pressed="true">Top</button><button data-o="time" aria-pressed="false">Newest</button></div><div class="seg cmode" id="cmode" role="group" aria-label="How comments are shown"><button data-m="spot" aria-pressed="true" title="One comment at a time"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="M8 10h8M8 14h5"/></svg><span>One by one</span></button><button data-m="list" aria-pressed="false" title="All the comments in a list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h11"/></svg><span>All</span></button></div><button id="auto" aria-pressed="false">Auto-scroll</button><button data-p="reload" data-l="Refresh" class="dvi" aria-label="Check Spotify again" title="Check Spotify again"><svg class="i" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5v5h-5"/></svg></button><button data-p="gear" data-l="Settings" class="dvi" aria-label="Settings" title="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button id="stBtn" class="dvi" data-l="Your week" aria-label="Your week: top artists, genres and songs you skip" title="Your week"><svg class="i" viewBox="0 0 24 24"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg></button><button id="gmBtn" class="dvi" data-l="GM playlists" aria-label="Browse your GM playlists and pick songs to play" title="GM playlists"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h11"/><path d="M4 11h11"/><path d="M4 16h6"/><circle cx="15.5" cy="17.5" r="2.5"/><path d="M18 17.5V8.5l3 1"/></svg></button><button id="rrBtn" class="dvi" data-l="New releases" aria-label="New releases from artists you play a lot" title="New releases"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/></svg></button><button id="wakeBtn" class="dvi dwake" data-l="Keep screen on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>
@@ -6293,7 +6298,7 @@ function pcAgo(t, long) { // "12d ago" in the bar, "12 days ago" in the full lin
   return f(Math.round(days / 365), 'y', 'year');
 }
 function pcShow(s) {
-  upnCount();
+  upnCount(); if (!s.guess) bstEnd(bstFind(bstCur(s))); bstShow();
   const el = $('dPc'); if (!el) return;
   if (pcShow.u !== s.uri) { pcShow.u = s.uri; dLineOpen(false); } // a new song starts with the short line
   el.style.visibility = s.guess ? 'hidden' : ''; if (s.guess) { songPop(s); return; } // the count shows once Spotify confirms the song
@@ -6340,7 +6345,7 @@ async function psFetch(force) {
   if (!j?.t) { LS.set('psErr', 'The play log summary looks broken.'); return false; }
   psMem = j; LS.set('psLog', j); LS.set('psTag', r.etag || ''); LS.set('psErr', '');
   if (cur) pcShow(cur);
-  upnCount();
+  upnCount(); bstEnd();
   if (j.pl) refreshIn();
   return true;
 }
@@ -6362,6 +6367,38 @@ const GM_ONLY = {
   almost: [s => s.n < 10, n => n + ' with under 10 plays, closest to 10 first.', 'Every song here has 10 or more plays.'],
   lately: [s => s.d30 > 0, n => n + ' played in the last 30 days, most played first.', 'Nothing here played in the last 30 days.'],
   skip: [s => s.sk >= 2 && s.sk / s.kn >= .5, n => n + ' you skip at least half the time, most skips first.', 'Nothing here that you skip a lot.'] };
+/* ---------- Play more often (Kaj, Jan 1: "mark a song to be played more often and show up at the top of genres mix and the GM playlists
+   it's in") ----------
+   A marked song is on top of its GM playlists here, in every sort, and the 5 AM job puts it on top of each new Genres Mix, also when it
+   was just heard (play_more.py in the Genres Mix repo). It lasts until it's turned off or the song becomes a Massive Hit; one that
+   already was when it was marked stays. LS bst {track id: [1 marked / 0 taken off, when, title, "artist, artist", hit step when marked]},
+   shared between the devices and with the job in <device>.marks.json. Shuffle stays purely random. No Spotify requests. */
+const BST_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>';
+const bstKey = (n, a) => (n || '').trim().toLowerCase() + '|' + (a || '').trim().toLowerCase(); // another release with the very same title and artists is the same song
+const bstCur = s => ({ ids: [s.id || s.uri.split(':').pop()], n: s.name, a: s.anames?.length ? s.anames.join(', ') : s.artist || '' }), bstRow = r => ({ ids: [r[0], r[5]].filter(Boolean), n: r[1], a: r[2] });
+const bstFind = x => { const k = bstKey(x.n, x.a); return Object.entries(LS.get('bst', {})).filter(([id, v]) => v[0] && (x.ids.includes(id) || bstKey(v[2], v[3]) === k)).map(([id]) => id); };
+function bstTest() { // for a whole list: is this row marked
+  const on = Object.entries(LS.get('bst', {})).filter(([, v]) => v[0]), ids = new Set(on.map(([id]) => id)), ks = new Set(on.map(([, v]) => bstKey(v[2], v[3])));
+  return r => on.length > 0 && (ids.has(r[0]) || ids.has(r[5]) || ks.has(bstKey(r[1], r[2])));
+}
+function bstSet(x, on, lv = 0) {
+  const B = { ...LS.get('bst', {}) }, now = Date.now();
+  if (on) B[x.ids[0]] = [1, now, x.n, x.a, lv]; else for (const id of bstFind(x)) B[id] = [0, now, ...B[id].slice(2)];
+  LS.set('bst', B); sySoon(3000); bstShow();
+}
+const bstPaint = (b, on, n) => { b.setAttribute('aria-pressed', String(on)); b.title = b.ariaLabel = on ? 'Playing “' + n + '” more often, tap to stop' : 'Play “' + n + '” more often'; };
+function bstShow() { if (cur?.uri) bstPaint($('dBst'), bstFind(bstCur(cur)).length > 0, cur.name); }
+const bstSay = (x, on) => qToast(!on ? '“' + x.n + '” is back to normal.' : !cfg.ghTok ? 'Marked on this device. To get it on top of the Genres Mix, add the GitHub token in Settings.' : '“' + x.n + '” will play more often: on top of its GM playlists here now, and of each new Genres Mix from the next one.', on ? 5000 : undefined);
+function bstEnd(ids) { // a marked song that became a Massive Hit has got there
+  const done = [];
+  for (const [id, v] of Object.entries(LS.get('bst', {}))) {
+    if (!v[0] || v[4] >= 3 || (ids && !ids.includes(id))) continue;
+    const s = { id, uri: 'spotify:track:' + id, name: v[2], artist: v[3] }, e = pcOld(s, pcGet(s)); if (e && hitLv(e) >= 3) done.push({ ids: [id], n: v[2], a: v[3] });
+  }
+  for (const x of done) bstSet(x, false);
+  if (done.length) qToast(done.length === 1 ? '“' + done[0].n + '” is a Massive Hit now, so it’s no longer marked to play more often.' : done.length + ' songs you marked to play more often are Massive Hits now, so they’re no longer marked.', 6000);
+}
+$('dBst').onclick = () => { if (!cur?.uri || cur.guess) return; const x = bstCur(cur), on = !bstFind(x).length, e = pcGet(cur); bstSet(x, on, e ? hitLv(e) : 0); bstSay(x, on); };
 let gmMem = null, gmP = null, gmRows = [], gmN = 0, gmTop = 0, gmAt = 0, gmBusy = false, gmErr = ''; // gmP = the open playlist, null = the list of them
 const gmQd = new Set(), gmArt = new Map(); // songs queued since the app opened; covers loaded
 const gmData = () => (gmMem ||= LS.get('gmS', null))?.d;
@@ -6371,7 +6408,7 @@ const gmNm = p => p.n.replace(/^GM\s*·\s*/, ''), gmFold = t => (t || '').normal
 function gmMix(d) {
   const p = cfg.ghTok ? psData() : null, [id, x] = Object.entries(p?.lf || {}).find(([, x]) => x.n === 'Genres Mix') || []; if (!x) return null;
   const by = new Map(), nr = new Map((p.mx?.o || []).map((t, i) => [t, i])), at = r => nr.get(r[0]) ?? nr.get(r[5]) ?? 1e6;
-  for (const l of d.p) for (const r of l.s) for (const i of [r[0], r[5]]) if (i && !by.has(i)) by.set(i, r);
+  for (const l of [...d.p, { s: (d.l?.s || []).filter(r => r.length > 2) }]) for (const r of l.s) for (const i of [r[0], r[5]]) if (i && !by.has(i)) by.set(i, r); // liked ones too: a song marked to play more often may be in no GM playlist
   const s = [...new Set(lfLeft(p, x).map(u => u.split(' ').map(i => by.get(i)).find(Boolean)).filter(Boolean))].sort((a, b) => at(a) - at(b));
   return { id, n: x.n, at: x.at, of: x.of, mix: 1, s };
 }
@@ -6416,12 +6453,12 @@ function gmStats() {
 // Off each time a playlist or the page is opened (Kaj, Jan 1), so it isn't kept.
 let gmVid = false, gmBy = ''; const gmVidOn = () => gmVid, gmHasV = r => (r[7] || '').length > 1;
 const gmOk = () => { const bad = disTest(); return r => !bad({ uri: 'spotify:track:' + r[0], name: r[1], alt: r[5] ? ['spotify:track:' + r[5]] : null }, r[2].split(', ')); };
-function gmOrder(rows, by, stat) {
+function gmOrder(rows, by, stat, top) { // top: the songs marked to play more often come first, in the same order among themselves
   const cmp = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }).compare, a = rows.map((r, i) => ({ r, i, s: stat(r) })).filter(x => !GM_ONLY[by] || GM_ONLY[by][0](x.s));
   const f = { fav: (x, y) => x.s.last - y.s.last, almost: (x, y) => y.s.n - x.s.n || x.s.last - y.s.last, lately: (x, y) => y.s.d30 - x.s.d30 || y.s.last - x.s.last, skip: (x, y) => y.s.sk - x.s.sk || y.s.sk / y.s.kn - x.s.sk / x.s.kn,
     rel: (x, y) => (x.r[6] || '') < (y.r[6] || '') ? 1 : (x.r[6] || '') > (y.r[6] || '') ? -1 : 0, hits: (x, y) => y.s.lv - x.s.lv || y.s.n - x.s.n || y.s.last - x.s.last, old: (x, y) => x.s.last - y.s.last, new: (x, y) => y.s.last - x.s.last, most: (x, y) => y.s.n - x.s.n || y.s.last - x.s.last, least: (x, y) => x.s.n - y.s.n || x.s.last - y.s.last,
     added: (x, y) => y.r[3] - x.r[3], added0: (x, y) => (x.r[3] || 1e12) - (y.r[3] || 1e12), title: (x, y) => cmp(x.r[1], y.r[1]), artist: (x, y) => cmp(x.r[2], y.r[2]) || cmp(x.r[1], y.r[1]) }[by];
-  if (f) a.sort((x, y) => f(x, y) || x.i - y.i); return a.map(x => x.r);
+  if (f) a.sort((x, y) => f(x, y) || x.i - y.i); const l = a.map(x => x.r); return top ? [...l.filter(top), ...l.filter(r => !top(r))] : l;
 }
 const gmAgo = t => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? (Date.now() - t < 36e5 ? 'just now' : Math.floor((Date.now() - t) / 36e5) + 'h ago') : d < 60 ? d + 'd ago' : new Date(t).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }); };
 const gmDay = t => { const d = new Date(t * 1000); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
@@ -6475,7 +6512,7 @@ function gmRender() {
     let rows = gmP ? gmP.s : [...new Map([...(lk?.s || []), ...d.p.flatMap(p => p.s)].map(r => [r[0], r])).values()]; rows = rows.filter(ok);
     if (gmP) { $('gmName').textContent = gmNm(gmP); $('gmSub').textContent = gmCount(rows.length, rows.filter(r => !stat(r).n).length, gmP); gmCover($('gmCov'), rows, true); }
     rows = gmArtists(rows); if (q.length) rows = rows.filter(r => { const t = gmFold(r[1] + ' ' + r[2]); return q.every(w => t.includes(w)); });
-    const vid = gmVidOn(), all = gmOrder(rows, by, stat), ask = vid ? all.filter(r => !r[7]).length : 0;
+    const vid = gmVidOn(), all = gmOrder(rows, by, stat, gmP && !gmP.liked ? bstTest() : null), ask = vid ? all.filter(r => !r[7]).length : 0;
     gmRows = vid ? all.filter(gmHasV) : all; $('gmSort').value = by; $('gmSortT').textContent = GM_SORT.find(x => x[0] === by)?.[1] || ''; $('gmPlay').disabled = $('gmShf').disabled = !gmRows.length;
     const count = gmRows.length.toLocaleString() + (vid ? ' music video' : ' song') + (gmRows.length === 1 ? '' : 's');
     $('gmMsg').textContent = vid && all.length && !all.some(r => r[7] != null) ? 'Music videos come with the next hourly update.'
@@ -6485,17 +6522,21 @@ function gmRender() {
     gmMore(stat); gmNextPaint();
   }
   const at = gmP ? gmP.at : Math.max(...d.p.map(p => p.at)); // when the job last read it from Spotify
-  $('gmFoot').textContent = (songs && gmRows.length ? 'Tap a song to play it, and the ones under it follow. + adds it to your queue. ' : '') + (gmP?.mix ? 'Songs leave this list once you’ve played or disliked them, and a new mix is made every morning at 5.' : gmP?.liked ? 'Songs you like show here within about an hour. Ones you unlike leave by the next morning.' : 'Songs you add or take out show here within about an hour.') + (gmP && at ? (gmP.mix ? ' This one was made ' : ' Last changed ') + new Date(at * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '');
+  $('gmFoot').textContent = (songs && gmRows.length ? 'Tap a song to play it, and the ones under it follow. The rising arrow makes it play more often: on top here and in each new Genres Mix. + adds it to your queue. ' : '') + (gmP?.mix ? 'Songs leave this list once you’ve played or disliked them, and a new mix is made every morning at 5.' : gmP?.liked ? 'Songs you like show here within about an hour. Ones you unlike leave by the next morning.' : 'Songs you add or take out show here within about an hour.') + (gmP && at ? (gmP.mix ? ' This one was made ' : ' Last changed ') + new Date(at * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '');
 }
 const gmCount = (n, no, p) => (p?.mix ? n + ' of ' + p.of + ' songs left' : n.toLocaleString() + (n === 1 ? ' song' : ' songs')) + (no ? ' · ' + (no === n ? 'none' : no.toLocaleString() + ' never') + ' played' : '');
 function gmMore(stat = gmStats()) {
-  const by = LS.get('gmSort', 'old'), F = document.createDocumentFragment();
+  const by = LS.get('gmSort', 'old'), F = document.createDocumentFragment(), bst = bstTest();
   for (const r of gmRows.slice(gmN, gmN + GM_STEP)) {
     const li = gmEl('li'), b = gmEl('button', 'gmr'), m = gmEl('span', 'gmt'), s = stat(r), a = gmEl('button', 't3q');
     m.append(gmEl('b', '', r[1]), gmEl('small', '', r[2]), gmEl('small', '', (s.n ? s.n + (s.n === 1 ? ' play' : ' plays') : 'Never played') + (/^added/.test(by) ? ' · ' + (r[3] ? 'Added ' + gmDay(r[3]) : 'Date added not known') : by === 'rel' ? ' · ' + gmOut(r[6]) : by === 'lately' ? ' · ' + s.d30 + ' in the last 30 days' : by === 'skip' ? ' · Skipped ' + s.sk + ' of ' + s.kn : s.last ? ' · ' + gmAgo(s.last) : ''))); if (s.lv) m.lastChild.prepend(gmEl('span', 'gmpill ' + HIT[s.lv][0], HIT[s.lv][1]));
-    b.append(gmCover(gmEl('div'), [r]), m); b.title = 'Play “' + r[1] + '”'; b.onclick = () => gmPlay(gmRows.indexOf(r)); li.dataset.id = r[0]; li._r = r; a.onclick = () => gmQueue(r, a); gmQMark(a, r); li.append(b, a); F.append(li);
+    b.append(gmCover(gmEl('div'), [r]), m); b.title = 'Play “' + r[1] + '”'; b.onclick = () => gmPlay(gmRows.indexOf(r)); li.dataset.id = r[0]; li._r = r; a.onclick = () => gmQueue(r, a); gmQMark(a, r);
+    const up = gmEl('button', 'gmb'); up.innerHTML = BST_I; bstPaint(up, bst(r), r[1]); up.onclick = () => gmBst(r, s.lv); li.append(b, up, a); F.append(li);
   }
   gmN = Math.min(gmRows.length, gmN + GM_STEP); $('gmL').append(F); gmMark();
+}
+function gmBst(r, lv) { // marks or unmarks it; the list keeps its place while the song moves to or from the top
+  const x = bstRow(r), on = !bstTest()(r), y = $('gmSheet').scrollTop, n = gmN; bstSet(x, on, lv); gmRender(); while (gmN < n && gmN < gmRows.length) gmMore(); $('gmSheet').scrollTop = y; bstSay(x, on);
 }
 $('gmSheet').addEventListener('scroll', () => { const S = $('gmSheet'); if (gmN < gmRows.length && S.scrollTop + S.clientHeight > S.scrollHeight - 1200) gmMore(); }, { passive: true });
 const gmQMark = (a, r) => { const on = gmQd.has(r[0]); a.innerHTML = on ? CHECK_S : PLUS_S; a.classList.toggle('done', on); a.disabled = on; a.title = a.ariaLabel = on ? 'In your queue' : 'Add “' + r[1] + '” to your queue'; };
@@ -6857,7 +6898,8 @@ function psMix(s) {
   const date = t => new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   const pl = plays === 1 ? '1 play' : plays + ' plays';
   let why, txt;
-  if (kind === 'n') { why = 'Just added'; txt = 'you added it on ' + date(added) + ' and it only had ' + pl; }
+  if (kind === 'b') { why = 'Play more often'; txt = 'you marked it to play more often'; }
+  else if (kind === 'n') { why = 'Just added'; txt = 'you added it on ' + date(added) + ' and it only had ' + pl; }
   else if (kind === 'h') {
     why = hit & 1 ? 'All-time hit' : hit & 2 ? 'Genre hit' : 'Your weekly pick';
     const r = [];
@@ -6867,7 +6909,7 @@ function psMix(s) {
     txt = r.join(', and ');
   } else if (!last) { why = 'No plays yet'; txt = 'your play log had no plays of it'; }
   else { why = 'Not heard in ' + ds(days(last)); txt = 'you hadn\'t heard it since ' + date(last) + ', one of the longest waits in GM · ' + genre; }
-  return { kind, why, txt: 'In the Genres Mix of ' + new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' (' + genre + ') because ' + txt + '.' };
+  return { kind, why, txt: 'In the Genres Mix of ' + new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (genre ? ' (' + genre + ')' : '') + ' because ' + txt + '.' };
 }
 // {n, first, prev, all, apple, top}: all = from the shared log (every device), else this device's own count.
 // The plays this app heard that the shared log doesn't have. Spotify's recently played list, which the log copies, leaves out
@@ -6944,7 +6986,7 @@ async function psGet(tok, tag, url = PS_URL) {
 }
 /* ---------- One memory for both apps (Kaj, Dec 31): Your week, skips, Keep and wrong videos match on the phone and the Mac ----------
    Each device writes only its own files on a branch of the private Genres Mix repo (SY_REF; it holds nothing else, so the mix's own
-   files are never touched): <device>.<day>.json with that day's plays and skips, and <device>.marks.json with wrong videos and Keep.
+   files are never touched): <device>.<day>.json with that day's plays and skips, and <device>.marks.json with wrong videos, Keep and songs marked to play more often.
    Every device reads the others' files and puts the logs together at reading time, by the same rules, so they show the same thing.
    Nothing is ever overwritten by another device; for a wrong video or Keep the latest choice wins. Uses the GitHub token from
    Settings, which needs Contents: Read and write to save (reading works without). Checks every 5 minutes ("unchanged" costs nothing)
@@ -7028,6 +7070,9 @@ function syTake(j) { // another device's marks; true if they changed anything he
     }
   }
   for (const [u, t] of Object.entries(j.k || {})) if (t > (K[u] || 0) && t <= max) { K[u] = t; ch = true; }
+  const B = { ...LS.get('bst', {}) }; let bc = false; // marked to play more often
+  for (const [id, v] of Object.entries(j.b || {})) if (/^[A-Za-z0-9]{22}$/.test(id) && Array.isArray(v) && v[1] > (B[id]?.[1] || 0) && v[1] <= max) { B[id] = [v[0] ? 1 : 0, v[1], String(v[2] || ''), String(v[3] || ''), +v[4] || 0]; bc = ch = true; }
+  if (bc) LS.set('bst', B);
   if (ch) { LS.set('syWv', W); LS.set('stKeep', K); saveCache(); }
   return ch;
 }
@@ -7045,8 +7090,8 @@ function syFiles() { // what this device should have saved: {file: text}
   const w = LS.get('syWv', {}), k = LS.get('stKeep', {});
   const n = searchesToday(), q = n ? { d: today(), n } : undefined; // how many of the shared 100 searches this device used
   const pn = LS.get('pn', null); if (pn) out[dev + '.push.json'] = JSON.stringify({ v: 1, ...pn }); // where to send its notifications
-  const r = LS.get('rq', null) || undefined, y = LS.get('ytB', undefined); // its Spotify playlist requests
-  if (Object.keys(w).length || Object.keys(k).length || q || r || y) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q, r, y });
+  const r = LS.get('rq', null) || undefined, y = LS.get('ytB', undefined), b = LS.get('bst', undefined); // its Spotify playlist requests; songs marked to play more often
+  if (Object.keys(w).length || Object.keys(k).length || q || r || y || b) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q, r, y, b });
   return out;
 }
 /* ---------- One set of YouTube lookups for both apps (Kaj, Dec 31) ----------
