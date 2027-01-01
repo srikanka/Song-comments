@@ -1288,6 +1288,8 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
 :root{--up:#5ef2a6;--onup:#04210f}
 .bon{display:none;font:800 13px/1 var(--ui);font-style:normal}
 .dock #dBst[aria-pressed=true],.gml .gmb[aria-pressed=true]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--up);color:var(--onup);box-shadow:0 0 0 2px rgb(94 242 166/.35),0 0 16px rgb(94 242 166/.55)}
+/* on/off shows at once: a colour fade waits its turn while the phone is busy */
+.dock #dBst,.dock #dBst *,.gml .gmb,.gml .gmb *{transition-property:transform!important}
 .dock #dBst[aria-pressed=true] svg,.gml .gmb[aria-pressed=true] svg{width:22px;height:20px;stroke-width:2.8}
 [aria-pressed=true]>.bon{display:block}
 .dpc .pbst{display:inline-block;padding:0 8px;border-radius:999px;background:var(--up);color:var(--onup);font-weight:800;box-shadow:0 0 9px rgb(94 242 166/.5)}
