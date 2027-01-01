@@ -16,7 +16,7 @@ It ends with `ALL PASSED` (exit code 0) or lists what failed (exit code 1). Need
 | `lost` | plays Spotify's list leaves out still count, and none counts twice |
 | `sync` | two devices share plays, skips, wrong videos and songs marked to play more often |
 | `youtube` | a video one device looked up isn't searched again by the other |
-| `playlists` | the GM playlists page: sorting, search, playing in the order shown, queueing, songs marked to play more often on top, and that browsing costs no Spotify requests |
+| `playlists` | the GM playlists page: sorting, search, playing in the order shown, queueing, songs marked to play more often on top, heard and disliked songs leaving the Genres Mix at once (disliked ones on Spotify too), and that browsing costs no Spotify requests |
 | `translate` | comments in other languages, also typed in English letters, get their English line, and English ones cost no request |
 | `status`, `mix` | the Spotify and YouTube icons, requests left and time blocked, playlist changes kept while Spotify refuses, the morning mix card, turning notifications on and off, the new mix message |
 

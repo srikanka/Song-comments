@@ -5162,12 +5162,26 @@ function lfGet() {
   const d = cfg.ghTok ? psData() : null, x = lfId && d?.lf?.[lfId]; if (!x) return null;
   return { name: x.n, of: x.of, at: x.at, n: lfLeft(d, x, true).length };
 }
+// The same songs by name, for one Spotify plays under another id than the playlist's: title without brackets or " - …" and the main
+// artist, the hourly job's rule (plays.name_key). Names come from the GM page's saved copy.
+let lfNm = null, lfNmOf = null;
+const lfKey = (n, a) => psClean((n || '').replace(/[\(\[][^\)\]]*[\)\]]/g, '').split(' - ')[0]) + '|' + psClean((a || '').split(', ')[0]);
+function lfNames() {
+  const d = gmData(); if (!d?.p) return null; if (lfNmOf === d) return lfNm;
+  lfNmOf = d; lfNm = new Map(); for (const l of [...d.p, { s: (d.l?.s || []).filter(r => r.length > 2) }]) for (const r of l.s) { const x = { k: lfKey(r[1], r[2]), r }; for (const i of [r[0], r[5]]) if (i && !lfNm.has(i)) lfNm.set(i, x); }
+  return lfNm;
+}
+const lfNow = () => !!stNow?.u && pcAt.k?.id === stNow.u + '@' + stNow.t && !!(pcAt.k.t || pcAt.k.h >= PC_MIN); // the song playing now has had its 30 seconds
 function lfLeft(d, x, now) { // now: the song playing right now counts as played too
-  const cut = Math.max((d.through || 0) * 1000 - 20000, x.at * 1000), got = new Set();
+  const cut = Math.max((d.through || 0) * 1000 - 20000, x.at * 1000), got = new Set(), by = new Set(), nm = lfNames(), bad = disTest();
+  const add = e => { got.add(e.u.split(':').pop()); if (nm && e.n) by.add(lfKey(e.n, e.an?.[0] || e.a)); };
   // a song changed in under 30 s doesn't count as played: Spotify never logs it, so it stays in the mix
-  for (const e of stLog()) if (e.t > cut && !(e.h < 30000 && e.sk === 1)) got.add(e.u.split(':').pop());
-  if (now && stNow?.u && stNow.t > cut) got.add(stNow.u.split(':').pop());
-  return x.u.filter(u => !u.split(' ').some(i => got.has(i)));
+  for (const e of stLog()) if (e.t > cut && !(e.h < 30000 && e.sk === 1)) add(e);
+  if (now && stNow?.u && stNow.t > cut) add(stNow);
+  return x.u.filter(u => { // disliked ones are out at once too, not at the next hourly update (Kaj, Jan 1)
+    const ids = u.split(' '), m = nm && ids.map(i => nm.get(i)).find(Boolean);
+    return !ids.some(i => got.has(i)) && !(m && by.has(m.k)) && !bad({ uri: 'spotify:track:' + ids[0], name: m?.r[1], alt: ids.slice(1).map(i => 'spotify:track:' + i) }, m ? m.r[2].split(', ') : []);
+  });
 }
 function upnCount() {
   const x = lfGet(), el = $('upnLeft');
@@ -5650,9 +5664,20 @@ $('inList').onclick = () => { if (!need()) return; $('plSheet').hidden = false; 
 // Re-check asks Spotify which playlists changed and re-reads only those (re-reading all of them is what trips Spotify's limit).
 $('plRefresh').onclick = () => { plMem = null; plForce = true; renderPls().finally(() => { plForce = false; }); };
 let disBusy = false;
-// A disliked song is left only in Disliked: it comes out of every other playlist of Kaj's (the generated mixes are left alone) and out of Liked Songs.
+// A disliked song is left only in Disliked: it comes out of every other playlist of Kaj's (Review Mix is left to the hourly job) and out of Liked Songs.
+// A disliked song also leaves the Genres Mix on Spotify right away (Kaj, Jan 1), once it can't be undone anymore; heard ones wait for the
+// hourly job, which takes them all out with one request. Only sent when the log says the song is still in the mix, under each id it has there.
+async function mixOut(uri) { // null: not in the mix, or left to the hourly job
+  const d = cfg.ghTok ? psData() : null, [pid, x] = Object.entries(d?.lf || {}).find(([, x]) => x.n === 'Genres Mix') || [], id = uri.split(':').pop(); if (!pid) return null;
+  const nm = lfNames(), flat = n => (n || '').toLowerCase().trim(), u = x.u.find(u => u.split(' ').includes(id)) || (nm?.get(id) && x.u.find(u => u.split(' ').some(i => { const a = nm.get(i)?.r, b = nm.get(id).r; return a && flat(a[1]) === flat(b[1]) && a[2] === b[2]; })));
+  if (!u) return null; let res = 'sent';
+  for (const i of u.split(' ')) if (await removeFrom({ id: pid, name: 'Genres Mix' }, 'spotify:track:' + i) === 'saved') res = 'saved';
+  if (res === 'sent') LS.set('disLog', LS.get('disLog', []).filter(y => y.uri !== uri)); // not waiting to leave the mix anymore (mxLeft)
+  return res;
+}
 async function cleanOut(uri, name, was, dsaved) {
   const out = []; let sv = dsaved ? 1 : 0;
+  try { const r = await mixOut(uri); if (r) out.push('Genres Mix'); if (r === 'saved') sv++; } catch {} // refused for another reason: the hourly job does it
   try {
     const list = (await playlists(1800000)).filter(p => p.name !== 'Disliked' && !MIXES.test(p.name));
     for (const p of list) { try { if ((await itemsOf(p)).includes(uri)) { if (await removeFrom(p, uri) === 'saved') sv++; out.push(p.name); } } catch {} }
@@ -6493,12 +6518,12 @@ const gmQd = new Set(), gmArt = new Map(); // songs queued since the app opened;
 const gmData = () => (gmMem ||= LS.get('gmS', null))?.d;
 const gmNm = p => p.n.replace(/^GM\s*·\s*/, ''), gmFold = t => (t || '').normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '');
 // The Genres Mix is first on the page (Kaj, Jan 1: "so i can sort that playlist"): what's left of it, as in "63 unplayed" (lfLeft). Its songs all come
-// from the GM playlists, so titles, covers and videos are theirs. Songs leave as they're played or disliked; "o" in the log's "mx" is its own order.
+// from the GM playlists, so titles, covers and videos are theirs. Songs leave 30 seconds into a play, or when disliked (gmSweep); "o" in the log's "mx" is its own order.
 function gmMix(d) {
   const p = cfg.ghTok ? psData() : null, [id, x] = Object.entries(p?.lf || {}).find(([, x]) => x.n === 'Genres Mix') || []; if (!x) return null;
   const by = new Map(), nr = new Map((p.mx?.o || []).map((t, i) => [t, i])), up = bstTest(), was = r => [r[0], r[5]].some(i => p.mx?.s?.[i]?.[0] === 'b') && !up(r), at = r => was(r) ? 1e6 : nr.get(r[0]) ?? nr.get(r[5]) ?? 1e6; // a mark taken off since the mix was made: not on top anymore
   for (const l of [...d.p, { s: (d.l?.s || []).filter(r => r.length > 2) }]) for (const r of l.s) for (const i of [r[0], r[5]]) if (i && !by.has(i)) by.set(i, r); // liked ones too: a song marked to play more often may be in no GM playlist
-  const s = [...new Set(lfLeft(p, x).map(u => u.split(' ').map(i => by.get(i)).find(Boolean)).filter(Boolean))].sort((a, b) => at(a) - at(b));
+  const s = [...new Set(lfLeft(p, x, lfNow()).map(u => u.split(' ').map(i => by.get(i)).find(Boolean)).filter(Boolean))].sort((a, b) => at(a) - at(b));
   return { id, n: x.n, at: x.at, of: x.of, mix: 1, s };
 }
 // Liked Songs (Kaj, Jan 1), newest like first. The job sends [id, when liked] for a song that's in a GM playlist, all of it for the others.
@@ -6599,7 +6624,7 @@ function gmPick(title, groups, now, done, find) {
 const gmPickX = () => { $('gmPick').hidden = true; $('gmPickQ').blur(); };
 function gmRender(keep) {
   if (keep !== true || !gmPin) { gmPin = bstTest(); gmLate = false; } // the songs on top: they change when the list is opened, sorted or played, never under your finger
-  const d = gmData(), L = $('gmL'), q = gmFold($('gmFind').value).split(/\s+/).filter(Boolean), by = gmSorted();
+  gmSigAt = gmSig(); const d = gmData(), L = $('gmL'), q = gmFold($('gmFind').value).split(/\s+/).filter(Boolean), by = gmSorted();
   const mix = d && gmMix(d), lk = d && gmLiked(d), lists = d ? [mix, bstRows(d), lk, ...d.p].filter(Boolean) : []; gmP = gmP && lists.find(p => p.id === gmP.id) || null; const songs = !!gmP || q.length > 0;
   $('gmBack').hidden = !gmP; $('gmH').textContent = gmP ? gmNm(gmP) : 'GM playlists'; $('gmHero').hidden = !gmP; $('gmBar').hidden = $('gmNext').hidden = $('gmVid').hidden = $('gmArtW').hidden = !songs || !d; $('gmVid').setAttribute('aria-pressed', gmVidOn());
   $('gmFind').placeholder = gmP ? 'Search in ' + gmNm(gmP) : 'Search songs and artists';
@@ -6614,7 +6639,7 @@ function gmRender(keep) {
       b.onclick = () => { gmTop = $('gmSheet').scrollTop; gmP = p; gmVid = false; gmBy = ''; $('gmFind').value = ''; gmRender(); $('gmSheet').scrollTop = 0; }; li.append(b); L.append(li);
     }
   } else {
-    let rows = gmP ? gmP.s : [...new Map([...(lk?.s || []), ...d.p.flatMap(p => p.s)].map(r => [r[0], r])).values()]; rows = rows.filter(ok);
+    let rows = gmP ? gmP.s : [...new Map([...(lk?.s || []), ...d.p.flatMap(p => p.s)].map(r => [r[0], r])).values()]; rows = rows.filter(ok); gmSrc = new Set(rows);
     if (gmP) { $('gmName').textContent = gmNm(gmP); $('gmSub').textContent = gmCount(rows.length, rows.filter(r => !stat(r).n).length, gmP); gmCover($('gmCov'), rows, true); }
     rows = gmArtists(rows); if (q.length) rows = rows.filter(r => { const t = gmFold(r[1] + ' ' + r[2]); return q.every(w => t.includes(w)); });
     const vid = gmVidOn(), all = gmOrder(rows, by, stat, gmP && !gmP.liked && !gmP.often ? gmPin : null), ask = vid ? all.filter(r => !r[7]).length : 0;
@@ -6627,7 +6652,7 @@ function gmRender(keep) {
     gmMore(stat); gmNextPaint();
   }
   const at = gmP ? gmP.at : Math.max(...d.p.map(p => p.at)); // when the job last read it from Spotify
-  $('gmFoot').textContent = (songs && gmRows.length ? 'Tap a song to play it, and the ones under it follow. The rising arrow makes it play more often: on top here and in each new Genres Mix. + adds it to your queue. ' : '') + (gmP?.mix ? 'Songs leave this list once you’ve played or disliked them, and a new mix is made every morning at 5.' : gmP?.often ? 'Tap a green arrow to turn it off: the song leaves this list and goes back to its normal place everywhere. ' : gmP?.liked ? 'Songs you like show here within about an hour. Ones you unlike leave by the next morning.' : 'Songs you add or take out show here within about an hour.') + (gmP && at ? (gmP.mix ? ' This one was made ' : ' Last changed ') + new Date(at * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '');
+  $('gmFoot').textContent = (songs && gmRows.length ? 'Tap a song to play it, and the ones under it follow. The rising arrow makes it play more often: on top here and in each new Genres Mix. + adds it to your queue. ' : '') + (gmP?.mix ? 'Songs leave this list 30 seconds into playing them, or when you dislike them. In Spotify itself, played ones leave at the next hourly update. A new mix is made every morning at 5.' : gmP?.often ? 'Tap a green arrow to turn it off: the song leaves this list and goes back to its normal place everywhere. ' : gmP?.liked ? 'Songs you like show here within about an hour. Ones you unlike leave by the next morning.' : 'Songs you add or take out show here within about an hour.') + (gmP && at ? (gmP.mix ? ' This one was made ' : ' Last changed ') + new Date(at * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '');
 }
 const gmCount = (n, no, p) => (p?.mix ? n + ' of ' + p.of + ' songs left' : n.toLocaleString() + (n === 1 ? ' song' : ' songs')) + (no ? ' · ' + (no === n ? 'none' : no.toLocaleString() + ' never') + ' played' : '');
 function gmMore(stat = gmStats()) {
@@ -6651,7 +6676,29 @@ function gmBst(r, lv) {
 $('gmSheet').addEventListener('scroll', () => { const S = $('gmSheet'); if (gmN < gmRows.length && S.scrollTop + S.clientHeight > S.scrollHeight - 1200) gmMore(); }, { passive: true });
 const gmQMark = (a, r) => { const on = gmQd.has(r[0]); a.innerHTML = on ? CHECK_S : PLUS_S; a.classList.toggle('done', on); a.disabled = on; a.title = a.ariaLabel = on ? 'In your queue' : 'Add “' + r[1] + '” to your queue'; };
 function gmMark() { for (const li of $('gmL').children) if (li._r) li.classList.toggle('on', !!cur?.id && (cur.id === li._r[0] || cur.id === li._r[5])); }
-every(1000, () => { if (!$('gmSheet').hidden) gmMark(); });
+every(1000, () => { if (!$('gmSheet').hidden) { gmMark(); gmSweep(); } });
+// Songs leave the open page as soon as they're heard (the mix) or disliked (every list), without waiting for the hourly update (Kaj, Jan 1). Only
+// those rows go; the others keep their place under your finger. A song that comes back, like after Undo, is put back by making the list again.
+let gmSrc = new Set(), gmSigAt = '';
+function gmSig() {
+  const L = syLog(), p = (plMem?.list || LS.get('plList', []) || []).find(x => x.name === 'Disliked'), u = p && idx[p.id] ? withQ(p.id, idx[p.id].uris) : [];
+  return [L.length, L[L.length - 1]?.t, u.length, u[u.length - 1], lfNow() && stNow.u, psData()?.through].join();
+}
+function gmSweep() {
+  const d = gmData(), s = gmSig(); if (!d || s === gmSigAt) return; gmSigAt = s;
+  if (!gmP && !$('gmFind').value.trim()) return gmKeep(); // the playlists with their counts
+  const mix = gmP?.mix ? gmMix(d) : null, set = mix && new Set(mix.s), ok = gmOk(), stay = r => ok(r) && (!set || set.has(r));
+  if ([...(set || gmP?.s || [])].some(r => ok(r) && !gmSrc.has(r))) return gmKeep();
+  if (![...gmSrc].some(r => !stay(r))) return;
+  if (mix) gmP = mix; gmSrc = new Set([...gmSrc].filter(stay)); gmRows = gmRows.filter(stay);
+  if (!gmRows.length || $('gmMsg').textContent) return gmKeep();
+  for (const li of [...$('gmL').children]) if (li._r && !stay(li._r)) {
+    li._r = null; gmN--; li.style.pointerEvents = 'none'; if (reduced()) { li.remove(); continue; }
+    li.style.overflow = 'hidden'; li.animate([{ height: li.offsetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 260, easing: 'ease-out' }); setTimeout(() => li.remove(), 250);
+  }
+  if (gmP) { const stat = gmStats(), l = [...gmSrc]; $('gmSub').textContent = gmCount(l.length, l.filter(r => !stat(r).n).length, gmP); }
+  if (gmN < gmRows.length && gmN < GM_STEP) gmMore(); gmNextPaint();
+}
 const gmFail = e => { $('gmMsg').textContent = /404/.test(e.message) ? GM_NODEV : e.message; $('gmMsg').scrollIntoView({ block: 'center' }); };
 async function gmQueue(r, a) {
   if (!(auth && canPlay())) return gmFail(new Error(GM_CONNECT));
