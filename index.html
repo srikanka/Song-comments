@@ -1173,6 +1173,10 @@ body.crmp #bgArt{opacity:0!important;transition:none}
 #bgVid.off{opacity:0;transition-duration:.35s}
 #bgArt>.morph{z-index:-2}
 body[data-v=lyrics] #bgVid,body:not(.docked) #bgVid{visibility:hidden}
+/* Marked to play more often: the button's rising arrow, big, drawn from left to right (Kaj, Jan 1) */
+.fpop .rise{position:absolute;left:50%;top:44%;width:min(72%,340px);height:auto;transform:translate(-50%,-50%);overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fpop .rise .g{stroke:rgb(94 242 166/.28);stroke-width:17}.fpop .rise .l{stroke:var(--up);stroke-width:8}
+.fpop.rise>b{top:auto;bottom:12%;translate:none;font-size:min(9vw,46px);background-image:linear-gradient(0deg,#3fdc8c,#d9ffeb);filter:drop-shadow(0 3px 8px rgb(0 20 10/.9))}
 /* Kaj (Dec 31): a short animation over the cover when a song starts, by what kind of song it is, see songPop(). Gone after 1 to 4 s. */
 .fpop{position:fixed;left:0;top:0;right:0;z-index:3;overflow:hidden;pointer-events:none}
 .fpop i{position:absolute;inset:0;background:radial-gradient(75% 60% at 50% 52%,rgb(12 6 4/.8),rgb(12 6 4/.5) 60%,rgb(12 6 4/.25))}
@@ -3737,6 +3741,7 @@ $('covBtn').onclick = () => covSet(false);
 /* ---------- a short animation over the cover when a song starts (Kaj, Dec 31) ----------
    Massive Hit and Hit: fire. Milestone plays (10th, when it stops being New, 25th, 50th, every 100th): the number in gold. First play and New: sparkles. Neglected, or not
    heard for a month: dust lies on the cover and is blown off upward from near the bottom, more of it the longer it's been. Often skipped: the cover wobbles. Hot: embers. Only the biggest one plays,
+   but a song marked to play more often always gets the rising arrow instead (Kaj, Jan 1), drawn once as a small SVG,
    once per play, in a song's first seconds and only on the comments screen. One short canvas, then everything is removed: nothing keeps
    running (Kaj's phone ran hot). A crumpled cover or a heart goes first; a skip or Dislike ends it. */
 function popKind(e, gold) { // the biggest one that fits; the tiers are the same as the pills
@@ -3775,7 +3780,7 @@ function songPop(s) {
     if ((at() > 25000 || !pos.playing) && Date.now() - t0 < 1500) { songPop.t = setTimeout(go, 150); return; } // the play position can arrive a moment after the song
     if (at() > 25000 || !pos.playing || (l && l.u === s.uri && Math.abs(start - l.start) < 15000)) return; // opened mid-song, or already shown for this play
     if (document.hidden || view !== 'comments' || sheetOpen() || !document.body.classList.contains('docked') || document.body.classList.contains('mnu')) return;
-    const o = popKind(popFacts(s)); if (!o) return;
+    const o = bstFind(bstCur(s)).length ? { k: 'rise', name: 'Playing more often' } : popKind(popFacts(s)); if (!o) return;
     songPop.last = { u: s.uri, start }; popRun(s, o);
   };
   clearTimeout(songPop.t); songPop.t = setTimeout(go, 0);
@@ -3790,15 +3795,24 @@ function popRun(s, o) {
     for (const id of ['dLike', 'dDis']) an.push($(id).animate([{ scale: 1 }, { scale: 1.07 }, { scale: 1 }, { scale: 1.07 }, { scale: 1 }], { duration: 950, easing: 'ease-in-out' }));
     popRun.stop = () => { for (const a of an) a.cancel(); popRun.stop = null; }; an[0].onfinish = () => { popRun.stop = null; }; return;
   }
-  const W = innerWidth, H = $('dock').getBoundingClientRect().top, box = document.createElement('div'), END = still ? 1800 : { mega: 4200, gold: 3200, hit: 2600, first: 2800, new: 2000, dust: 2800 + 700 * o.amt, hot: 2400 }[K];
+  const W = innerWidth, H = $('dock').getBoundingClientRect().top, box = document.createElement('div'), END = still ? 1800 : { mega: 4200, gold: 3200, hit: 2600, first: 2800, new: 2000, dust: 2800 + 700 * o.amt, hot: 2400, rise: 2600 }[K];
   box.className = 'fpop ' + K; box.setAttribute('aria-hidden', 'true'); box.style.height = H + 'px';
   box.innerHTML = '<i></i><canvas></canvas>' + (o.name ? '<b>' + o.name + '</b>' : ''); document.body.append(box);
   if (K === 'dust' && !still) box.append(box.children[1]); // the dust lies over the words, so they show where it's blown clear
+  if (K === 'rise') box.children[1].outerHTML = '<svg class="rise" viewBox="0 0 120 100"><g class="z">' + ['g', 'l'].map(c => '<path class="' + c + '" pathLength="1" d="M6 88L32 58L48 74L74 38L87 51L113 15"/>').join('') + '</g><g class="h">' + ['g', 'l'].map(c => '<path class="' + c + '" d="M88 13H115V40"/>').join('') + '</g></svg>';
   const dim = box.querySelector('i'), cv = box.querySelector('canvas'), name = box.querySelector('b'); let raf = 0, over = false;
   const stop = popRun.stop = () => { if (over) return; over = true; cancelAnimationFrame(raf); clearTimeout(end); box.remove(); for (const a of an) a.cancel(); if (popRun.stop === stop) popRun.stop = null; };
   const end = setTimeout(stop, END + 100), k = 1 / END, full = K === 'mega' || K === 'hit' ? 1 : .8;
   dim.animate([{ opacity: 0 }, { opacity: full, offset: .1 }, { opacity: full, offset: .72 }, { opacity: 0 }], { duration: END, fill: 'both' });
   if (still) { name.animate([{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: END, fill: 'both' }); return; }
+  if (K === 'rise') { // the zigzag climbs, the arrowhead snaps on, then the whole arrow shoots off up and to the right
+    const v = box.querySelector('svg'), h = v.querySelector('.h');
+    for (const l of v.querySelectorAll('.z path')) { l.style.strokeDasharray = '1 2'; l.animate([{ strokeDashoffset: 1.1 }, { strokeDashoffset: 1.1, offset: 80 * k, easing: 'cubic-bezier(.45,.05,.4,1)' }, { strokeDashoffset: 0, offset: 850 * k }, { strokeDashoffset: 0 }], { duration: END, fill: 'both' }); }
+    h.style.transformOrigin = '113px 15px'; h.animate([{ transform: 'scale(0)' }, { transform: 'scale(0)', offset: 760 * k, easing: 'ease-out' }, { transform: 'scale(1.3)', offset: 930 * k }, { transform: 'scale(1)', offset: 1050 * k }, { transform: 'scale(1)' }], { duration: END, fill: 'both' });
+    v.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 0', opacity: 1, offset: .74, easing: 'ease-in' }, { translate: '-14px 12px', opacity: 1, offset: .81, easing: 'ease-in' }, { translate: '45vw -40vh', opacity: 0 }], { duration: END, fill: 'both' });
+    name.animate([{ opacity: 0 }, { opacity: 0, offset: 800 * k }, { opacity: 1, offset: 1050 * k }, { opacity: 1, offset: .78 }, { opacity: 0 }], { duration: END, fill: 'both' });
+    navigator.vibrate?.(15); return;
+  }
   if (K === 'dust') {
     name.animate([{ opacity: 0 }, { opacity: 0, offset: 520 * k }, { opacity: 1, offset: 820 * k }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: END, fill: 'both' });
     an.push($('cview').animate([{ opacity: 1 }, { opacity: 0, offset: .07 }, { opacity: 0, offset: .84 }, { opacity: 1 }], { duration: END })); // the comment waits until the cover is clean
