@@ -1250,6 +1250,8 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
 .gmsort select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:17px}.gmsort select option{color:#111;background:#fff}
 .gmsort:focus-within{outline:2px solid var(--hi);outline-offset:3px;border-radius:12px}
 #gmPlay{flex:none;height:58px;min-height:58px;padding:0 24px 0 16px;display:flex;align-items:center;gap:7px;border-radius:999px;font-size:20px;font-weight:700;border-color:transparent;background:var(--grad);color:var(--onac);box-shadow:0 8px 22px rgb(0 0 0/.4)}
+#gmShf{flex:none;width:58px;height:58px;min-height:58px;padding:0;margin-left:auto;display:grid;place-items:center;border-radius:999px;border-color:transparent;background:rgb(255 255 255/.16);color:#fff}
+#gmShf svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 #gmPlay svg{width:30px;height:30px;fill:currentColor}
 #gmVid{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 17px 0 13px;margin:0 0 12px;border-radius:999px;font-size:16.5px;font-weight:600}#gmVid[hidden]{display:none}
 #gmVid svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}#gmVid svg .f{fill:currentColor;stroke:none}
@@ -1536,7 +1538,7 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
   <div class="shead"><button id="gmBack" aria-label="Back to all GM playlists" title="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><h2 id="gmH">GM playlists</h2><button id="gmClose" class="primary">Done</button></div>
   <input class="gmfind" id="gmFind" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs and artists" placeholder="Search songs and artists">
   <div class="gmhero" id="gmHero" hidden><div class="gmcov" id="gmCov"></div><div><b id="gmName"></b><small id="gmSub"></small></div></div>
-  <div class="gmbar" id="gmBar" hidden><label class="gmsort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/></svg><span id="gmSortT"></span><select id="gmSort" aria-label="Sort by"></select></label><button id="gmPlay" aria-label="Play these songs in this order" title="Play in this order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>Play</button></div>
+  <div class="gmbar" id="gmBar" hidden><label class="gmsort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/></svg><span id="gmSortT"></span><select id="gmSort" aria-label="Sort by"></select></label><button id="gmShf" aria-label="Shuffle: play these songs in random order" title="Shuffle these songs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3.5h4.5V8"/><path d="M4 20L20.5 3.5"/><path d="M20.5 16v4.5H16"/><path d="M14.8 14.8l5.7 5.7"/><path d="M4 4l5 5"/></svg></button><button id="gmPlay" aria-label="Play these songs in this order" title="Play in this order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>Play</button></div>
   <button id="gmVid" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path class="f" d="M10 8.8v6.4l5.2-3.2z"/></svg>Music videos only</button>
   <div class="gmnext" id="gmNext" hidden><button data-n="10">Queue top 10</button><button data-n="20">Queue top 20</button></div>
   <p id="gmMsg" class="plin" role="status"></p>
@@ -6369,7 +6371,7 @@ function gmRender() {
     if (gmP) { $('gmName').textContent = gmNm(gmP); $('gmSub').textContent = gmCount(rows.length, rows.filter(r => !stat(r).n).length, gmP); gmCover($('gmCov'), rows, true); }
     if (q.length) rows = rows.filter(r => { const t = gmFold(r[1] + ' ' + r[2]); return q.every(w => t.includes(w)); });
     const vid = gmVidOn(), all = gmOrder(rows, by, stat), ask = vid ? all.filter(r => !r[7]).length : 0;
-    gmRows = vid ? all.filter(gmHasV) : all; $('gmSort').value = by; $('gmSortT').textContent = GM_SORT.find(x => x[0] === by)?.[1] || ''; $('gmPlay').disabled = !gmRows.length;
+    gmRows = vid ? all.filter(gmHasV) : all; $('gmSort').value = by; $('gmSortT').textContent = GM_SORT.find(x => x[0] === by)?.[1] || ''; $('gmPlay').disabled = $('gmShf').disabled = !gmRows.length;
     const count = gmRows.length.toLocaleString() + (vid ? ' music video' : ' song') + (gmRows.length === 1 ? '' : 's');
     $('gmMsg').textContent = vid && all.length && !all.some(r => r[7] != null) ? 'Music videos come with the next hourly update.'
       : (gmRows.length ? (GM_ONLY[by] ? GM_ONLY[by][1](count) : vid ? count + '.' : by === 'rel' && !gmRows.some(r => r[6]) ? 'Release dates come with the next hourly update.' : '')
@@ -6420,13 +6422,20 @@ async function gmTopQ(b) {
 }
 for (const b of $('gmNext').children) b.onclick = () => gmTopQ(b);
 let gmPlaying = false;
-async function gmPlay(i) {
-  const run = gmRows.slice(i, i + GM_RUN); if (!run.length || gmPlaying) return;
+// Shuffle (Kaj, Jan 1: the songs shown, "a true random shuffle"): a new draw at each press, from everything shown, where every song has the
+// same chance of every place (Fisher-Yates, on the browser's secure random numbers; no song is favoured or held back). Spotify gets a list
+// that's already mixed, with its own shuffle off, because that one isn't purely random.
+function gmRnd(n) { // a whole number from 0 up to n, all equally likely: the uneven tail of the 32-bit range is drawn again
+  const top = 2 ** 32 - 2 ** 32 % n, a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= top); return a[0] % n;
+}
+function gmDraw(rows, n = GM_RUN) { const a = rows.slice(), k = Math.min(n, a.length); for (let i = 0; i < k; i++) { const j = i + gmRnd(a.length - i); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, k); }
+async function gmPlay(i, run = gmRows.slice(i, i + GM_RUN)) {
+  const mixed = i == null; if (!run.length || gmPlaying) return;
   gmPlaying = true; $('gmMsg').textContent = '';
   const uris = run.map(r => 'spotify:track:' + r[0]), can = auth && canPlay(), was = shfOn === true;
   try {
     if (can && shfOn !== false) await gmNoShf().catch(() => {}); // with nothing active it can't be set yet: gmCheck does it once the music runs
-    await gmStart(uris); qToast('Playing “' + run[0][1] + '”' + (was ? '. Shuffle is off, so the order holds' : '')); setTimeout(poll, 900);
+    await gmStart(uris); qToast(mixed ? 'Shuffled ' + (run.length < gmRows.length ? run.length + ' of the ' + gmRows.length.toLocaleString() : run.length) + (gmRows.length === 1 ? ' song' : ' songs') + '. First: “' + run[0][1] + '”' : 'Playing “' + run[0][1] + '”' + (was ? '. Shuffle is off, so the order holds' : '')); setTimeout(poll, 900);
     if (can) await gmCheck(run, uris).catch(() => {});
   } catch (e) { gmFail(e); }
   gmPlaying = false;
@@ -6459,6 +6468,7 @@ for (const g of new Set(GM_SORT.map(x => x[2]))) { const o = document.createElem
 $('gmSort').onchange = () => { LS.set('gmSort', $('gmSort').value); gmRender(); };
 $('gmVid').onclick = () => { gmVid = !gmVid; gmRender(); };
 $('gmPlay').onclick = () => gmPlay(0);
+$('gmShf').onclick = () => gmPlay(null, gmDraw(gmRows));
 $('gmBack').onclick = () => { gmP = null; gmVid = false; $('gmFind').value = ''; gmRender(); $('gmSheet').scrollTop = gmTop; };
 { let t; $('gmFind').oninput = () => { clearTimeout(t); t = setTimeout(gmRender, 180); }; }
 $('gmBtn').onclick = $('gmDock').onclick = $('gmIdle').onclick = $('gmUp').onclick = gmOpen;
