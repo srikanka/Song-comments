@@ -29,5 +29,7 @@ const { chromium, world, ok, kind: k, open: f } = require('./harness.js');
  deny='GET.*me/playlists'; await p.evaluate(()=>E("sp('me/playlists?limit=1').catch(()=>{})")); ok(k+' a refused request is counted apart',/,1$/.test(await rq()),await rq());
  await p.evaluate(()=>E("(['pl','plw'].forEach(x=>svB(x).ok=0),LS.set('qLog',null))")); t=await get({v:1,at:S,since:S-31200,until:S+7200,last:[S-90000,S-79200],used:{jobs:100},from:S-90000,ns:[300],est:300}); ok(k+' how long it has been blocked',/^blocked for 8 h 40 min \| .*changes since/.test(t[0])&&/came after 300/.test(t[0])&&/Spotify says to try again at/.test(t[0]),t[0]);
  await p.evaluate(()=>E("markQuota(),LS.set('ytOutAt',Date.now()-11100000),svDraw()")); ok(k+' YouTube used up for',(await p.evaluate(()=>E('svYouTube().h')))==='blocked for 3 h 5 min'); await p.waitForTimeout(500); await p.screenshot({path:k+'-blocked.png'}); ok(k+' the card stays on the screen',await p.evaluate(()=>{const r=svp.getBoundingClientRect();return r.height>150&&r.top>=40;}));
+ const mk=await p.evaluate(()=>E("(LS.set('ytOut',''),LS.set('ytB',[]),markQuota(),markQuota(),JSON.parse(Object.entries(syFiles()).find(([f])=>/marks/.test(f))[1]))"));
+ ok(k+' shares what the requests were for, and the searches counted when YouTube refused',Object.values(mk.r.k)[0].change===1&&Object.values(mk.r.k)[0].list>=1&&mk.y.length===1&&mk.y[0].n>=38,JSON.stringify([mk.r.k,mk.y]));
  ok(k+' no errors',!p.errs.length,p.errs.join());await p.context().close();}
 await b.close()})()
