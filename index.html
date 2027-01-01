@@ -6388,7 +6388,7 @@ function bstSet(x, on, lv = 0) {
 }
 const bstPaint = (b, on, n) => { b.setAttribute('aria-pressed', String(on)); b.title = b.ariaLabel = on ? 'Playing “' + n + '” more often, tap to stop' : 'Play “' + n + '” more often'; };
 function bstShow() { if (cur?.uri) bstPaint($('dBst'), bstFind(bstCur(cur)).length > 0, cur.name); }
-const bstSay = (x, on) => qToast(!on ? '“' + x.n + '” is back to normal.' : !cfg.ghTok ? 'Marked on this device. To get it on top of the Genres Mix, add the GitHub token in Settings.' : '“' + x.n + '” will play more often: on top of its GM playlists here now, and of each new Genres Mix from the next one.', on ? 5000 : undefined);
+const bstSay = (x, on) => qToast(!on ? '“' + x.n + '” is back to normal.' : !cfg.ghTok ? 'Marked on this device. To get it on top of the Genres Mix, add the GitHub token in Settings.' : '“' + x.n + '” goes on top: in its GM playlists now, and in every new Genres Mix.', on ? 5000 : undefined);
 function bstEnd(ids) { // a marked song that became a Massive Hit has got there
   const done = [];
   for (const [id, v] of Object.entries(LS.get('bst', {}))) {
