@@ -1,8 +1,8 @@
 // The Spotify and YouTube icons, and a playlist change that is kept while Spotify refuses.
 const { chromium, world, ok, kind: k, open: f } = require('./harness.js');
 (async()=>{const b=await chromium.launch();{
- const w=world({pls:['GM · Alternative']}); let log='2026-01-01 00:00,ok,ok', deny=''; const a0=w.api; let asks=0;
- w.api=(m,u,bd)=>{ if(/quota_log/.test(u)){asks++;return {status:200,text:log};} if(deny&&new RegExp(deny).test(m+' '+u)) return {status:deny.includes('youtube')?403:429,text:JSON.stringify({error:{reason:'QUOTA_EXCEEDED',message:'quota exceeded',errors:[{reason:'quotaExceeded'}]}})}; return a0(m,u,bd); };
+ const w=world({pls:['GM · Alternative']}); let log='2026-01-01 00:00,ok,ok', deny=''; const a0=w.api; let asks=0, qs=null;
+ w.api=(m,u,bd)=>{ if(/quota_log/.test(u)){asks++;return {status:200,text:log};} if(/quota_status/.test(u)) return qs?{status:200,text:JSON.stringify(qs)}:{status:404,text:'{}'}; if(deny&&new RegExp(deny).test(m+' '+u)) return {status:deny.includes('youtube')?403:429,text:JSON.stringify({error:{reason:'QUOTA_EXCEEDED',message:'quota exceeded',errors:[{reason:'quotaExceeded'}]}})}; return a0(m,u,bd); };
  const p=await f(b,w,{wait:6500}); const st=()=>p.evaluate(()=>[E('svDraw(),svDraw.k'),E('svSpotify().t'),E('svYouTube().t')].join(' | '));
  const H=()=>p.evaluate(()=>dock.offsetHeight);
  const h1=await H(); await p.evaluate(()=>{svc.style.display='none'}); const h0=await H(); await p.evaluate(()=>{svc.style.display=''}); ok(k+' bar height same',h1===h0,h0+' '+h1);
@@ -16,5 +16,18 @@ const { chromium, world, ok, kind: k, open: f } = require('./harness.js');
  deny='youtube'; await p.evaluate(()=>E("yt('search',{}).catch(e=>{if(isQuota(e))markQuota()})")); s=await st(); ok(k+' yt grey',s.startsWith('10'),s);
  await p.evaluate(()=>E("(rlState.plw.until=Date.now()+5e6,rlState.plw.quota=true,rlState.plw.last=Date.now(),saveRl())")); await p.evaluate(()=>E('(svOpen(false),svDraw())')); await p.waitForTimeout(600); await p.screenshot({path:k+'-grey.png'});
  await p.click('#svc');await p.waitForTimeout(200);await p.click('#dMenu');await p.waitForTimeout(400);ok(k+' menu closes it',await p.evaluate(()=>!svp.classList.contains('on')&&document.body.classList.contains('mnu')));
+ // requests left and time blocked: counted here, added to the other devices' counts from GitHub
+ deny=''; await p.evaluate(()=>E("(['pl','plw'].forEach(x=>Object.assign(svB(x),{until:0,hits:0,quota:false,from:0,last:0,ok:0})),saveRl(),LS.set('qLog',null),LS.set('rq',null),LS.set('ytOut',''),cfg.sq={day:today(),n:38})"));
+ const S=Math.floor(Date.now()/1000), get=async q=>{qs=q;await p.evaluate(()=>{E("LS.set('qSt',null)");return E('qsFetch()')});return p.evaluate(()=>['svSpotify()','svYouTube()'].map(x=>{const r=E(x);return (r.h||'')+' | '+r.t;}));};
+ await p.evaluate(()=>E("sp('me/playlists?limit=1').then(()=>sp('playlists/pl0/items','POST',{uris:['spotify:track:zy']}))")); await p.evaluate(()=>E("sp('me')"));
+ const rq=()=>p.evaluate(()=>E("Object.values(LS.get('rq',{h:{}}).h).reduce((a,c)=>a.map((x,i)=>x+c[i]),[0,0,0]).join()"));
+ const r0=await rq(), [n0]=r0.split(',').map(Number), mine=r0.split(',').slice(0,2).reduce((a,c)=>a+ +c,0); ok(k+' counts playlist reads and changes, nothing else',n0>=1&&/^\d+,1,0$/.test(r0),r0);
+ let t=await get({v:1,at:S,since:0,until:0,last:[S-90000,S-79200],used:{jobs:100},from:S-60,ns:[],est:0}); ok(k+' no number left until a block was counted',new RegExp(mine+100+' playlist requests counted since').test(t[0])&&/doesn’t say how many/.test(t[0])&&/for 3 h\./.test(t[0])&&/^ \| /.test(t[0]),t[0]);
+ ok(k+' YouTube searches left',/^about 62 left/.test(t[1]),t[1]);
+ const dev=await p.evaluate(()=>E('syDev()')); t=await get({v:1,at:S,since:0,until:0,last:[S-90000,S-79200],used:{jobs:100,[dev]:50},from:S-90000,ns:[300,280],est:290}); ok(k+' about how many are left',t[0].startsWith('about '+(190-mine)+' left'),t[0]);
+ await p.evaluate(()=>E("(dMenu(false),svOpen(true))")); await p.waitForTimeout(3500); await p.screenshot({path:k+'-left.png'});
+ deny='GET.*me/playlists'; await p.evaluate(()=>E("sp('me/playlists?limit=1').catch(()=>{})")); ok(k+' a refused request is counted apart',/,1$/.test(await rq()),await rq());
+ await p.evaluate(()=>E("(['pl','plw'].forEach(x=>svB(x).ok=0),LS.set('qLog',null))")); t=await get({v:1,at:S,since:S-31200,until:S+7200,last:[S-90000,S-79200],used:{jobs:100},from:S-90000,ns:[300],est:300}); ok(k+' how long it has been blocked',/^blocked for 8 h 40 min \| .*changes since/.test(t[0])&&/came after 300/.test(t[0])&&/Spotify says to try again at/.test(t[0]),t[0]);
+ await p.evaluate(()=>E("markQuota(),LS.set('ytOutAt',Date.now()-11100000),svDraw()")); ok(k+' YouTube used up for',(await p.evaluate(()=>E('svYouTube().h')))==='blocked for 3 h 5 min'); await p.waitForTimeout(500); await p.screenshot({path:k+'-blocked.png'}); ok(k+' the card stays on the screen',await p.evaluate(()=>{const r=svp.getBoundingClientRect();return r.height>150&&r.top>=40;}));
  ok(k+' no errors',!p.errs.length,p.errs.join());await p.context().close();}
 await b.close()})()
