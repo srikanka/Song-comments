@@ -1261,6 +1261,8 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
 .gml .gmt small{font-size:15.5px;line-height:1.3;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gml li.on .gmt b{color:var(--hi)}
 .gml .t3q{width:46px;height:46px;min-height:46px;background:none;border-color:transparent}.gml .t3q svg{width:25px;height:25px}.gml .t3q.done{background:none;color:var(--hi)}
+.gmpill{display:inline-block;margin-right:7px;padding:1px 9px;border-radius:999px;font-size:14px;line-height:1.4;font-weight:700}
+.gmpill.phot{background:linear-gradient(0deg,rgb(255 120 20/.42),rgb(255 180 70/.26));color:#ffeacc}.gmpill.phit{background:linear-gradient(0deg,rgb(255 110 20/.72),rgb(225 35 15/.66));color:#fff0e4}.gmpill.pmega{background:linear-gradient(0deg,#ffe066,#ffa126 50%,#ff6426);color:#241200}
 .gmidle{margin-top:14px;min-height:48px}
 #gmUp{min-height:46px}
 .gmnext{display:flex;gap:10px;margin:0 0 12px}.gmnext[hidden]{display:none}.gmnext button{flex:1;min-width:0;min-height:48px;padding:0 8px;font-size:17px;white-space:nowrap}
@@ -3607,7 +3609,7 @@ $('covBtn').onclick = () => covSet(false);
    running (Kaj's phone ran hot). A crumpled cover or a heart goes first; a skip or Dislike ends it. */
 function popKind(e, gold) { // the biggest one that fits; the tiers are the same as the pills
   if (!e) return null;
-  const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = e.n < 10 ? 0 : Math.max(tt, e.rate || 0), days = e.prev ? (Date.now() - e.prev) / 864e5 : 0;
+  const lv = hitLv(e), days = e.prev ? (Date.now() - e.prev) / 864e5 : 0;
   if (lv === 3) return { k: 'mega', name: 'Massive<br>Hit' };
   if (gold && (e.n === 10 || e.n === 25 || e.n === 50 || (e.n && e.n % 100 === 0))) return { k: 'gold', name: pcOrd(e.n) + '<small>play</small>' };
   if (lv === 2) return { k: 'hit', name: 'Hit' };
@@ -6208,7 +6210,7 @@ function pcShow(s) {
   const neg = () => { if (e.mx?.kind === 'o') return; const t = document.createElement('span'); t.className = 'pneg'; t.textContent = 'Neglected'; el.append(t); }; // the Genres Mix's longest-unheard songs (Kaj, Dec 19); not "New" then
   const part = txt => { const t = document.createElement('span'); t.className = 'pcp'; t.textContent = txt; const d = document.createElement('span'); d.className = 'pcs'; d.textContent = ' · '; el.append(d, t); }; // moves to the next line in one piece when the row is full (Kaj, Dec 22)
   if (e.n <= 1 && !e.prev) { b.textContent = pcTxt(e); if (e.n) pcFlip(b, e, s); el.append(b); if (e.ng) neg(); else pill('pnew', 'New'); if (e.mx) mix(); }
-  else { b.textContent = pcTxt(e); if (e.n) pcFlip(b, e, s); el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const tt = e.top?.pct ? (e.top.pct === 1 ? 3 : e.top.pct <= 10 ? 2 : 1) : 0, lv = Math.max(tt, e.rate || 0); if (lv) pill(['', 'phot', 'phit', 'pmega'][lv], ['', 'Hot', 'Hit', 'Massive Hit'][lv]); } if (e.ng) neg(); if (e.mx) mix(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
+  else { b.textContent = pcTxt(e); if (e.n) pcFlip(b, e, s); el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const lv = hitLv(e); if (lv) pill(...HIT[lv]); } if (e.ng) neg(); if (e.mx) mix(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
   el.title = (e.mx ? e.mx.txt + ' ' : '') + (e.wait ? 'This play counts after 30 seconds of listening. ' : '') + 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top?.genre ? ' It\'s #' + e.top.rank.toLocaleString() + ' most played of the ' + e.top.of.toLocaleString() + ' songs in GM · ' + e.top.genre + (e.top.pct ? ' (top ' + e.top.pct + '% tier)' : '') + '.' + (e.ovr ? ' Across all your songs: #' + e.ovr.rank.toLocaleString() + ' of ' + e.ovr.of.toLocaleString() + '.' : '') : e.top?.pct ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.rate && e.n >= 10 ? ' ' + (e.rate === 2 ? 'Hit' : 'Hot') + ' by how often you pick it yourself: ' + e.wk + ' plays a week (not counting Genres Mix or Review Mix).' : '') + (e.ng && e.mx?.kind !== 'o' ? ' Neglected: ' + (e.ng.last ? 'not played since ' + new Date(e.ng.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'never played') + ', #' + e.ng.rank + ' most neglected in GM · ' + e.ng.genre + ' (the Genres Mix picks its neglected songs from the top ' + e.ng.of + ').' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
   if (!e.n) el.title = (e.mx ? e.mx.txt + ' ' : '') + 'Not played before. It counts after 30 seconds of listening.';
@@ -6252,7 +6254,7 @@ setTimeout(() => { psFetch().catch(() => {}); }, 4000);
    (gm_songs.py). It's read from GitHub like the play counts, so opening, searching and sorting ask Spotify for nothing. Only playing (1
    request) and queueing (1 per song) do. Tapping a song plays it and then the ones under it, in the order shown. Disliked songs are left out. */
 const GM_URL = PS_URL.replace('play_counts.json', 'gm_songs.json'), GM_STEP = 60, GM_RUN = 100;
-const GM_SORT = [['old', 'Least recently played'], ['new', 'Recently played'], ['most', 'Most played'], ['least', 'Least played'], ['added', 'Date added, newest first'], ['added0', 'Date added, oldest first'], ['title', 'Title'], ['artist', 'Artist'], ['list', 'Playlist order']];
+const GM_SORT = [['hits', 'Biggest hits first'], ['old', 'Least recently played'], ['new', 'Recently played'], ['most', 'Most played'], ['least', 'Least played'], ['added', 'Date added, newest first'], ['added0', 'Date added, oldest first'], ['title', 'Title'], ['artist', 'Artist'], ['list', 'Playlist order']];
 let gmMem = null, gmP = null, gmRows = [], gmN = 0, gmTop = 0, gmAt = 0, gmBusy = false, gmErr = ''; // gmP = the open playlist, null = the list of them
 const gmQd = new Set(), gmArt = new Map(); // songs queued since the app opened; covers loaded
 const gmData = () => (gmMem ||= LS.get('gmS', null))?.d;
@@ -6273,12 +6275,12 @@ function gmStats() {
   for (const e of stLog()) if (!t || e.t > cut) near.add(e.u.split(':').pop()); if (stNow?.u) near.add(stNow.u.split(':').pop());
   return r => {
     let x = seen.get(r[0]); if (x) return x;
-    x = { n: 0, last: 0 };
+    x = { n: 0, last: 0, lv: 0 };
     for (const id of r[5] ? [r[0], r[5]] : [r[0]]) {
       const s = { id, uri: 'spotify:track:' + id, name: r[1], artist: r[2] }; let y;
-      if (near.has(id) || !t || !cfg.ghTok) { const g = pcGet(s); y = { n: g?.n || 0, last: stNow?.u === s.uri ? stNow.t : g?.prev || 0 }; }
-      else { const e = t[id], a = psApple(s); y = { n: (e ? e[0] : 0) + (a ? a.n : 0), last: Math.max(e ? e[2] * 1000 : 0, a ? a.last : 0) }; }
-      if (y.n > x.n) x.n = y.n; if (y.last > x.last) x.last = y.last;
+      if (near.has(id) || !t || !cfg.ghTok) { const g = pcGet(s); y = { n: g?.n || 0, last: stNow?.u === s.uri ? stNow.t : g?.prev || 0, lv: g ? hitLv(g) : 0 }; }
+      else { const e = t[id], a = psApple(s); y = { n: (e ? e[0] : 0) + (a ? a.n : 0), last: Math.max(e ? e[2] * 1000 : 0, a ? a.last : 0) }; y.lv = y.n < 10 ? 0 : hitLv({ n: y.n, top: psGenreTop(s, y.n) || psTop(y.n, d.dist), rate: e?.[6] }); }
+      if (y.n > x.n) x.n = y.n; if (y.last > x.last) x.last = y.last; if (y.lv > x.lv) x.lv = y.lv;
     }
     seen.set(r[0], x); return x;
   };
@@ -6286,7 +6288,7 @@ function gmStats() {
 const gmOk = () => { const bad = disTest(); return r => !bad({ uri: 'spotify:track:' + r[0], name: r[1], alt: r[5] ? ['spotify:track:' + r[5]] : null }, r[2].split(', ')); };
 function gmOrder(rows, by, stat) {
   const cmp = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }).compare, a = rows.map((r, i) => ({ r, i, s: stat(r) }));
-  const f = { old: (x, y) => x.s.last - y.s.last, new: (x, y) => y.s.last - x.s.last, most: (x, y) => y.s.n - x.s.n || y.s.last - x.s.last, least: (x, y) => x.s.n - y.s.n || x.s.last - y.s.last,
+  const f = { hits: (x, y) => y.s.lv - x.s.lv || y.s.n - x.s.n || y.s.last - x.s.last, old: (x, y) => x.s.last - y.s.last, new: (x, y) => y.s.last - x.s.last, most: (x, y) => y.s.n - x.s.n || y.s.last - x.s.last, least: (x, y) => x.s.n - y.s.n || x.s.last - y.s.last,
     added: (x, y) => y.r[3] - x.r[3], added0: (x, y) => (x.r[3] || 1e12) - (y.r[3] || 1e12), title: (x, y) => cmp(x.r[1], y.r[1]), artist: (x, y) => cmp(x.r[2], y.r[2]) || cmp(x.r[1], y.r[1]) }[by];
   if (f) a.sort((x, y) => f(x, y) || x.i - y.i); return a.map(x => x.r);
 }
@@ -6338,7 +6340,7 @@ function gmMore(stat = gmStats()) {
   const by = LS.get('gmSort', 'old'), F = document.createDocumentFragment();
   for (const r of gmRows.slice(gmN, gmN + GM_STEP)) {
     const li = gmEl('li'), b = gmEl('button', 'gmr'), m = gmEl('span', 'gmt'), s = stat(r), a = gmEl('button', 't3q');
-    m.append(gmEl('b', '', r[1]), gmEl('small', '', r[2]), gmEl('small', '', /^added/.test(by) ? (r[3] ? 'Added ' + gmDay(r[3]) : 'Date added not known') : s.n ? s.n + (s.n === 1 ? ' play' : ' plays') + (s.last ? ' · ' + gmAgo(s.last) : '') : 'Never played'));
+    m.append(gmEl('b', '', r[1]), gmEl('small', '', r[2]), gmEl('small', '', /^added/.test(by) ? (r[3] ? 'Added ' + gmDay(r[3]) : 'Date added not known') : s.n ? s.n + (s.n === 1 ? ' play' : ' plays') + (s.last ? ' · ' + gmAgo(s.last) : '') : 'Never played')); if (s.lv) m.lastChild.prepend(gmEl('span', 'gmpill ' + HIT[s.lv][0], HIT[s.lv][1]));
     b.append(gmCover(gmEl('div'), [r]), m); b.title = 'Play “' + r[1] + '”'; b.onclick = () => gmPlay(gmRows.indexOf(r)); li.dataset.id = r[0]; li._r = r; a.onclick = () => gmQueue(r, a); gmQMark(a, r); li.append(b, a); F.append(li);
   }
   gmN = Math.min(gmRows.length, gmN + GM_STEP); $('gmL').append(F); gmMark();
@@ -6597,6 +6599,9 @@ function psTop(n, L) {
 // (unplayed songs as 0, the same list the build's hit pool comes from). The song is ranked inside each playlist it's
 // in and its best one counts. Tier = top 1/5/10/20% of that playlist, at least the #1 song (small playlists too).
 // Songs in no GM playlist (or a log from before "gr") keep the all-songs rank.
+// The hit pill's step: 0 none, 1 Hot, 2 Hit, 3 Massive Hit. Also sorts the GM playlists page (Kaj, Jan 1).
+const HIT = [null, ['phot', 'Hot'], ['phit', 'Hit'], ['pmega', 'Massive Hit']];
+function hitLv(e) { const p = e.n >= 10 ? e.top?.pct : 0; return e.n < 10 ? 0 : Math.max(p ? (p === 1 ? 3 : p <= 10 ? 2 : 1) : 0, e.rate || 0); }
 function psGenreTop(s, n) {
   const g = psData()?.gr, ix = g?.m?.[s.id || s.uri.split(':').pop()];
   if (!ix?.length || n < 2) return null;
