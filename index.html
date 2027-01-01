@@ -5629,7 +5629,7 @@ $('arAdd').onclick = async () => {
 };
 function qToast(t, ms) {
   let el = $('qToast');
-  if (!el) { el = document.createElement('div'); el.id = 'qToast'; el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:9999;background:linear-gradient(135deg,var(--green),var(--ac));color:#0a090c;font-weight:600;padding:10px 16px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:90vw;text-align:center;transition:opacity .4s'; document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'qToast'; el.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:9999;background:linear-gradient(135deg,var(--green),var(--ac));color:#0a090c;font-weight:600;padding:10px 16px;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.4);width:max-content;box-sizing:border-box;max-width:min(92vw,440px);text-align:center;transition:opacity .2s'; document.body.appendChild(el); }
   el.textContent = t; el.style.opacity = '1'; el.hidden = false;
   clearTimeout(qToast.t); qToast.t = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.hidden = true; }, 400); }, ms || 2500);
 }
@@ -6469,7 +6469,7 @@ function bstRows(d) { // every marked song, newest mark first, for its own list 
   const by = new Map(), ks = new Map(); for (const l of [...d.p, { s: (d.l?.s || []).filter(r => r.length > 2) }]) for (const r of l.s) { for (const i of [r[0], r[5]]) if (i && !by.has(i)) by.set(i, r); const k = bstKey(r[1], r[2]); if (!ks.has(k)) ks.set(k, r); }
   return { id: 'often', n: 'Playing more often', often: 1, s: [...new Set(on.map(([id, v]) => by.get(id) || by.get(v[5]) || ks.get(bstKey(v[2], v[3])) || [id, v[2], v[3], 0, '', v[5] || '', '', '']))] };
 }
-const bstSay = (x, on) => qToast(!on ? '“' + x.n + '” is back to normal: no longer on top here or in new Genres Mixes.' : !cfg.ghTok ? 'Marked on this device. To get it on top of the Genres Mix, add the GitHub token in Settings.' : '“' + x.n + '” goes on top: in its GM playlists now, and in every new Genres Mix.', on ? 5000 : undefined);
+const bstSay = (x, on, list) => qToast(!on ? '“' + x.n + '” is back to normal: no longer on top here or in new Genres Mixes.' : !cfg.ghTok ? 'Marked on this device. To get it on top of the Genres Mix, add the GitHub token in Settings.' : '“' + x.n + '” plays more often now. It goes to the top of ' + (list ? 'this list the next time you open it' : 'its GM playlists') + ', and of every new Genres Mix.', on ? 5000 : undefined);
 function bstEnd(ids) { // a marked song that became a Massive Hit has got there
   const done = [];
   for (const [id, v] of Object.entries(LS.get('bst', {}))) {
@@ -6480,7 +6480,7 @@ function bstEnd(ids) { // a marked song that became a Massive Hit has got there
   if (done.length) qToast(done.length === 1 ? '“' + done[0].n + '” is a Massive Hit now, so it’s no longer marked to play more often.' : done.length + ' songs you marked to play more often are Massive Hits now, so they’re no longer marked.', 6000);
 }
 $('dBst').onclick = () => { if (!cur?.uri) return; const x = bstCur(cur), on = !bstFind(x).length, e = pcGet(cur); bstSet(x, on, e ? hitLv(e) : 0); bstSay(x, on); };
-let gmMem = null, gmP = null, gmRows = [], gmN = 0, gmTop = 0, gmAt = 0, gmBusy = false, gmErr = ''; // gmP = the open playlist, null = the list of them
+let gmMem = null, gmP = null, gmRows = [], gmN = 0, gmPin = null, gmLate = false, gmTop = 0, gmAt = 0, gmBusy = false, gmErr = ''; // gmP = the open playlist, null = the list of them
 const gmQd = new Set(), gmArt = new Map(); // songs queued since the app opened; covers loaded
 const gmData = () => (gmMem ||= LS.get('gmS', null))?.d;
 const gmNm = p => p.n.replace(/^GM\s*·\s*/, ''), gmFold = t => (t || '').normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '');
@@ -6589,7 +6589,8 @@ function gmPick(title, groups, now, done, find) {
   const on = L.querySelector('[aria-pressed=true]'); if (on && on.offsetTop > L.clientHeight) on.scrollIntoView({ block: 'center' });
 }
 const gmPickX = () => { $('gmPick').hidden = true; $('gmPickQ').blur(); };
-function gmRender() {
+function gmRender(keep) {
+  if (keep !== true || !gmPin) { gmPin = bstTest(); gmLate = false; } // the songs on top: they change when the list is opened, sorted or played, never under your finger
   const d = gmData(), L = $('gmL'), q = gmFold($('gmFind').value).split(/\s+/).filter(Boolean), by = gmSorted();
   const mix = d && gmMix(d), lk = d && gmLiked(d), lists = d ? [mix, bstRows(d), lk, ...d.p].filter(Boolean) : []; gmP = gmP && lists.find(p => p.id === gmP.id) || null; const songs = !!gmP || q.length > 0;
   $('gmBack').hidden = !gmP; $('gmH').textContent = gmP ? gmNm(gmP) : 'GM playlists'; $('gmHero').hidden = !gmP; $('gmBar').hidden = $('gmNext').hidden = $('gmVid').hidden = $('gmArtW').hidden = !songs || !d; $('gmVid').setAttribute('aria-pressed', gmVidOn());
@@ -6608,7 +6609,7 @@ function gmRender() {
     let rows = gmP ? gmP.s : [...new Map([...(lk?.s || []), ...d.p.flatMap(p => p.s)].map(r => [r[0], r])).values()]; rows = rows.filter(ok);
     if (gmP) { $('gmName').textContent = gmNm(gmP); $('gmSub').textContent = gmCount(rows.length, rows.filter(r => !stat(r).n).length, gmP); gmCover($('gmCov'), rows, true); }
     rows = gmArtists(rows); if (q.length) rows = rows.filter(r => { const t = gmFold(r[1] + ' ' + r[2]); return q.every(w => t.includes(w)); });
-    const vid = gmVidOn(), all = gmOrder(rows, by, stat, gmP && !gmP.liked && !gmP.often ? bstTest() : null), ask = vid ? all.filter(r => !r[7]).length : 0;
+    const vid = gmVidOn(), all = gmOrder(rows, by, stat, gmP && !gmP.liked && !gmP.often ? gmPin : null), ask = vid ? all.filter(r => !r[7]).length : 0;
     gmRows = vid ? all.filter(gmHasV) : all; $('gmSortT').textContent = GM_SORT.find(x => x[0] === by)?.[1] || ''; $('gmPlay').disabled = $('gmShf').disabled = !gmRows.length;
     const count = gmRows.length.toLocaleString() + (vid ? ' music video' : ' song') + (gmRows.length === 1 ? '' : 's');
     $('gmMsg').textContent = vid && all.length && !all.some(r => r[7] != null) ? 'Music videos come with the next hourly update.'
@@ -6631,9 +6632,13 @@ function gmMore(stat = gmStats()) {
   }
   gmN = Math.min(gmRows.length, gmN + GM_STEP); $('gmL').append(F); gmMark();
 }
-function gmKeep() { const y = $('gmSheet').scrollTop, n = gmN; gmRender(); while (gmN < n && gmN < gmRows.length) gmMore(); $('gmSheet').scrollTop = y; }
-function gmBst(r, lv) { // marks or unmarks it; the list keeps its place while the song moves to or from the top
-  const x = bstRow(r), on = !bstTest()(r); bstSet(x, on, lv); gmKeep(); bstSay(x, on);
+function gmKeep() { const y = $('gmSheet').scrollTop, n = gmN; gmRender(true); while (gmN < n && gmN < gmRows.length) gmMore(); $('gmSheet').scrollTop = y; }
+const gmFresh = () => { if (gmLate) { gmPin = null; gmKeep(); } }; // Play and Queue start with the songs marked since
+// Marks or unmarks it. The song lights up right where it was tapped (Kaj, Jan 1: "after selecting a song to play more often the icon is not
+// activated": it used to jump to the top at once, out of sight). It moves the next time the list is opened, sorted or played.
+function gmBst(r, lv) {
+  const x = bstRow(r), on = !bstTest()(r); bstSet(x, on, lv); if (gmP?.often) gmKeep(); else { gmLate = true; const t = bstTest(); for (const li of $('gmL').children) if (li._r) { li.classList.toggle('up', t(li._r)); bstPaint(li.querySelector('.gmb'), t(li._r), li._r[1]); } }
+  bstSay(x, on, gmP && !gmP.liked);
 }
 $('gmSheet').addEventListener('scroll', () => { const S = $('gmSheet'); if (gmN < gmRows.length && S.scrollTop + S.clientHeight > S.scrollHeight - 1200) gmMore(); }, { passive: true });
 const gmQMark = (a, r) => { const on = gmQd.has(r[0]); a.innerHTML = on ? CHECK_S : PLUS_S; a.classList.toggle('done', on); a.disabled = on; a.title = a.ariaLabel = on ? 'In your queue' : 'Add “' + r[1] + '” to your queue'; };
@@ -6657,7 +6662,7 @@ function gmNextPaint(txt, on) {
 }
 async function gmTopQ(b) {
   if (gmAdding) return; if (!(auth && canPlay())) return gmFail(new Error(GM_CONNECT));
-  const todo = gmLeft().slice(0, +b.dataset.n); let ok = 0; gmAdding = true; $('gmMsg').textContent = '';
+  gmFresh(); const todo = gmLeft().slice(0, +b.dataset.n); let ok = 0; gmAdding = true; $('gmMsg').textContent = '';
   try { for (const r of todo) { gmNextPaint('Adding ' + (ok + 1) + ' of ' + todo.length + '…', b); await sp('me/player/queue?uri=' + encodeURIComponent('spotify:track:' + r[0]), 'POST'); gmQd.add(r[0]); ok++; } }
   catch (e) { gmFail(e); if (ok) $('gmMsg').textContent = 'Added ' + ok + ' of ' + todo.length + ', then it stopped. ' + $('gmMsg').textContent; }
   gmAdding = false; for (const li of $('gmL').children) if (li._r) gmQMark(li.lastChild, li._r); gmNextPaint();
@@ -6705,7 +6710,7 @@ async function gmStart(uris) {
 function gmOpen() {
   $('gmSheet').hidden = false; gmP = null; gmVid = false; gmBy = ''; $('gmFind').value = ''; gmBusy = !!cfg.ghTok && !gmData(); gmRender(); $('gmSheet').scrollTop = 0;
   const log = psFetch().catch(() => false); // the log says what's left of the Genres Mix
-  disReady().then(gmFetch).then(async got => (await log) || got).then(got => { const was = gmBusy; gmBusy = false; if ((got || was) && !$('gmSheet').hidden) { const y = $('gmSheet').scrollTop, n = gmN; gmRender(); while (gmN < n && gmN < gmRows.length) gmMore(); $('gmSheet').scrollTop = y; } }).catch(() => {});
+  disReady().then(gmFetch).then(async got => (await log) || got).then(got => { const was = gmBusy; gmBusy = false; if ((got || was) && !$('gmSheet').hidden) { gmKeep(); } }).catch(() => {});
 }
 $('gmSort').onclick = () => gmPick('Sort by', [...new Set(GM_SORT.map(x => x[2]))].map(g => [g, GM_SORT.filter(x => x[2] === g)].map((x, i) => i ? x.map(y => [y[0], y[1]]) : x)), gmSorted(), v => { gmSortV = v; gmRender(); LS.set('gmSort', v); });
 $('gmPickX').onclick = gmPickX; $('gmPick').onclick = e => { if (e.target === $('gmPick')) gmPickX(); };
@@ -6715,7 +6720,7 @@ $('gmArtW').onclick = () => {
   const cmp = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }).compare, L = [...gmArtN].sort((x, y) => cmp(x[0], y[0])).map(([a, c]) => [a, a, c]);
   gmPick('Artist', [['', [['', 'All artists']]], ...(L.length > 15 ? [['Most songs here', [...L].sort((x, y) => y[2] - x[2]).slice(0, 8)]] : []), ['A to Z', L]], gmBy, v => { gmBy = v; gmRender(); }, L.length > 15);
 };
-$('gmPlay').onclick = () => gmPlay(0);
+$('gmPlay').onclick = () => { gmFresh(); gmPlay(0); };
 $('gmShf').onclick = () => gmPlay(null, gmDraw(gmRows));
 $('gmBack').onclick = () => { gmP = null; gmVid = false; gmBy = ''; $('gmFind').value = ''; gmRender(); $('gmSheet').scrollTop = gmTop; };
 { let t; $('gmFind').oninput = () => { clearTimeout(t); t = setTimeout(gmRender, 180); }; }
