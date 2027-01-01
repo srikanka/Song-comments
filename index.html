@@ -6375,6 +6375,14 @@ function gmMix(d) {
   const s = [...new Set(lfLeft(p, x).map(u => u.split(' ').map(i => by.get(i)).find(Boolean)).filter(Boolean))].sort((a, b) => at(a) - at(b));
   return { id, n: x.n, at: x.at, of: x.of, mix: 1, s };
 }
+// Liked Songs (Kaj, Jan 1), newest like first. The job sends [id, when liked] for a song that's in a GM playlist, all of it for the others.
+let gmLk = null, gmLkOf = null;
+function gmLiked(d) {
+  if (!d.l?.s?.length) return null; if (gmLkOf === d) return gmLk;
+  const by = new Map(); for (const l of d.p) for (const r of l.s) if (!by.has(r[0])) by.set(r[0], r);
+  const s = d.l.s.map(r => { if (r.length > 2) return r; const g = by.get(r[0]); return g && [...g.slice(0, 3), r[1], ...g.slice(4)]; }).filter(Boolean);
+  gmLkOf = d; return gmLk = { id: 'liked', n: 'Liked Songs', liked: 1, s };
+}
 async function gmFetch() {
   if (!cfg.ghTok || Date.now() - gmAt < 5 * 60000) return false;
   gmAt = Date.now(); gmErr = ''; let r;
@@ -6450,7 +6458,7 @@ function gmArtists(rows) {
 }
 function gmRender() {
   const d = gmData(), L = $('gmL'), q = gmFold($('gmFind').value).split(/\s+/).filter(Boolean), by = LS.get('gmSort', 'old');
-  const mix = d && gmMix(d), lists = d ? mix ? [mix, ...d.p] : d.p : []; gmP = gmP && lists.find(p => p.id === gmP.id) || null; const songs = !!gmP || q.length > 0;
+  const mix = d && gmMix(d), lk = d && gmLiked(d), lists = d ? [mix, lk, ...d.p].filter(Boolean) : []; gmP = gmP && lists.find(p => p.id === gmP.id) || null; const songs = !!gmP || q.length > 0;
   $('gmBack').hidden = !gmP; $('gmH').textContent = gmP ? gmNm(gmP) : 'GM playlists'; $('gmHero').hidden = !gmP; $('gmBar').hidden = $('gmNext').hidden = $('gmVid').hidden = $('gmArtW').hidden = !songs || !d; $('gmVid').setAttribute('aria-pressed', gmVidOn());
   $('gmFind').placeholder = gmP ? 'Search in ' + gmNm(gmP) : 'Search songs and artists';
   gmSeen.disconnect(); L.textContent = ''; gmRows = []; gmN = 0;
@@ -6464,7 +6472,7 @@ function gmRender() {
       b.onclick = () => { gmTop = $('gmSheet').scrollTop; gmP = p; gmVid = false; gmBy = ''; $('gmFind').value = ''; gmRender(); $('gmSheet').scrollTop = 0; }; li.append(b); L.append(li);
     }
   } else {
-    let rows = gmP ? gmP.s : [...new Map(d.p.flatMap(p => p.s).map(r => [r[0], r])).values()]; rows = rows.filter(ok);
+    let rows = gmP ? gmP.s : [...new Map([...(lk?.s || []), ...d.p.flatMap(p => p.s)].map(r => [r[0], r])).values()]; rows = rows.filter(ok);
     if (gmP) { $('gmName').textContent = gmNm(gmP); $('gmSub').textContent = gmCount(rows.length, rows.filter(r => !stat(r).n).length, gmP); gmCover($('gmCov'), rows, true); }
     rows = gmArtists(rows); if (q.length) rows = rows.filter(r => { const t = gmFold(r[1] + ' ' + r[2]); return q.every(w => t.includes(w)); });
     const vid = gmVidOn(), all = gmOrder(rows, by, stat), ask = vid ? all.filter(r => !r[7]).length : 0;
@@ -6477,7 +6485,7 @@ function gmRender() {
     gmMore(stat); gmNextPaint();
   }
   const at = gmP ? gmP.at : Math.max(...d.p.map(p => p.at)); // when the job last read it from Spotify
-  $('gmFoot').textContent = (songs && gmRows.length ? 'Tap a song to play it, and the ones under it follow. + adds it to your queue. ' : '') + (gmP?.mix ? 'Songs leave this list once you’ve played or disliked them, and a new mix is made every morning at 5.' : 'Songs you add or take out show here within about an hour.') + (gmP && at ? (gmP.mix ? ' This one was made ' : ' Last changed ') + new Date(at * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '');
+  $('gmFoot').textContent = (songs && gmRows.length ? 'Tap a song to play it, and the ones under it follow. + adds it to your queue. ' : '') + (gmP?.mix ? 'Songs leave this list once you’ve played or disliked them, and a new mix is made every morning at 5.' : gmP?.liked ? 'Songs you like show here within about an hour. Ones you unlike leave by the next morning.' : 'Songs you add or take out show here within about an hour.') + (gmP && at ? (gmP.mix ? ' This one was made ' : ' Last changed ') + new Date(at * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '.' : '');
 }
 const gmCount = (n, no, p) => (p?.mix ? n + ' of ' + p.of + ' songs left' : n.toLocaleString() + (n === 1 ? ' song' : ' songs')) + (no ? ' · ' + (no === n ? 'none' : no.toLocaleString() + ' never') + ' played' : '');
 function gmMore(stat = gmStats()) {
