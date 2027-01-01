@@ -1249,7 +1249,7 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
 .gmsort svg{flex:none}.gmsort span{min-width:0}
 .gmsort select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:17px}.gmsort select option{color:#111;background:#fff}
 .gmsort:focus-within{outline:2px solid var(--hi);outline-offset:3px;border-radius:12px}
-#gmPlay{flex:none;width:62px;height:62px;min-height:62px;padding:0;display:grid;place-items:center;border-radius:50%;border-color:transparent;background:var(--grad);color:var(--onac);box-shadow:0 8px 22px rgb(0 0 0/.4)}
+#gmPlay{flex:none;height:58px;min-height:58px;padding:0 24px 0 16px;display:flex;align-items:center;gap:7px;border-radius:999px;font-size:20px;font-weight:700;border-color:transparent;background:var(--grad);color:var(--onac);box-shadow:0 8px 22px rgb(0 0 0/.4)}
 #gmPlay svg{width:30px;height:30px;fill:currentColor}
 #gmSheet .gml{list-style:none;margin:0;padding:0 0 10px}
 .gml li{display:flex;align-items:center;gap:4px;border-radius:10px}
@@ -1524,7 +1524,7 @@ body:has(#gmSheet:not([hidden])) .t3edge,body:has(#gmSheet:not([hidden])) .top3.
   <div class="shead"><button id="gmBack" aria-label="Back to all GM playlists" title="Back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><h2 id="gmH">GM playlists</h2><button id="gmClose" class="primary">Done</button></div>
   <input class="gmfind" id="gmFind" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search songs and artists" placeholder="Search songs and artists">
   <div class="gmhero" id="gmHero" hidden><div class="gmcov" id="gmCov"></div><div><b id="gmName"></b><small id="gmSub"></small></div></div>
-  <div class="gmbar" id="gmBar" hidden><label class="gmsort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/></svg><span id="gmSortT"></span><select id="gmSort" aria-label="Sort by"></select></label><button id="gmPlay" aria-label="Play these songs in this order" title="Play in this order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg></button></div>
+  <div class="gmbar" id="gmBar" hidden><label class="gmsort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/></svg><span id="gmSortT"></span><select id="gmSort" aria-label="Sort by"></select></label><button id="gmPlay" aria-label="Play these songs in this order" title="Play in this order"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z"/></svg>Play</button></div>
   <div class="gmnext" id="gmNext" hidden><button data-n="10">Queue top 10</button><button data-n="20">Queue top 20</button></div>
   <p id="gmMsg" class="plin" role="status"></p>
   <ul class="gml" id="gmL"></ul>
@@ -6365,9 +6365,22 @@ let gmPlaying = false;
 async function gmPlay(i) {
   const run = gmRows.slice(i, i + GM_RUN); if (!run.length || gmPlaying) return;
   gmPlaying = true; $('gmMsg').textContent = '';
-  try { await gmStart(run.map(r => 'spotify:track:' + r[0])); qToast('Playing “' + run[0][1] + '”'); setTimeout(poll, 900); }
-  catch (e) { gmFail(e); }
+  const uris = run.map(r => 'spotify:track:' + r[0]), can = auth && canPlay(), was = shfOn === true;
+  try {
+    if (can && shfOn !== false) await gmNoShf().catch(() => {}); // with nothing active it can't be set yet: gmCheck does it once the music runs
+    await gmStart(uris); qToast('Playing “' + run[0][1] + '”' + (was ? '. Shuffle is off, so the order holds' : '')); setTimeout(poll, 900);
+    if (can) await gmCheck(run, uris).catch(() => {});
+  } catch (e) { gmFail(e); }
   gmPlaying = false;
+}
+// Shuffle would mix up the sorted order (Kaj, Jan 1: "play that playlist in the order it was sorted")
+async function gmNoShf() { shfBusy = true; try { await sp('me/player/shuffle?state=false', 'PUT'); setShf(false); } finally { setTimeout(() => { shfBusy = false; }, 700); } }
+// Spotify sometimes starts such a list on another of its songs (reported by other developers) or still has shuffle on: one look, and one more try.
+// GM_RUN stays at 100: far longer lists are said to break playback, without an error.
+async function gmCheck(run, uris) {
+  await sleep(1400); const j = await sp('me/player'), id = j?.item?.id; if (!id) return;
+  if (j.shuffle_state) await gmNoShf();
+  const at = run.findIndex(r => r[0] === id || r[5] === id); if (at > 0) { await sp('me/player/play', 'PUT', { uris }); setTimeout(poll, 900); }
 }
 const GM_NODEV = 'Spotify has no active device right now. Open Spotify, play anything for a second, then try again here.', GM_CONNECT = 'Tap Settings › Connect again once so this app can play songs.';
 async function gmStart(uris) {
