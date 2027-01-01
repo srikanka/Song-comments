@@ -48,6 +48,19 @@ const { chromium, world, ok, kind: k, open: f } = require('./harness.js');
   await p.evaluate(()=>E("(LS.set('syUp',{[syDev()+'.push.json']:'x'}),0)")); ok(k+' only real days count as play files',await p.evaluate(()=>E("JSON.parse(syFiles()[syDev()+'.push.json']).s!==undefined")));
   await p.evaluate(()=>E("(LS.set('pnSt',{d:{key:'NEW',gone:[]}}),pnCheck())")); x=await push(); ok(k+' a new key signs up again by itself',x.k==='NEW',JSON.stringify(x));
   await p.evaluate(()=>E("pnDraw()")); await p.click('#pnBtn'); await p.waitForTimeout(800); x=await push(); ok(k+' off',x.off===1&&!x.s,JSON.stringify(x)); }
+ if(k==='phone') { // a full phone: the oldest YouTube lookups make room, and everything else can be saved again
+  const f=await p.evaluate(()=>{ const real=Storage.prototype.setItem,tot=()=>Object.keys(localStorage).reduce((n,x)=>n+x.length+localStorage.getItem(x).length,0); window.__real=real;
+   const v=(i,j)=>({id:('v'+i+'x'+j+'xxxxxxxxxxx').slice(0,11),t:'Made-up video title number '+j+' for song '+i+' '+'q'.repeat(60),ch:'Channel'});
+   window.__v=v; E("LS.set('ytSeed',1)"); E("LS.set('syQ',{'song 3|x':1})"); E("for(let i=0;i<1200;i++)cache['song '+i+'|x']={cands:Array.from({length:20},(_,j)=>__v(i,j)),pick:__v(i,7).id,src:'search',wide:true,...(i===1?{manual:1}:i===2?{noV:['a']}:{})}");
+   real.call(localStorage,'sc.cache',E('JSON.stringify(cache)')); E("LS.set('gmS',{z:1})"); const max=tot()+10; window.__max=max;
+   Storage.prototype.setItem=function(x,y){ if(tot()-(localStorage.getItem(x)||'').length+String(y).length>max) throw new DOMException('full','QuotaExceededError'); return real.call(this,x,y); };
+   E("LS.set('pnSt',{d:{key:'BKEY',gone:[]},tag:'"+'t'.repeat(300)+"'})");
+   return {key:E("JSON.parse(localStorage.getItem('sc.pnSt')).d.key"),size:localStorage.getItem('sc.cache').length,gm:!!localStorage.getItem('sc.gmS'),kept:E("[1,2,3,1199].map(i=>cache['song '+i+'|x']?.cands.length||0).join()"),pick:E("cache['song 1|x'].cands.some(x=>x.id===cache['song 1|x'].pick)"),gone:!E("cache['song 9|x']")}; });
+  ok('phone full: room is made and the key is saved',f.key==='BKEY'&&f.size<7e5&&f.gm,JSON.stringify(f)); ok('phone full: picks, unshared and recent lookups stay',f.kept==='4,4,20,20'&&f.pick&&f.gone,JSON.stringify(f));
+  ok('phone full: what still doesn’t fit counts until the app closes',await p.evaluate(()=>{ Storage.prototype.setItem=()=>{throw Error('full')}; E("LS.set('pnSt',{d:{key:'K2',gone:[]}})"); const r=E('pnSt().key'); Storage.prototype.setItem=window.__real; E("LS.set('pnSt',{d:{key:'K3',gone:[]}})"); return r==='K2'&&E('pnSt().key')==='K3'&&E("lsNo.pnSt===undefined"); }));
+ }
+ await p.evaluate(()=>E("(LS.set('pnSt',null),LS.set('pn',null),0)")); const a2=w.api; w.api=(m,u,bd)=>/data\/push\.json/.test(u)?{status:500,text:'{}'}:a2(m,u,bd);
+ await p.evaluate(()=>E("(pnMsg='',svOpen(true))")); await p.click('#pnBtn'); await p.waitForTimeout(1200); const wy=await p.evaluate(()=>pnTxt.textContent); ok(k+' says why it failed',/sign-up key from GitHub \(it answered 500\)/.test(wy),wy); await p.evaluate(()=>E('svOpen(false)'));
  const mix=(b,n)=>p.evaluate(([b,n])=>{E("LS.set('mxSt',{got:Date.now(),d:{v:1,at:"+Math.floor(Date.now()/1000)+",built:"+b+",songs:"+n+",missed:0,why:'',add:0,trim:{ok:"+b+",fail:0,why:''},played:[]}})");E('svDraw()');const t=window.qToast?.textContent||document.getElementById('qToast')?.textContent||'';return t;},[b,n]);
  const S2=Math.floor(Date.now()/1000); await p.evaluate(()=>E("(LS.set('mxSeen',0),qToast('-'))")); ok(k+' first time: silent',!/new Genres Mix/.test(await mix(S2-9000,140)));
  ok(k+' new mix announced',/Your new Genres Mix is ready: 141 songs/.test(await mix(S2-60,141))); await p.evaluate(()=>E("qToast('-')")); ok(k+' only once',!/new Genres Mix/.test(await mix(S2-60,141)));
