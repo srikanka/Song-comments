@@ -625,6 +625,8 @@ body.docked #app{padding-top:calc(env(safe-area-inset-top) + 6px)}
 .dpc .pneg{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(120 150 255/.28);color:#dfe6ff;font-weight:700;font-size:.9em;line-height:1.5;box-shadow:0 0 8px rgb(120 150 255/.35)}
 /* why the song is in today's Genres Mix (Kaj, Dec 22) */
 .dpc .pmix{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(180 120 255/.3);color:#eeddff;font-weight:700;font-size:.9em;line-height:1.5;box-shadow:0 0 8px rgb(180 120 255/.4)}
+.cutm{position:absolute;top:50%;z-index:2;width:3px;height:14px;margin:-7px 0 0 -1.5px;border-radius:2px;background:#ff8f82;box-shadow:0 0 0 1.5px rgb(20 14 16/.85);pointer-events:none}
+.cutm::before{content:'';position:absolute;left:50%;bottom:100%;width:0;height:0;margin:0 0 1px -5px;border:5px solid transparent;border-bottom:0;border-top:6px solid #ff8f82;filter:drop-shadow(0 0 1.5px rgb(20 14 16))}
 .dpc .pskip{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:rgb(255 90 80/.3);color:#ffd7d2;font-weight:700;font-size:.9em;line-height:1.5}
 /* glow in the pill's colour, stronger for higher tiers. Kaj (Dec 31): Hot, Hit and Massive Hit look like fire, hotter for each tier. When the
    song starts they flare up once (.lit, about 2 s), then only the still glow is left. Never loop it: Kaj's phone ran hot */
@@ -5822,30 +5824,48 @@ async function disReady() {
   const p = (plMem?.list || LS.get('plList', []) || []).find(x => x.name === 'Disliked'); if (p && idx[p.id]) return;
   try { const q = (await playlists(1800000)).find(x => x.name === 'Disliked'); if (q) await itemsOf(q); } catch {}
 }
-function stFinish(e, now) {
+function stFinish(e, now, began) { // began = when the next song started. The app may notice a change made in Spotify itself up to 10 s late, so that says where this one stopped
   const gap = now - e.seen > 20000; // the app wasn't watching when the song ended
   const h = Math.round(Math.min(e.d || Infinity, e.mx + (!gap && e.pl ? Math.min(now - e.seen, 4000) : 0)));
   const s = e.s || {}, an = (s.anames?.length ? s.anames : e.an) || [], ids = (s.aids?.length ? s.aids : e.ids) || [];
   const x = stDisliked(e.u) ? 1 : 0;
   const sk = gap || x ? null : (e.d && h < e.d * 0.5 && e.d - h > 30000 ? 1 : 0);
   const L = stOwn(); const k = pcAt.k, c = !gap && k && k.id === e.u + '@' + e.t ? { c: k.t || k.h + Math.max(0, Math.min(h - k.p, now - k.at)) >= PC_MIN ? 1 : 0 } : {}; // did it reach 30 seconds of listening
-  L.push({ ...c, u: e.u, id: e.id, n: s.name || e.n, a: s.artist || e.a, an, ids, d: e.d, t: e.t, h, sk, x }); stStore(L);
+  L.push({ ...c, u: e.u, id: e.id, n: s.name || e.n, a: s.artist || e.a, an, ids, d: e.d, t: e.t, h, sk, x, ...(sk == null || e.ps == null ? {} : { at: Math.round(Math.max(0, Math.min(e.d || Infinity, e.ps + (e.pl ? Math.max(-12000, Math.min((began || now) - e.seen, 4000)) : 0)))) }) }); stStore(L);
+}
+/* Where a song usually gets skipped (Kaj, Jan 2): the stops of the last 35 days, every device, that fall within 15 s of each other.
+   Shown when it happened at least twice and in at least half of the plays where the app saw the end. A song that had under 15 s
+   left played to its end. at = where it stopped; plays from before Jan 2 only have how far they got (h), which is the same unless
+   you jumped back. */
+const CUT_SPAN = 15000, CUT_END = 15000;
+function stCut(u, n, a, L = stLog()) {
+  const P = L.filter(x => x.sk != null && x.d && (x.u === u || (n && x.n === n && x.a === a))), c = P.map(x => [x.at ?? x.h, x.d]).filter(([p, d]) => d - p > CUT_END).map(x => x[0]).sort((p, q) => p - q);
+  let best = null;
+  for (let i = 0, j = 0; i < c.length; i++) { while (j < c.length && c[j] - c[i] <= CUT_SPAN) j++; const k = j - i, w = c[j - 1] - c[i]; if (!best || k > best.k || (k === best.k && w < best.w)) best = { k, w, ms: (c[i + (k - 1 >> 1)] + c[i + (k >> 1)]) / 2 }; }
+  return best && best.k >= 2 && best.k * 2 >= P.length ? { ms: best.ms, n: best.k, of: P.length, txt: best.ms < 10000 ? 'right at the start' : 'around ' + fmtT(best.ms) } : null;
+}
+function cutDraw(cut) { // the mark on the progress bar; it lets taps and drags through
+  const bar = $('dprog'); let m = bar?.querySelector('.cutm'); if (!bar) return;
+  if (!cut || !pos.dur) { m?.remove(); return; }
+  if (!m) { m = document.createElement('span'); m.className = 'cutm'; m.setAttribute('aria-hidden', 'true'); bar.append(m); }
+  m.style.left = 'clamp(6px,' + Math.min(100, cut.ms / pos.dur * 100).toFixed(2) + '%,calc(100% - 6px))';
 }
 // Called as each new song shows up (before anything else about it loads).
 function stSong(s) {
   const now = Date.now();
   if (stNow === undefined) stNow = LS.get('lstNow', null);
   if (stNow && stNow.u === s.uri && now - stNow.seen < Math.max(0, (stNow.d || 0) - stNow.mx) + 60000) { stNow.s = s; return true; } // same play, app was reopened
-  if (stNow) stFinish(stNow, now);
+  const p0 = s.uri && pos.playing ? stPosNow() : Infinity;
+  if (stNow) stFinish(stNow, now, p0 < 20000 ? now - p0 : 0);
   stNow = null; LS.set('lstNow', null);
   if (!s.uri) return;
   const p = Math.min(stPosNow(), pos.dur || Infinity);
-  stNow = { u: s.uri, id: s.id, n: s.name, a: s.artist, an: s.anames || [], ids: s.aids || [], d: pos.dur || 0, t: now - p, mx: p, seen: now, pl: !!pos.playing, s };
+  stNow = { u: s.uri, id: s.id, n: s.name, a: s.artist, an: s.anames || [], ids: s.aids || [], d: pos.dur || 0, t: now - p, mx: p, ps: p, seen: now, pl: !!pos.playing, s };
   stNudge();
 }
 setInterval(() => {
   if (!stNow || !cur || stNow.u !== cur.uri || !stLive()) return;
-  stNow.d = pos.dur || stNow.d; stNow.mx = Math.min(stNow.d || Infinity, Math.max(stNow.mx, stPosNow())); stNow.seen = Date.now(); stNow.pl = !!pos.playing;
+  stNow.d = pos.dur || stNow.d; stNow.mx = Math.min(stNow.d || Infinity, Math.max(stNow.mx, stPosNow())); stNow.ps = stPosNow(); stNow.seen = Date.now(); stNow.pl = !!pos.playing;
   if (Date.now() - stSaveAt > 10000) { stSaveAt = Date.now(); const { s, ...keep } = stNow; keep.an = s?.anames?.length ? s.anames : keep.an; keep.ids = s?.aids?.length ? s.aids : keep.ids; LS.set('lstNow', keep); }
 }, 2000);
 // Songs played while the app was closed, from Spotify's "recently played" (one request, at most every 30 minutes).
@@ -5946,8 +5966,8 @@ function stRender() {
   // songs you skip a lot: a nudge to tidy your playlists
   const S = $('stSkip'); S.textContent = '';
   for (const p of r.skipped) {
-    const li = el('li'), d = el('div', 'skm'), inl = stInLists(p.u);
-    d.append(el('b', '', p.n || 'Unknown song'), el('small', '', (p.a ? p.a + ' · ' : '') + 'Skipped ' + p.sk + ' of ' + p.known + ' times'));
+    const li = el('li'), d = el('div', 'skm'), inl = stInLists(p.u), cut = stCut(p.u, p.n, p.a);
+    d.append(el('b', '', p.n || 'Unknown song'), el('small', '', (p.a ? p.a + ' · ' : '') + 'Skipped ' + p.sk + ' of ' + p.known + ' times' + (cut ? ', usually ' + cut.txt : '')));
     if (inl.length) d.append(el('small', 'skin', 'In ' + inl.join(', '))); else d.append(el('small', 'skin', plDoubt([]) ? 'Not found in your playlists (last checked ' + new Date(plMem.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ')' : 'Not in any of your playlists'));
     const bx = el('div', 'skb'), dis = el('button', 'rdis', 'Dislike'), keep = el('button', 'rkeep', 'Keep');
     dis.title = 'Add to Disliked and take it out of your other playlists'; keep.title = 'Stop suggesting this one (it comes back if you skip it twice more)';
@@ -6405,8 +6425,9 @@ function pcShow(s) {
   upnCount(); if (!s.guess) bstEnd(bstFind(bstCur(s)));
   const el = $('dPc'); if (!el) return; setTimeout(bstShow); // after the line below is made
   if (pcShow.u !== s.uri) { pcShow.u = s.uri; dLineOpen(false); } // a new song starts with the short line
-  el.style.visibility = s.guess ? 'hidden' : ''; if (s.guess) { songPop(s); return; } // the count shows once Spotify confirms the song
+  el.style.visibility = s.guess ? 'hidden' : ''; if (s.guess) { cutDraw(null); songPop(s); return; } // the count shows once Spotify confirms the song
   const e = pcOld(s, pcGet(s));
+  const cut = stCut(s.uri, s.name, s.artist); cutDraw(cut);
   el.textContent = ''; el.hidden = !e;
   if (!e) return;
   songPop(s); // the animation over the cover, once per play
@@ -6416,11 +6437,13 @@ function pcShow(s) {
   const mix = () => { if (e.mx.kind === 'b') return; /* the green pill says it, as long as it's on */ const t = document.createElement('span'); t.className = 'pmix'; t.textContent = 'Mix: ' + e.mx.why; el.append(t); }; // why it's in the Genres Mix (Kaj, Dec 22)
   const neg = () => { if (e.mx?.kind === 'o') return; const t = document.createElement('span'); t.className = 'pneg'; t.textContent = 'Neglected'; el.append(t); }; // the Genres Mix's longest-unheard songs (Kaj, Dec 19); not "New" then
   const part = txt => { const t = document.createElement('span'); t.className = 'pcp'; t.textContent = txt; const d = document.createElement('span'); d.className = 'pcs'; d.textContent = ' · '; el.append(d, t); }; // moves to the next line in one piece when the row is full (Kaj, Dec 22)
-  if (e.n <= 1 && !e.prev) { b.textContent = pcTxt(e); if (e.n) pcFlip(b, e, s); el.append(b); if (e.ng) neg(); else pill('pnew', 'New'); if (e.mx) mix(); }
-  else { b.textContent = pcTxt(e); if (e.n) pcFlip(b, e, s); el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const lv = hitLv(e); if (lv) pill(...HIT[lv]); } if (e.ng) neg(); if (e.mx) mix(); if (e.skip) { const t = document.createElement('span'); t.className = 'pskip'; t.textContent = 'Often skipped'; el.append(t); } if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
+  const skp = () => { if (!cut && !e.skip) return; const t = document.createElement('span'); t.className = 'pskip'; t.textContent = cut ? 'Usually skipped ' + cut.txt : 'Often skipped'; el.append(t); };
+  if (e.n <= 1 && !e.prev) { b.textContent = pcTxt(e); if (e.n) pcFlip(b, e, s); el.append(b); if (e.ng) neg(); else pill('pnew', 'New'); if (e.mx) mix(); skp(); }
+  else { b.textContent = pcTxt(e); if (e.n) pcFlip(b, e, s); el.append(b); if (e.n < 10) { if (!e.ng) pill('pnew', 'New'); } else { /* the higher of: total plays tier, or own plays a week (Hot 1+, Hit 2+, mixes not counted; Kaj, Dec 19) */ const lv = hitLv(e); if (lv) pill(...HIT[lv]); } if (e.ng) neg(); if (e.mx) mix(); skp(); if (e.top?.pct && e.n >= 10) part('Top ' + e.top.pct + '%' + (e.top.genre ? ' in ' + e.top.genre : '')); /* only the tiers, Top 1/5/10/20% (Kaj) */ if (e.prev) part(pcAgo(e.prev)); }
   const dt = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: 'numeric', minute: '2-digit' });
   el.title = (e.mx ? e.mx.txt + ' ' : '') + (e.wait ? 'This play counts after 30 seconds of listening. ' : '') + 'You\'ve played this ' + (e.n === 1 ? 'once' : e.n + ' times') + (e.apple ? ' (' + e.apple + ' on Apple Music' + (e.n > e.apple ? ', ' + (e.n - e.apple) + ' on Spotify since Dec 1' : '') + ')' : ' since ' + dt(e.first)) + (e.prev ? '. Last played ' + pcAgo(e.prev, 1) + ' (' + dt(e.prev) + ')' : '') + (e.all ? '. Counted from your play log, every device' + (e.apple ? ', plus your Apple Music history' : '') + '.' : '. Counted by this app' + PC_WHERE + '.') + (e.top?.genre ? ' It\'s #' + e.top.rank.toLocaleString() + ' most played of the ' + e.top.of.toLocaleString() + ' songs in GM · ' + e.top.genre + (e.top.pct ? ' (top ' + e.top.pct + '% tier)' : '') + '.' + (e.ovr ? ' Across all your songs: #' + e.ovr.rank.toLocaleString() + ' of ' + e.ovr.of.toLocaleString() + '.' : '') : e.top?.pct ? ' It\'s your #' + e.top.rank.toLocaleString() + ' most played of ' + e.top.of.toLocaleString() + ' songs (top ' + Math.max(1, Math.ceil(e.top.rank / e.top.of * 100)) + '%).' : '') + (e.rate && e.n >= 10 ? ' ' + (e.rate === 2 ? 'Hit' : 'Hot') + ' by how often you pick it yourself: ' + e.wk + ' plays a week (not counting Genres Mix or Review Mix).' : '') + (e.ng && e.mx?.kind !== 'o' ? ' Neglected: ' + (e.ng.last ? 'not played since ' + new Date(e.ng.last).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'never played') + ', #' + e.ng.rank + ' most neglected in GM · ' + e.ng.genre + ' (the Genres Mix picks its neglected songs from the top ' + e.ng.of + ').' : '') + (e.skip ? ' You skipped it ' + e.skip.sk + ' of the ' + e.skip.kn + ' times it played (' + Math.round(e.skip.sk / e.skip.kn * 100) + '%).' : '');
   if (!e.n) el.title = (e.mx ? e.mx.txt + ' ' : '') + 'Not played before. It counts after 30 seconds of listening.';
+  if (cut) el.title += ' In the last 5 weeks you skipped it ' + cut.txt + ' ' + cut.n + ' of the ' + cut.of + ' times it played with the app open (the mark on the bar).';
 }
 $('dPc')?.addEventListener('click', ev => { const t = ev.target.closest('.pbst') ? 'You marked this song to play more often. To stop, tap the green arrow.' : $('dPc').title; if (t) qToast(t, 5000); });
 /* ---------- One play log for both apps (Kaj, Dec 19): same count on the Mac and the phone, kept forever ----------
@@ -7167,9 +7190,9 @@ const SY_API = 'https://api.github.com/repos/srikanka/spotify-genres-mix/git/', 
 const syDev = () => { let d = LS.get('syDev', ''); if (!d) { d = SY_KIND + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0'); LS.set('syDev', d); } return d; };
 const syDay = t => new Date(t).toISOString().slice(0, 10);
 const syHash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) ^ c; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length; };
-// a play as a short row [uri, title, artists, artist ids, length ms, start ms, heard ms, skipped 1/0/null, disliked, from Spotify's list, genres, c], and back
-const syEnc = x => [x.u, x.n || '', x.an?.length ? x.an : [x.a || ''], x.ids || [], Math.round(x.d || 0), Math.round(x.t), Math.round(x.h || 0), x.sk ?? null, x.x ? 1 : 0, x.r ? 1 : 0, stGenOwn(x), x.c ?? null]; // c: 30 seconds really heard. The genres go along, since each device looks them up by itself
-const syDec = r => ({ u: r[0], id: r[0].split(':').pop(), n: r[1], a: r[2].join(', '), an: r[2], ids: r[3], d: r[4], t: r[5], h: r[6], sk: r[7], x: r[8], g: Array.isArray(r[10]) ? r[10].filter(v => typeof v === 'string') : [], ...(r[9] ? { r: 1 } : {}), ...(r[11] === 0 || r[11] === 1 ? { c: r[11] } : {}) });
+// a play as a short row [uri, title, artists, artist ids, length ms, start ms, heard ms, skipped 1/0/null, disliked, from Spotify's list, genres, c, at], and back
+const syEnc = x => [x.u, x.n || '', x.an?.length ? x.an : [x.a || ''], x.ids || [], Math.round(x.d || 0), Math.round(x.t), Math.round(x.h || 0), x.sk ?? null, x.x ? 1 : 0, x.r ? 1 : 0, stGenOwn(x), x.c ?? null, ...(x.at == null ? [] : [x.at])]; // c: 30 seconds really heard. at: where in the song it stopped (ms), since Jan 2. The genres go along, since each device looks them up by itself
+const syDec = r => ({ u: r[0], id: r[0].split(':').pop(), n: r[1], a: r[2].join(', '), an: r[2], ids: r[3], d: r[4], t: r[5], h: r[6], sk: r[7], x: r[8], g: Array.isArray(r[10]) ? r[10].filter(v => typeof v === 'string') : [], ...(r[9] ? { r: 1 } : {}), ...(r[11] === 0 || r[11] === 1 ? { c: r[11] } : {}), ...(Number.isFinite(r[12]) ? { at: r[12] } : {}) });
 const syRowOK = r => Array.isArray(r) && typeof r[0] === 'string' && Array.isArray(r[2]) && Array.isArray(r[3]) && Number.isFinite(r[5]) && Number.isFinite(r[6]) && (r[7] === null || r[7] === 0 || r[7] === 1);
 /* The same play seen by two devices counts once. Two that watched it: they started within most of a song's length of each other. One
    that only got it from Spotify's recently played list (r): that time can be off by a pause or the song's length, as in stFill. */
