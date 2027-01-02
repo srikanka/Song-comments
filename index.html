@@ -771,8 +771,9 @@ body[data-v=lyrics] #bgArt{transform:none;animation:artSwirl 38s ease-in-out inf
 .tvly b{display:block;font:750 clamp(17px,5.4vmin,64px)/1.22 var(--ui);overflow-wrap:anywhere;text-wrap:balance}
 .tvly span{display:block;margin-top:.25em;font:600 clamp(14px,3.8vmin,44px)/1.25 var(--ui);color:rgb(255 255 255/.86);text-wrap:balance}
 .tvcm{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.tvcb{position:absolute;top:max(7vh,env(safe-area-inset-top));width:max-content;max-width:max(230px,38vw);display:flex;gap:.7em;align-items:flex-start;font:400 clamp(14px,3.4vmin,34px)/1.35 var(--ui);color:#fff;background:rgb(14 12 18/.8);border:1px solid rgb(255 255 255/.12);border-radius:1.2em;padding:.7em .95em;animation:tvcbin .45s ease-out;transition:opacity .5s,transform .5s}
+.tvcb{position:absolute;top:max(7vh,env(safe-area-inset-top));width:max-content;max-width:max(230px,44vw);display:flex;gap:.6em;align-items:flex-start;font:500 clamp(17px,4.2vmin,42px)/1.28 var(--ui);color:#fff;background:rgb(14 12 18/.8);border:1px solid rgb(255 255 255/.12);border-radius:1.2em;padding:.7em .95em;animation:tvcbin .45s ease-out;transition:opacity .5s,transform .5s}
 .tvcb.l{left:max(3vw,env(safe-area-inset-left));border-top-left-radius:.35em}.tvcb.r{right:max(3vw,env(safe-area-inset-right));border-top-right-radius:.35em}.tvcb.out{opacity:0;transform:translateY(-14px)}
+@media (orientation:portrait){.tvcb{max-width:92vw;font-size:clamp(19px,4.6vmin,42px)}}
 .tvs:not(.tvon) .tvcb{top:max(3vh,env(safe-area-inset-top));max-width:min(90vw,max(300px,64vw))}
 @keyframes tvcbin{from{opacity:0;transform:translateY(16px)}}
 .tvcb img,.tvcb i{flex:none;width:2.3em;height:2.3em;border-radius:50%;object-fit:cover;background:var(--ac2);color:var(--onac2);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700}
