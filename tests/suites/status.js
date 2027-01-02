@@ -31,6 +31,16 @@ const { chromium, world, ok, kind: k, open: f } = require('./harness.js');
  await p.evaluate(()=>E("markQuota(),LS.set('ytOutAt',Date.now()-11100000),svDraw()")); ok(k+' YouTube used up for',(await p.evaluate(()=>E('svYouTube().h')))==='blocked for 3 h 5 min'); await p.waitForTimeout(500); await p.screenshot({path:k+'-blocked.png'}); ok(k+' the card stays on the screen',await p.evaluate(()=>{const r=svp.getBoundingClientRect();return r.height>150&&r.top>=40;}));
  const mk=await p.evaluate(()=>E("(LS.set('ytOut',''),LS.set('ytB',[]),markQuota(),markQuota(),JSON.parse(Object.entries(syFiles()).find(([f])=>/marks/.test(f))[1]))"));
  ok(k+' shares what the requests were for, and the searches counted when YouTube refused',Object.values(mk.r.k)[0].change===1&&Object.values(mk.r.k)[0].list>=1&&mk.y.length===1&&mk.y[0].n>=38,JSON.stringify([mk.r.k,mk.y]));
+ ok(k+' shares which part asked for which playlist, and the songs it put in',Object.keys(Object.values(mk.r.p||{})[0]||{}).some(x=>/ change pl0$/.test(x))&&(mk.pj||[]).some(x=>x[1]==='pl0'&&x[2]==='+'&&x[3]==='spotify:track:zz'),JSON.stringify([mk.r.p,mk.pj]));
+ // Jan 2: a changed playlist is read only from its end, after what the other app took out is dropped; read whole when something else moved
+ const tl=await p.evaluate(()=>E(`(async()=>{const U=n=>'spotify:track:'+String(n).padStart(22,'0'); let pl=Array.from({length:120},(_,i)=>U(i)); const calls=[], sp0=sp;
+  sp=async path=>{calls.push(path);const off=+/offset=(\\d+)/.exec(path)[1];return {items:pl.slice(off,off+50).map(u=>({item:{uri:u}})),next:off+50<pl.length?'n':null};};
+  const P={id:'plT',name:'T',snap:'a'}, go=async s=>{calls.length=0;P.snap=s;const r=await readItems(P);return calls.length+(r.join()===pl.join()?'':'!');};
+  try{ delete idx.plT; const o=[await go('a')]; pl.push(U(900)); o.push(await go('b'));
+   LS.set('pjO',{'mac-x':[[Date.now(),'plT','-',U(5)]]}); pl=pl.filter(u=>u!==U(5)); pl.push(U(901)); o.push(await go('c'));
+   pl.splice(10,1); o.push(await go('d')); return o.join();
+  }finally{sp=sp0;LS.set('pjO',{});delete idx.plT;}})()`));
+ ok(k+' reads only the end of a changed playlist',tl==='3,1,1,4',tl);
  // notifications: turning on saves where to send them for the hourly job, off takes it back; the new mix is announced once
  const a1=w.api; w.api=(m,u,bd)=>/data\/push\.json/.test(u)?{status:200,text:JSON.stringify({key:'BKEY',gone:[],hi:{}})}:a1(m,u,bd);
  await p.evaluate(()=>E("(LS.set('ytOut',''),svOpen(true),pnFetch().then(()=>pnDraw()))")); ok(k+' notifications start off',await p.evaluate(()=>pnBtn.textContent==='Turn on'&&/even with the app closed/.test(pnTxt.textContent)));
