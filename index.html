@@ -1842,15 +1842,26 @@ async function holdUntilFree(path, method) {
 }
 // Every playlist request is counted, by the hour in UTC: {f: since when, h: {hour: [reads, changes, refused]}, k: {day: {what for: n}}}. Spotify's limit on them is
 // shared and unpublished, so the apps and the GitHub jobs add their counts together to learn it (quota_track.py there; Kaj, Jan 1).
-function rqAdd(path, method, status) {
+// Also which part of the app asked, for which playlist: q.p = {day: {"<function> <read|change|list|refused> <playlist id>": n}}, last 3 days,
+// so quota_track.py report can name the biggest askers (Kaj, Jan 2: "add whatever else logging to help analyze and optimize").
+const SP_SKIP = /^(spWho|rqAdd|sp|get|readItems|itemsOf|sendPl|plChange|addTo|removeFrom|fetchPlaylists|playlists|spSlow|holdUntilFree|Promise|Array|new|async)$/;
+function spWho() {
+  try { for (const l of String(new Error().stack).split('\n')) { const m = /(?:^at (?:async )?(?:[\w$]+\.)?([\w$]+) \(|^([\w$]+)@)/.exec(l.trim()), n = m && (m[1] || m[2]); if (n && !SP_SKIP.test(n)) return n; } } catch {}
+  return '?';
+}
+function rqAdd(path, method, status, who) {
   const k = bucketOf(path, method); if (!/^pl/.test(k) || status === 401) return;
   const q = LS.get('rq', null) || { f: Math.floor(Date.now() / 1000), h: {} }, h = new Date().toISOString().slice(0, 13), from = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 13);
   (q.h[h] ||= [0, 0, 0])[status === 429 ? 2 : k === 'pl' ? 0 : 1]++;
   if (status !== 429) { const d = (q.k ||= {})[h.slice(0, 10)] ||= {}, w = k === 'plw' ? 'change' : /^me\/playlists/.test(path) ? 'list' : /\/(items|tracks)/.test(path) ? 'songs' : 'info'; d[w] = (d[w] || 0) + 1; }
+  const pd = (q.p ||= {})[h.slice(0, 10)] ||= {}, key = (who || '?') + ' ' + (status === 429 ? 'refused' : k === 'plw' ? 'change' : /^me\/playlists/.test(path) ? 'list' : 'read') + ' ' + (/playlists\/([A-Za-z0-9]+)/.exec(path)?.[1] || '-');
+  if (pd[key] || Object.keys(pd).length < 150) pd[key] = (pd[key] || 0) + 1;
+  for (const x of Object.keys(q.p)) if (x < new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10)) delete q.p[x];
   for (const o of [q.h, q.k || {}]) for (const x of Object.keys(o)) if (x < from.slice(0, x.length)) delete o[x];
   LS.set('rq', q);
 }
-async function sp(path, method = 'GET', body, retried) {
+async function sp(path, method = 'GET', body, retried, who) {
+  who ||= spWho(); // before the first wait, while the caller is still on the stack
   const bk = rlState[bucketOf(path, method)];
   if (blockedFor(path, method) > 0) {
     if (!isWrite(path, method) || bk.quota) throw slowErr(path, method);
@@ -1861,8 +1872,8 @@ async function sp(path, method = 'GET', body, retried) {
   else if (method !== 'GET') o.body = ''; // some browsers send no length on an empty PUT/POST, which Spotify can reject
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000); o.signal = ac.signal;
   let r; try { r = await fetch('https://api.spotify.com/v1/' + path, o); } catch (e) { const x = new Error(e.name === 'AbortError' ? 'Spotify didn’t answer in time. Check your connection and try again.' : 'Couldn’t reach Spotify. Check your connection.'); x.code = 'net'; throw x; } finally { clearTimeout(to); }
-  rqAdd(path, method, r.status);
-  if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true); }
+  rqAdd(path, method, r.status, who);
+  if (r.status === 401 && auth && !retried) { auth.exp = 0; return sp(path, method, body, true, who); }
   if (r.status === 403) { const j = await r.json().catch(() => ({})); const e = new Error(/scope/i.test(j.error?.message || '') ? 'Spotify needs one more permission for this. Tap Settings › Connect again.' : 'Spotify refused: ' + (j.error?.message || 403)); e.code = 'forbidden'; throw e; }
   if (r.ok && (Date.now() - (bk.ok || 0) > 300000 || bk.ok <= bk.last)) { bk.ok = Date.now(); saveRl(); } // when Spotify last said yes, for the status icons
   if (r.ok && (bk.hits || bk.until)) { bk.hits = 0; bk.until = 0; bk.quota = false; saveRl(); }
@@ -1876,7 +1887,7 @@ async function sp(path, method = 'GET', body, retried) {
     const told = +r.headers.get('Retry-After') * 1000;
     const w = told || (quota ? Math.min(6 * 36e5, 36e5 * 2 ** (bk.hits - 1)) : Math.min(30 * 60000, 30000 * 2 ** (bk.hits - 1)));
     bk.until = Date.now() + w; saveRl(); if (!/^pl/.test(bucketOf(path, method))) xPause(bucketOf(path, method) === 'cat' ? w : 0); // a playlist limit leaves the extras alone (they use the saved copy)
-    if (isWrite(path, method) && !quota && retried !== 'held' && w < 120000) { await holdUntilFree(path, method); return sp(path, method, body, 'held'); }
+    if (isWrite(path, method) && !quota && retried !== 'held' && w < 120000) { await holdUntilFree(path, method); return sp(path, method, body, 'held', who); }
     throw slowErr(path, method);
   }
   if (!r.ok) { const e = new Error('Spotify error ' + r.status); if (r.status >= 500) e.code = 'net'; throw e; }
@@ -4879,7 +4890,7 @@ function jobCopy(p) {
   const at = x.at * 1000, newer = at > (plMem?.at || 0);
   if (c && (at <= Math.max(c.at || 0, c.ed || 0) || (c.snap === p.snap && !newer))) return;
   if (newer) p.snap = x.s;
-  idx[p.id] = { snap: x.s, uris: x.t.map(t => 'spotify:track:' + t), at }; saveIdx();
+  idx[p.id] = { snap: x.s, uris: x.t.map(t => 'spotify:track:' + t), at, full: at }; saveIdx(); // the job's copy is whole
 }
 // Said instead of "Not in any of your playlists" when that isn't certain: some playlists couldn't be read, or Spotify
 // hasn't given the list of playlists for over 3 hours. Empty when everything was checked.
@@ -4930,13 +4941,19 @@ const STALE_OK = 12 * 3600e3;
 let plForce = false;
 // The songs as Spotify has them (always read, no copy).
 async function readItems(p) {
-  const uris = [];
-  for (let off = 0; off < 10000; off += 50) {
-    const j = await sp('playlists/' + p.id + '/items?limit=50&offset=' + off + '&fields=' + encodeURIComponent('next,items(item(uri),track(uri))'));
-    for (const x of j.items || []) { const u = (x.item || x.track)?.uri; if (u) uris.push(u); }
-    if (!j.next) break;
+  const who = spWho(), c = idx[p.id], F = encodeURIComponent('next,items(item(uri),track(uri))');
+  const get = off => sp('playlists/' + p.id + '/items?limit=50&offset=' + off + '&fields=' + F, 'GET', undefined, undefined, who);
+  const uo = j => (j?.items || []).map(x => (x.item || x.track)?.uri).filter(Boolean);
+  let uris = null, full = Date.now();
+  // Only the end, when the copy was read whole in the last 7 days: from its last song on, once the other app's changes are taken out.
+  // If that song isn't where it was, something else changed the playlist, and it's read whole. (Jan 2: whole re-reads used up Spotify's limit.)
+  const base = c?.uris && c.full && Date.now() - c.full < FULL_EVERY ? pjMinus(p.id, c) : null;
+  if (base?.length) {
+    let off = base.length - 1, j = await get(off), u = uo(j);
+    if (u[0] === base[off]) { uris = base.slice(0, off); full = c.full; for (;;) { uris.push(...u); if (!j?.next || (off += 50) > 10000) break; j = await get(off); u = uo(j); } }
   }
-  idx[p.id] = { snap: p.snap, uris, at: Date.now() }; saveIdx();
+  if (!uris) { uris = []; for (let off = 0; off < 10000; off += 50) { const j = await get(off); uris.push(...uo(j)); if (!j?.next) break; } }
+  idx[p.id] = { snap: p.snap, uris, at: Date.now(), full }; saveIdx();
   return uris;
 }
 // The songs as they will be once the saved changes below are sent.
@@ -4981,10 +4998,21 @@ function qTake(id, uri, op) {
   const q = plQ(), i = q.findIndex(x => x.id === id && x.uri === uri); if (i < 0) return false;
   const [x] = q.splice(i, 1); saveQ(q); qNote(); return x.op !== op && !x.unsure;
 }
+// Songs this app put in or took out: LS pj = [[ms, playlist id, '+' or '-', uri]], 4 days, shared as "pj" in <device>.marks.json on app-sync.
+// The GitHub jobs and the other app take them out of their copy first, so they read only a changed playlist's new end (Jan 2).
+const FULL_EVERY = 7 * 864e5;
+function pjAdd(id, op, uri) { const a = LS.get('pj', []).filter(x => x[0] > Date.now() - 4 * 864e5); a.push([Date.now(), id, op, uri]); LS.set('pj', a.slice(-400)); }
+function pjMinus(id, c) { // the copy without the songs the other app touched since it was read (a song it added is read at the end)
+  const from = (c.at || 0) - 120000, gone = new Set();
+  for (const l of Object.values(LS.get('pjO', {}))) for (const x of Array.isArray(l) ? l : []) if (x?.[1] === id && x[0] > from) gone.add(x[3]);
+  return gone.size ? c.uris.filter(u => !gone.has(u)) : c.uris.slice();
+}
 async function sendPl(p, uri, op) {
   const r = op === '+' ? await sp('playlists/' + p.id + '/items', 'POST', { uris: [uri] }) : await sp('playlists/' + p.id + '/items', 'DELETE', { items: [{ uri }] });
   const c = idx[p.id];
   if (c) { const fresh = c.snap === p.snap; c.uris = c.uris.filter(u => u !== uri); if (op === '+') c.uris.push(uri); c.ed = Date.now(); if (r?.snapshot_id) { p.snap = r.snapshot_id; if (fresh) c.snap = p.snap; } saveIdx(); }
+  pjAdd(p.id, op, uri);
+  if (r?.snapshot_id && plMem?.list?.includes(p)) LS.set('plList', plMem.list); // the new snapshot survives closing the app, so it isn't read again
 }
 // 'sent', 'saved' (kept to send later) or 'undone' (it cancelled a kept change); throws on any other refusal.
 async function plChange(p, uri, op) {
@@ -4997,7 +5025,7 @@ const removeFrom = (p, uri) => plChange(p, uri, '-');
 let qBusy = false;
 async function qFlush() {
   if (qBusy || !plQ().length || !auth || blockedFor(...PLW) > 0) return;
-  qBusy = true; let sent = 0; const bad = [];
+  qBusy = true; let sent = 0; const bad = [], fresh = {}; // a playlist is read at most once per round
   try {
     let list = []; try { list = await playlists(1800000); } catch { list = plMem?.list || LS.get('plList', []) || []; }
     for (const x of plQ()) {
@@ -5006,7 +5034,7 @@ async function qFlush() {
       if (!p) { if (list.length) { qDrop(x); bad.push('“' + x.name + '” is gone'); } continue; }
       try {
         if (x.unsure && blockedFor('playlists/' + p.id + '/items') > 0) continue; // needs a fresh read first
-        const has = x.unsure ? await readItems(p) : idx[p.id]?.uris;
+        const has = x.unsure ? await (fresh[p.id] ||= readItems(p)) : idx[p.id]?.uris;
         if (!has || has.includes(x.uri) !== (x.op === '+')) await sendPl(p, x.uri, x.op);
         qDrop(x); sent++;
       } catch (e) {
@@ -7281,8 +7309,8 @@ function syFiles() { // what this device should have saved: {file: text}
   const w = LS.get('syWv', {}), k = LS.get('stKeep', {});
   const n = searchesToday(), q = n ? { d: today(), n } : undefined; // how many of the shared 100 searches this device used
   const pn = LS.get('pn', null); if (pn) out[dev + '.push.json'] = JSON.stringify({ v: 1, ...pn }); // where to send its notifications
-  const r = LS.get('rq', null) || undefined, y = LS.get('ytB', undefined), b = LS.get('bst', null) || undefined; // its Spotify playlist requests; songs marked to play more often
-  if (Object.keys(w).length || Object.keys(k).length || q || r || y || b) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q, r, y, b });
+  const r = LS.get('rq', null) || undefined, y = LS.get('ytB', undefined), b = LS.get('bst', null) || undefined, pj = LS.get('pj', null)?.length ? LS.get('pj') : undefined; // its Spotify playlist requests; songs marked to play more often
+  if (Object.keys(w).length || Object.keys(k).length || q || r || y || b || pj) out[dev + '.marks.json'] = JSON.stringify({ v: 1, w, k, q, r, y, b, pj });
   return out;
 }
 /* ---------- One set of YouTube lookups for both apps (Kaj, Dec 31) ----------
@@ -7355,7 +7383,7 @@ async function syPull() {
     if (m[2] === 'marks' ? M[f] === sha : F0?.[f]?.s === sha) { if (m[2] !== 'marks') F[f] = F0[f]; continue; }
     const b = await psGet(cfg.ghTok, '', SY_API + 'blobs/' + sha); if (b.status !== 200) throw Object.assign(new Error('GitHub answered ' + b.status), { status: b.status });
     let j = null; try { j = JSON.parse(b.text); } catch {}
-    if (m[2] === 'marks') { if (j && syTake(j)) ch = true; if (j?.q) LS.set('syQn', { ...LS.get('syQn', {}), [m[1]]: j.q }); M[f] = sha; } else { F[f] = { s: sha, p: (j?.p || []).filter(syRowOK) }; ch = true; }
+    if (m[2] === 'marks') { if (Array.isArray(j?.pj)) LS.set('pjO', { ...LS.get('pjO', {}), [m[1]]: j.pj.slice(-400) }); if (j && syTake(j)) ch = true; if (j?.q) LS.set('syQn', { ...LS.get('syQn', {}), [m[1]]: j.q }); M[f] = sha; } else { F[f] = { s: sha, p: (j?.p || []).filter(syRowOK) }; ch = true; }
   }
   if (Object.keys(F0 || {}).length !== Object.keys(F).length) ch = true;
   LS.set('lfor', F); LS.set('syMk', M); LS.set('syTree', tree); LS.set('syTag', r.etag || '');
